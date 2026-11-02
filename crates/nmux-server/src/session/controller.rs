@@ -225,6 +225,11 @@ impl Controller {
 
     // ---- questions --------------------------------------------------------------------------------------------------
 
+    /// Whether something looks for words in the output, so that chunks must carry their text.
+    pub fn looks_for_words(&self) -> bool {
+        self.remote.as_ref().is_some_and(|r| !r.patterns.is_empty())
+    }
+
     /// Whether the session outlives its child.
     pub fn stays_after_exit(&self) -> bool {
         self.remote.as_ref().is_some_and(|r| r.managed.stays)

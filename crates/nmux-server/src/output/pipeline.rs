@@ -118,7 +118,8 @@ pub struct Chunk {
     pub ground_after: bool,
     /// Full repaints that ended in it.
     pub resets: Vec<Reset>,
-    /// Its text, with a line feed for each CR and LF, for what looks for words in the output.
+    /// Its text, with a line feed for each CR and LF, for what looks for words in the output: empty unless the pipeline
+    /// keeps it ([`Pipeline::keep_text`]).
     pub text: String,
 }
 
@@ -192,10 +193,12 @@ struct Ready {
 
 /// See the module.
 #[derive(Debug)]
+#[allow(clippy::struct_excessive_bools)] // what it is asked to do, and whether the lexer holds anything
 pub struct Pipeline {
     detect_resets: bool,
     mark_token: Option<String>,
     notes_erase: bool,
+    keeps_text: bool,
     start_offset: u64,
     lexer: Option<Lexer>,
     /// The next offset the lexer expects, once it has had any.
@@ -216,6 +219,7 @@ impl Pipeline {
             detect_resets,
             mark_token,
             notes_erase,
+            keeps_text: false,
             start_offset,
             lexer: None,
             next_offset: None,
@@ -226,6 +230,14 @@ impl Pipeline {
             partial_due: None,
             resets: Vec::new(),
         }
+    }
+
+    /// Chunks carry their text, for something that looks for words in the output. Gathering it costs more than the rest of
+    /// the pipeline does, so only a session that looks has it.
+    #[must_use]
+    pub fn keep_text(mut self) -> Self {
+        self.keeps_text = true;
+        self
     }
 
     /// Nothing is held: no repaint, no half sequence, nothing not yet handed out.
@@ -389,6 +401,10 @@ impl Pipeline {
 
     #[allow(clippy::too_many_lines)] // one decision per kind of token, in the order Node makes them
     fn annotate(&mut self, tracker: &mut Tracker, t: &Token<'_>, now: Time) {
+        if matches!(t.kind, Kind::Text { .. } | Kind::C0(_)) {
+            self.push_token(t, None); // most of any output, and nothing below is about it
+            return;
+        }
         if let Some(query) = seq::query_kind(t) {
             self.push_token(t, Some(EditKind::Drop(query)));
             return;
@@ -414,7 +430,8 @@ impl Pipeline {
         }
         tracker.modes.apply(t); // RIS, DECSCUSR
         if let Kind::Csi(Csi { prefix: None, intermediates: b"", final_byte: b'm', params, .. }) = t.kind {
-            tracker.note_pen(&String::from_utf8_lossy(params.as_bytes()));
+            // the lexer only ever puts bytes from 0x30 to 0x3f here
+            tracker.note_pen(std::str::from_utf8(params.as_bytes()).unwrap_or(""));
             self.push_token(t, None);
             return;
         }
@@ -500,6 +517,9 @@ impl Pipeline {
     fn push_token(&mut self, t: &Token<'_>, edit: Option<EditKind>) {
         let partial = matches!(t.kind, Kind::Partial);
         self.push(t.start, t.raw, edit, partial);
+        if !self.keeps_text {
+            return;
+        }
         match t.kind {
             Kind::Text { .. } => self.ready.text.push_str(&String::from_utf8_lossy(t.raw)),
             Kind::C0(b'\n' | b'\r') => self.ready.text.push('\n'),

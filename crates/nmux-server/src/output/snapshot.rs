@@ -135,7 +135,7 @@ fn ending(o: &mut String, tracker: &Tracker, modes: &[u32], every: bool, keypad:
         let _ = write!(o, "\x1b]0;{}\x07", tracker.title);
     }
     o.push_str("\x1b[0m");
-    for p in &tracker.pen {
+    for p in tracker.pen.lists() {
         let _ = write!(o, "\x1b[{p}m");
     }
     o.push_str(if m.raw(25) == 2 { "\x1b[?25l" } else { "\x1b[?25h" });
@@ -377,7 +377,7 @@ pub fn main_screen(emulator: &Emulator, tracker: &Tracker) -> MainScreen {
 pub fn put_back(emulator: &Emulator, tracker: &Tracker) -> String {
     let s = main_screen(emulator, tracker);
     let mut o = String::from("\x1b[0m");
-    for p in &tracker.pen {
+    for p in tracker.pen.lists() {
         let _ = write!(o, "\x1b[{p}m");
     }
     cup(&mut o, s.cursor_row + 1, s.cursor_col + 1);

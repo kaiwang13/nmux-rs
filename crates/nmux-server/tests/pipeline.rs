@@ -20,7 +20,12 @@ struct Setup {
 
 impl Setup {
     fn new(rows: u32) -> Self {
-        Self { tracker: Tracker::new(120, rows), p: Pipeline::new(true, 0, None, false), off: 0, now: Time::ZERO }
+        Self {
+            tracker: Tracker::new(120, rows),
+            p: Pipeline::new(true, 0, None, false).keep_text(),
+            off: 0,
+            now: Time::ZERO,
+        }
     }
 
     fn feed(&mut self, s: &str) -> Vec<Chunk> {
@@ -186,11 +191,16 @@ fn an_incomplete_sequence_is_held_and_after_100_ms_let_go_as_partial() {
 fn the_sgr_pen_is_tracked_for_the_join_snapshot() {
     let mut s = Setup::new(40);
     s.feed("\x1b[1m\x1b[38;2;1;2;3mx");
-    assert_eq!(s.tracker.pen, ["1", "38;2;1;2;3"]);
+    assert_eq!(s.tracker.pen.lists(), ["1", "38;2;1;2;3"]);
     s.feed("\x1b[0;4m");
-    assert_eq!(s.tracker.pen, ["0;4"]);
+    assert_eq!(s.tracker.pen.lists(), ["0;4"]);
     s.feed("\x1b[m");
-    assert_eq!(s.tracker.pen, Vec::<String>::new());
+    assert_eq!(s.tracker.pen.lists(), Vec::<String>::new());
+    for i in 1..=70 {
+        s.feed(&format!("\x1b[{i}m"));
+    }
+    assert_eq!(s.tracker.pen.lists().len(), 64, "a pen keeps its last 64 lists");
+    assert_eq!(s.tracker.pen.lists()[0], "7");
 }
 
 #[test]

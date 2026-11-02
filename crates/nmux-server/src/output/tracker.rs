@@ -32,6 +32,40 @@ pub struct Census {
     pub unknown_status: u64,
 }
 
+/// The SGR parameter lists applied since the last SGR reset: the pen a join ends with. Most output changes it all the time,
+/// so the strings it holds are reused rather than made for each change.
+#[derive(Clone, Debug, Default)]
+pub struct Pen {
+    lists: Vec<String>,
+    len: usize,
+}
+
+impl Pen {
+    /// The parameter lists, oldest first.
+    pub fn lists(&self) -> &[String] {
+        &self.lists[..self.len]
+    }
+
+    /// Back to the default pen.
+    pub fn clear(&mut self) {
+        self.len = 0;
+    }
+
+    fn push(&mut self, params: &str) {
+        if self.len == 64 {
+            self.lists[..64].rotate_left(1); // the oldest goes: a pen is never that long but by mistake
+            self.len -= 1;
+        }
+        if self.len == self.lists.len() {
+            self.lists.push(String::new());
+        }
+        let slot = &mut self.lists[self.len];
+        slot.clear();
+        slot.push_str(params);
+        self.len += 1;
+    }
+}
+
 /// A resize the holder applied, which takes effect when the stream reaches its offset.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Applied {
@@ -52,8 +86,8 @@ pub struct Tracker {
     pub modes: ModeState,
     /// Its title.
     pub title: String,
-    /// The SGR parameter lists applied since the last SGR reset: the pen a join ends with.
-    pub pen: Vec<String>,
+    /// See [`Pen`].
+    pub pen: Pen,
     /// The pty's columns, as far as the stream has got.
     pub pty_cols: u32,
     /// The pty's rows, as far as the stream has got.
@@ -78,7 +112,7 @@ impl Tracker {
             alt: false,
             modes: ModeState::new(),
             title: String::new(),
-            pen: Vec::new(),
+            pen: Pen::default(),
             pty_cols: cols,
             pty_rows: rows,
             applied_rows: vec![rows],
@@ -117,18 +151,11 @@ impl Tracker {
 
     /// The pen after `CSI params m`.
     pub fn note_pen(&mut self, params: &str) {
-        if params.is_empty() || params == "0" {
-            self.pen.clear();
-            return;
+        if params.is_empty() || params == "0" || params.starts_with("0;") || params.starts_with(';') {
+            self.pen.clear(); // and what follows a reset is all of the pen
         }
-        if params.starts_with("0;") || params.starts_with(';') {
-            self.pen = vec![params.to_owned()];
-            return;
-        }
-        self.pen.push(params.to_owned());
-        if self.pen.len() > 64 {
-            let extra = self.pen.len() - 64;
-            self.pen.drain(..extra);
+        if !params.is_empty() && params != "0" {
+            self.pen.push(params);
         }
     }
 

@@ -13,4 +13,4 @@ pub use pipeline::{Chunk, Edit, EditKind, HOLD_MAX_BYTES, HOLD_MAX_MS, Pipeline,
 pub use snapshot::{
     Client, Geometry, Join, MainScreen, join_bytes, join_geometry, main_screen, mode_bytes, put_back, redraw,
 };
-pub use tracker::{Census, Tracker};
+pub use tracker::{Census, Pen, Tracker};

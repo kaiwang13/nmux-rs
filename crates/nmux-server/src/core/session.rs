@@ -485,7 +485,8 @@ impl Server {
         }
         self.pty = h.pty;
         let notes_erase = self.mark_token.is_some() || self.spool.is_some();
-        self.pipeline = Some(Pipeline::new(self.repaint, from, self.mark_token.clone(), notes_erase));
+        let pipeline = Pipeline::new(self.repaint, from, self.mark_token.clone(), notes_erase);
+        self.pipeline = Some(if self.controller.looks_for_words() { pipeline.keep_text() } else { pipeline });
         self.last_chunk = None;
         let child = json!({ "pid": h.child.pid, "procStart": h.child.proc_start });
         let pty = json!({ "cols": h.pty.cols, "rows": h.pty.rows });
