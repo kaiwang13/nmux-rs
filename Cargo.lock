@@ -181,7 +181,7 @@ dependencies = [
 
 [[package]]
 name = "nmux"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "nmux-holder",
  "nmux-io",
@@ -194,11 +194,11 @@ dependencies = [
 
 [[package]]
 name = "nmux-client"
-version = "0.3.0"
+version = "0.4.2"
 
 [[package]]
 name = "nmux-history"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "nmux-term",
  "serde",
@@ -207,7 +207,7 @@ dependencies = [
 
 [[package]]
 name = "nmux-holder"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "nmux-io",
  "nmux-platform",
@@ -218,7 +218,7 @@ dependencies = [
 
 [[package]]
 name = "nmux-io"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "mio",
  "nmux-platform",
@@ -228,7 +228,7 @@ dependencies = [
 
 [[package]]
 name = "nmux-platform"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "libc",
  "rustix",
@@ -236,7 +236,7 @@ dependencies = [
 
 [[package]]
 name = "nmux-server"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "nmux-history",
  "nmux-holder",
@@ -253,14 +253,14 @@ dependencies = [
 
 [[package]]
 name = "nmux-term"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "nmux-vt",
 ]
 
 [[package]]
 name = "nmux-time"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "jiff",
  "serde",
@@ -269,11 +269,11 @@ dependencies = [
 
 [[package]]
 name = "nmux-vt"
-version = "0.3.0"
+version = "0.4.2"
 
 [[package]]
 name = "nmux-wire"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "serde",
  "serde_json",
