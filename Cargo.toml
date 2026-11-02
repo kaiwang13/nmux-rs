@@ -18,6 +18,7 @@ nmux-holder = { path = "crates/nmux-holder" }
 nmux-server = { path = "crates/nmux-server" }
 nmux-client = { path = "crates/nmux-client" }
 
+libc = "0.2.191"
 mio = { version = "1.2", features = ["os-poll", "net"] }
 rustix = { version = "1.1", features = ["event", "fs", "net", "process", "pty", "stdio", "termios"] }
 serde = { version = "1", features = ["derive"] }

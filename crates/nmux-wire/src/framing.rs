@@ -32,6 +32,16 @@ pub enum FrameType {
 }
 
 impl FrameType {
+    /// DATA and WRITE start with a fixed head (see `proto.rs`): the type's name and the head's length. A frame too short for
+    /// it is the peer's mistake, and is refused when its header is read.
+    fn head(self) -> Option<(&'static str, usize)> {
+        match self {
+            Self::Data => Some(("DATA", 8)),
+            Self::Write => Some(("WRITE", 5)),
+            Self::Control | Self::Input | Self::Output => None,
+        }
+    }
+
     /// The type with this number, if there is one.
     pub fn from_u8(byte: u8) -> Option<Self> {
         match byte {
@@ -48,7 +58,8 @@ impl FrameType {
 /// Which error a [`ProtocolError`] is, as `err.code` in the Node code.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ErrorCode {
-    /// `PROTO`: an unknown type, a zero length, or a decoder that already failed.
+    /// `PROTO`: an unknown type, a zero length, a DATA or WRITE frame too short for its head, or a decoder that already
+    /// failed.
     Proto,
     /// `FRAME_TOO_LARGE`
     FrameTooLarge,
@@ -221,6 +232,11 @@ fn decode_frame(buf: &[u8]) -> Result<Option<(Frame<'_>, usize)>, ProtocolError>
     if frame_type == FrameType::Control && length - 1 > MAX_JSON {
         let message = format!("JSON frame of {} bytes exceeds {MAX_JSON}", length - 1);
         return Err(ProtocolError::new(ErrorCode::JsonTooLarge, message));
+    }
+    if let Some((name, head)) = frame_type.head() {
+        if length - 1 < head {
+            return Err(ProtocolError::new(ErrorCode::Proto, format!("{name} payload shorter than {head} bytes")));
+        }
     }
     let Some(payload) = body.get(..length - 1) else { return Ok(None) };
     let frame = match frame_type {

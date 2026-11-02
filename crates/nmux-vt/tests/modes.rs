@@ -1,6 +1,6 @@
 //! `test/unit/modes.test.js`
 
-use nmux_vt::{Lexer, ModeState};
+use nmux_vt::{Lexer, ModeState, RAW_MODES};
 
 fn feed(m: &mut ModeState, s: &[u8]) {
     Lexer::new(0).feed(s, |t| m.apply(&t));
@@ -109,5 +109,41 @@ fn decscusr_with_no_parameter_is_0_and_with_two_reads_the_first() {
     feed(&mut m, b"\x1b[ q");
     assert_eq!(m.cursor_style(), Some(0));
     feed(&mut m, b"\x1b[3;4 q");
-    assert_eq!(m.cursor_style(), Some(3), "the Node code has NaN here, and writes it into a join");
+    assert_eq!(m.cursor_style(), Some(3));
+}
+
+#[test]
+fn a_cursor_style_is_its_first_number_whatever_follows_it() {
+    for (params, style) in [(&b""[..], 0), (b"5", 5), (b"1;2", 1), (b":", 0), (b"5?", 5), (b"3:4", 3), (b";6", 0)] {
+        let mut m = ModeState::new();
+        feed(&mut m, &[&b"\x1b["[..], params, b" q"].concat());
+        assert_eq!(m.cursor_style(), Some(style), "{}", String::from_utf8_lossy(params));
+    }
+}
+
+#[test]
+fn modes_a_program_never_uses_are_not_remembered_without_end() {
+    let mut m = ModeState::new();
+    let mut lexer = Lexer::new(0);
+    for n in (0..4000).step_by(100) {
+        let modes: Vec<String> = (0..100).map(|i| (30000 + n + i).to_string()).collect();
+        lexer.feed(format!("\x1b[?{}h", modes.join(";")).as_bytes(), |t| m.apply(&t));
+    }
+    assert_eq!(m.raw_count(), RAW_MODES);
+    lexer.feed(b"\x1b[?2004h\x1b[?30001l", |t| m.apply(&t));
+    assert_eq!(m.state(2004), 1, "the modes that matter are tracked all the same");
+    assert_eq!(m.raw(30001), 2, "and one already remembered still changes");
+}
+
+#[test]
+fn a_mode_that_joins_restate_is_remembered_however_many_others_a_stream_named_first() {
+    let mut m = ModeState::new();
+    let mut lexer = Lexer::new(0);
+    for n in (0..4000).step_by(100) {
+        let modes: Vec<String> = (0..100).map(|i| (30000 + n + i).to_string()).collect();
+        lexer.feed(format!("\x1b[?{}h", modes.join(";")).as_bytes(), |t| m.apply(&t));
+    }
+    lexer.feed(b"\x1b[?1000h\x1b[?2031h\x1b[?1004h", |t| m.apply(&t));
+    assert_eq!([m.raw(1000), m.raw(2031), m.raw(1004)], [1, 1, 1]);
+    assert_eq!(m.raw(33999), 0, "one nobody tracks is still not remembered past the cap");
 }

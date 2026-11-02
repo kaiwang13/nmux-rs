@@ -5,7 +5,8 @@
 //!
 //!  1. Every input byte ends up in exactly one token. Tokens are contiguous and in order, and offsets are absolute.
 //!  2. The tokens do not depend on how the stream was chunked, except that text runs are emitted eagerly at the end of
-//!     each feed, so adjacent text tokens may be split differently.
+//!     each feed, so adjacent text tokens may be split differently, and that an overlong sequence is cut into
+//!     [`Kind::Partial`] tokens where feeds end.
 //!  3. An incomplete trailing sequence or UTF-8 character is held until more bytes arrive. [`Lexer::feed`] returns true
 //!     when nothing is held, which makes the end of the chunk a safe place for a snapshot or an injected sequence.
 //!
@@ -19,8 +20,12 @@ const BEL: u8 = 0x07;
 const CAN: u8 = 0x18;
 const SUB: u8 = 0x1a;
 
+/// No sequence anyone answers or tracks comes near this. Past it, what a sequence holds is let go: an `ESC P` with no end,
+/// followed by a stream of output, would otherwise hold all of it, and the holder must never grow without bound.
+pub const HOLD_BYTES: usize = 1_048_576;
+
 /// `held` keeps its memory from one split sequence to the next, up to this much. Past it, the memory goes back: the holder
-/// lexes everything a child prints, and one image sent to a terminal must not stay in it.
+/// lexes everything a child prints, and one image sent to a terminal must not keep a megabyte in it for good.
 const MAX_HELD_CAPACITY: usize = 64 * 1024;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -87,6 +92,8 @@ pub struct Lexer {
     from: usize,
     /// Where the parameters of a malformed CSI are gathered: see [`Csi::parse`].
     scratch: Vec<u8>,
+    /// The unfinished sequence went past [`HOLD_BYTES`]: what is left of it is [`Kind::Partial`].
+    overlong: bool,
 }
 
 impl Lexer {
@@ -121,7 +128,23 @@ impl Lexer {
         }
         self.from = 0;
         self.offset += chunk.len() as u64;
+        if self.held.len() > HOLD_BYTES {
+            self.let_go(&mut sink);
+        }
         ground
+    }
+
+    /// Hands out what the unfinished sequence holds as [`Kind::Partial`], and marks the rest of it to go the same way. An
+    /// ESC that may be the start of a string's terminator stays held, so that it is in one token whichever way it turns
+    /// out.
+    #[cold]
+    fn let_go<F: FnMut(Token<'_>)>(&mut self, sink: &mut F) {
+        let keep = usize::from(matches!(self.state, State::StrEsc(_)));
+        let cut = self.held.len() - keep;
+        sink(Token { start: self.offset - self.held.len() as u64, raw: &self.held[..cut], kind: Kind::Partial });
+        self.held.drain(..cut);
+        self.give_back();
+        self.overlong = true;
     }
 
     /// Emits the held bytes, if any, as one [`Kind::Partial`] token and returns to ground. The caller runs this on its
@@ -130,8 +153,12 @@ impl Lexer {
         if self.state == State::Ground {
             return;
         }
-        sink(Token { start: self.start(), raw: &self.held, kind: Kind::Partial });
+        // Right after an overlong sequence was let go nothing may be held, and there is no token without bytes.
+        if !self.held.is_empty() {
+            sink(Token { start: self.start(), raw: &self.held, kind: Kind::Partial });
+        }
         self.clear();
+        self.overlong = false;
     }
 
     /// Absolute offset of the unfinished token.
@@ -141,10 +168,14 @@ impl Lexer {
 
     fn clear(&mut self) {
         self.held.clear();
+        self.give_back();
+        self.state = State::Ground;
+    }
+
+    fn give_back(&mut self) {
         if self.held.capacity() > MAX_HELD_CAPACITY {
             self.held.shrink_to(MAX_HELD_CAPACITY);
         }
-        self.state = State::Ground;
     }
 
     /// Closes the current token at `to`, an index in the chunk, and returns `to`.
@@ -162,7 +193,13 @@ impl Lexer {
             self.held.extend_from_slice(part);
             &self.held[..]
         };
-        sink(Token { start, raw, kind: kind(raw, &mut self.scratch) });
+        if !self.overlong {
+            sink(Token { start, raw, kind: kind(raw, &mut self.scratch) });
+        } else if !raw.is_empty() {
+            // What is left of an overlong sequence, which may be nothing when its end came first in a feed.
+            sink(Token { start, raw, kind: Kind::Partial });
+        }
+        self.overlong = false;
         self.clear();
         self.from = to;
         to
@@ -294,7 +331,12 @@ impl Lexer {
         if i == 0 {
             let start = self.start();
             let raw = &self.held[..self.held.len() - 1];
-            sink(Token { start, raw, kind: kind.token(&raw[2..]) });
+            if !self.overlong {
+                sink(Token { start, raw, kind: kind.token(&raw[2..]) });
+            } else if !raw.is_empty() {
+                sink(Token { start, raw, kind: Kind::Partial });
+            }
+            self.overlong = false;
             self.held.clear();
             self.held.push(ESC);
         } else {

@@ -94,16 +94,16 @@ fn every_type_round_trips_whole_byte_at_a_time_and_split_anywhere() {
         control(&hello()),
         frame(FrameType::Input, &[0x1b, 0x5b, 0x41]),
         frame(FrameType::Output, b""),
-        frame(FrameType::Data, b"data"),
-        frame(FrameType::Write, b"write"),
+        frame(FrameType::Data, b"offset--data"),
+        frame(FrameType::Write, b"head-write"),
     ]
     .concat();
     let expect = vec![
         Owned::Control(Box::new(hello())),
         Owned::Binary(FrameType::Input, vec![0x1b, 0x5b, 0x41]),
         Owned::Binary(FrameType::Output, vec![]),
-        Owned::Binary(FrameType::Data, b"data".to_vec()),
-        Owned::Binary(FrameType::Write, b"write".to_vec()),
+        Owned::Binary(FrameType::Data, b"offset--data".to_vec()),
+        Owned::Binary(FrameType::Write, b"head-write".to_vec()),
     ];
     assert_eq!(decode_all(&all).unwrap(), expect);
     let mut reader = Reader::default();
@@ -188,4 +188,20 @@ fn a_1_mib_frame_delivered_in_1_kib_chunks_decodes_in_linear_time() {
     let got: Vec<Owned> = bytes.chunks(1024).flat_map(|c| reader.push(c).unwrap()).collect();
     assert_eq!(got.len(), 1);
     assert!(started.elapsed().as_millis() < 2000, "took {:?}", started.elapsed());
+}
+
+#[test]
+fn a_data_or_write_frame_too_short_for_its_head_is_refused_after_the_good_frames_before_it() {
+    for (frame_type, head, name) in [(FrameType::Data, 8, "DATA"), (FrameType::Write, 5, "WRITE")] {
+        let ping = Control::Ping { seq: 1 };
+        let bytes = [control(&ping), frame(frame_type, &vec![0; head - 1])].concat();
+        let mut decoder = FrameDecoder::new();
+        let (first, len) = decoder.decode(&bytes).unwrap().unwrap();
+        assert_eq!(first, Frame::Control(ping));
+        let err = decoder.decode(&bytes[len..]).unwrap_err();
+        assert_eq!((err.code, err.message), (ErrorCode::Proto, format!("{name} payload shorter than {head} bytes")));
+        let short_head = &frame(frame_type, &vec![0; head - 1])[..5];
+        assert_eq!(decode_all(short_head).unwrap_err().code, ErrorCode::Proto, "refused before the body is waited for");
+        assert_eq!(decode_all(&frame(frame_type, &vec![0; head])).unwrap().len(), 1, "exactly the head is enough");
+    }
 }

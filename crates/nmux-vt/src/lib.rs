@@ -14,6 +14,6 @@ pub mod seq;
 mod token;
 
 pub use inputtok::{InputKind, InputToken, InputTokenizer};
-pub use lexer::Lexer;
-pub use modes::ModeState;
+pub use lexer::{HOLD_BYTES, Lexer};
+pub use modes::{ModeState, RAW_MODES};
 pub use token::{Csi, Kind, Param, Params, Token};

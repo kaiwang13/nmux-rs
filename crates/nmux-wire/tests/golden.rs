@@ -54,6 +54,19 @@ fn entries() -> Vec<Entry> {
     include_str!("data/frames.golden").lines().map(|l| serde_json::from_str(l).unwrap()).collect()
 }
 
+/// What decoding `bytes` frame after frame ends in: good frames before a bad one are taken, as Node delivers them.
+fn first_error(bytes: &[u8]) -> ProtocolError {
+    let mut decoder = FrameDecoder::new();
+    let mut used = 0;
+    loop {
+        match decoder.decode(&bytes[used..]) {
+            Ok(Some((_, len))) => used += len,
+            Ok(None) => panic!("incomplete, and no error"),
+            Err(e) => return e,
+        }
+    }
+}
+
 fn assert_error(e: &ProtocolError, want: &ErrorEntry, name: &str) {
     assert_eq!(e.code.as_str(), want.code, "{name}");
     assert_eq!(e.message, want.message, "{name}");
@@ -113,7 +126,7 @@ fn frames_decode_to_what_node_read_and_encode_to_its_bytes() {
         let bytes = unhex(&e.hex);
         match (&e.error, e.payload.as_deref()) {
             (None, _) => check_frame(&e, &bytes),
-            (Some(want), None) => assert_error(&FrameDecoder::new().decode(&bytes).unwrap_err(), want, &e.name),
+            (Some(want), None) => assert_error(&first_error(&bytes), want, &e.name),
             (Some(want), Some("data")) => assert_error(&decode_data(&bytes).unwrap_err(), want, &e.name),
             (Some(want), Some(_)) => assert_error(&decode_write(&bytes).unwrap_err(), want, &e.name),
         }

@@ -6,6 +6,12 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+mio = { workspace = true, features = ["os-ext"] }
+nmux-platform.workspace = true
+nmux-wire.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

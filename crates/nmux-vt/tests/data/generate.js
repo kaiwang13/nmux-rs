@@ -99,7 +99,8 @@ function modesGolden() {
   const modes = [1, 6, 7, 9, 12, 25, 45, 47, 66, 67, 1000, 1002, 1003, 1004, 1005, 1006, 1015, 1016, 1047, 1048, 1049, 2004, 2026, 3, 5, 69, 1001, 1007, 2031, 9999];
   const sequences = () => {
     const pair = `${rnd.pick(modes)}${rnd.int(3) ? '' : `;${rnd.pick(modes)}`}`;
-    return rnd.pick([`${E}[?${pair}h`, `${E}[?${pair}l`, `${E}[?${pair}h`, `${E}c`, `${E}=`, `${E}>`, `${E}[${rnd.int(7)} q`, `${E}[ q`, `${E}[?x;${pair}h`, `${E}#8`, 'x']);
+    const style = rnd.pick(['', '0', '5', '1;2', ':', '3:4', '5?', ';6', '12;', '007', '65536']);
+    return rnd.pick([`${E}[?${pair}h`, `${E}[?${pair}l`, `${E}[?${pair}h`, `${E}c`, `${E}=`, `${E}>`, `${E}[${rnd.int(7)} q`, `${E}[ q`, `${E}[${style} q`, `${E}[?x;${pair}h`, `${E}#8`, 'x']);
   };
   const lines = [];
   for (let round = 0; round < 200 * SCALE; round++) {

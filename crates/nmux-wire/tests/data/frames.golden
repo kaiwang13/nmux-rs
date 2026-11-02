@@ -85,6 +85,10 @@
 {"name":"null","hex":"00000005016e756c6c","error":{"code":"BAD_JSON","message":"control frame is not a JSON object"}}
 {"name":"trailing bytes","hex":"00000006017b7d207b7d","error":{"code":"BAD_JSON","message":"control frame is not valid JSON"}}
 {"name":"a byte-order mark","hex":"0000000601efbbbf7b7d","error":{"code":"BAD_JSON","message":"control frame is not valid JSON"}}
+{"name":"DATA too short for its head","hex":"000000081000000000000000","error":{"code":"PROTO","message":"DATA payload shorter than 8 bytes"}}
+{"name":"WRITE too short for its head","hex":"000000051100000000","error":{"code":"PROTO","message":"WRITE payload shorter than 5 bytes"}}
+{"name":"an empty DATA frame, refused before its body arrives","hex":"0000000110","error":{"code":"PROTO","message":"DATA payload shorter than 8 bytes"}}
+{"name":"a good frame, then a short WRITE","hex":"00000015017b2274223a2250494e47222c22736571223a317d0000000111","error":{"code":"PROTO","message":"WRITE payload shorter than 5 bytes"}}
 {"name":"DATA shorter than 8 bytes","payload":"data","hex":"00000000000000","error":{"code":"RangeError","message":"DATA payload shorter than 8 bytes"}}
 {"name":"DATA beyond 2^53","payload":"data","hex":"0020000000000000","error":{"code":"RangeError","message":"DATA offset beyond 2^53"}}
 {"name":"WRITE shorter than 5 bytes","payload":"write","hex":"00000000","error":{"code":"RangeError","message":"WRITE payload shorter than 5 bytes"}}

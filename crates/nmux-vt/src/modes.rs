@@ -30,6 +30,30 @@ const CONSTANT: [(u32, u8); 6] = [(8, 3), (12, 2), (67, 4), (1005, 4), (1015, 4)
 const MOUSE_PROTOCOL: [u32; 4] = [9, 1000, 1002, 1003];
 const MOUSE_ENCODING: [u32; 2] = [1006, 1016];
 const ALT: [u32; 3] = [47, 1047, 1049];
+/// Programs use a few dozen modes. A stream that names thousands is not one, and the modes nobody tracks are not
+/// remembered past this.
+pub const RAW_MODES: usize = 256;
+/// Reports of the terminal's colour scheme changing: a join restates it, though no DECRQM answer here is about it.
+const RESTATED: [u32; 1] = [2031];
+
+/// Every mode something here or a join restates: these are remembered however many others a stream has named.
+fn tracked(mode: u32) -> bool {
+    simple_index(mode).is_some()
+        || CONSTANT.iter().any(|&(m, _)| m == mode)
+        || MOUSE_PROTOCOL.contains(&mode)
+        || MOUSE_ENCODING.contains(&mode)
+        || ALT.contains(&mode)
+        || RESTATED.contains(&mode)
+}
+
+/// The digits at the start, as `parseInt` reads them, and 0 when there are none. It saturates where `parseInt` would go on
+/// growing: a style that large means nothing either way.
+fn leading_number(params: &[u8]) -> u32 {
+    params
+        .iter()
+        .take_while(|b| b.is_ascii_digit())
+        .fold(0u32, |n, &d| n.saturating_mul(10).saturating_add(u32::from(d - b'0')))
+}
 
 fn simple_index(mode: u32) -> Option<usize> {
     SIMPLE_DEFAULTS.iter().position(|&(m, _)| m == mode)
@@ -74,9 +98,8 @@ impl ModeState {
             Kind::Esc { intermediates: b"", final_byte: b'=' } => self.keypad = true, // DECKPAM
             Kind::Esc { intermediates: b"", final_byte: b'>' } => self.keypad = false, // DECKPNM
             Kind::Csi(Csi { prefix: None, intermediates: b" ", final_byte: b'q', params, .. }) => {
-                // DECSCUSR. Like xterm.js, it reads the first number. The Node code reads the whole field, and is left
-                // with NaN when there are two.
-                self.cursor_style = Some(params.get(0).unwrap_or(0));
+                // DECSCUSR: the first number, as xterm.js reads it, and as `parseInt(params, 10) || 0` does.
+                self.cursor_style = Some(leading_number(params.as_bytes()));
             }
             Kind::Csi(_) => self.apply_private(tok),
             _ => {}
@@ -94,7 +117,9 @@ impl ModeState {
         let Some(dec) = dec_private(tok) else { return };
         let value = if dec.set { SET } else { RESET };
         for m in dec.modes() {
-            self.raw_modes.insert(m, value);
+            if tracked(m) || self.raw_modes.len() < RAW_MODES || self.raw_modes.contains_key(&m) {
+                self.raw_modes.insert(m, value);
+            }
             if m == 66 {
                 self.keypad = dec.set;
             }
@@ -131,6 +156,11 @@ impl ModeState {
     /// 0 if this mode was never seen, 1 if it was last set, 2 if it was last reset.
     pub fn raw(&self, mode: u32) -> u8 {
         self.raw_modes.get(&mode).copied().unwrap_or(0)
+    }
+
+    /// How many modes [`ModeState::raw`] remembers: at most [`RAW_MODES`].
+    pub fn raw_count(&self) -> usize {
+        self.raw_modes.len()
     }
 
     /// The last DECSCUSR parameter.

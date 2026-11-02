@@ -11,6 +11,14 @@ name = "nmux"
 path = "src/main.rs"
 
 [dependencies]
+nmux-holder.workspace = true
+
+[dev-dependencies]
+nmux-io.workspace = true
+nmux-platform.workspace = true
+nmux-wire.workspace = true
+rustix.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

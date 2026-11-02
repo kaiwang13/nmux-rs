@@ -1,7 +1,7 @@
 //! `test/unit/lexer.test.js`, and what the Rust lexer adds to it: one slice for a token that spanned feeds, borrowed input,
 //! and parameters as numbers.
 
-use nmux_vt::{Csi, Kind, Lexer, Token};
+use nmux_vt::{Csi, HOLD_BYTES, Kind, Lexer, Token};
 
 /// A token that owns its fields, so it can outlive the sink and be compared.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -444,4 +444,145 @@ fn a_malformed_csi_keeps_the_node_split_and_says_so() {
         assert_eq!(csi.params.get(1), None, "that is no number");
     });
     only_csi(b"\x1b[?1;2 q", |csi| assert!(!csi.malformed));
+}
+
+#[test]
+fn a_sequence_that_never_ends_is_let_go_once_it_holds_too_much_and_so_is_the_rest_of_it() {
+    let intros: [(&[u8], u8, &[u8]); 4] =
+        [(b"\x1bP", b'x', b"\x1b\\"), (b"\x1b]0;", b'x', b"\x1b\\"), (b"\x1b[1", b';', b"m"), (b"\x1b ", b' ', b"F")];
+    for (intro, fill, end) in intros {
+        let mut lexer = Lexer::new(0);
+        let piece = vec![fill; 65536];
+        let mut tokens: Vec<Tok> = Vec::new();
+        lexer.feed(intro, |t| tokens.push(t.into()));
+        let mut fed = intro.len();
+        while tokens.is_empty() {
+            lexer.feed(&piece, |t| tokens.push(t.into()));
+            fed += piece.len();
+        }
+        let name = String::from_utf8_lossy(intro);
+        assert!(
+            fed > HOLD_BYTES && fed <= HOLD_BYTES + piece.len(),
+            "{name}: let go as soon as a feed takes it past the limit"
+        );
+        let got: Vec<_> = tokens.iter().map(|t| (t.kind, t.start, t.end)).collect();
+        assert_eq!(got, [("partial", 0, fed as u64)], "{name}");
+        let mut more: Vec<Tok> = Vec::new();
+        assert!(!lexer.feed(&piece, |t| more.push(t.into())), "{name}: the sequence is still going");
+        assert_eq!(more, Vec::<Tok>::new(), "{name}: the rest is held again, up to the limit");
+        let mut last: Vec<Tok> = Vec::new();
+        lexer.feed(&[end, b"ok"].concat(), |t| last.push(t.into()));
+        assert_eq!(
+            last.iter().map(|t| t.kind).collect::<Vec<_>>(),
+            ["partial", "text"],
+            "{name}: its end is not a sequence"
+        );
+        assert_eq!(last[1].raw, b"ok");
+        assert_eq!(last[0].end, last[1].start);
+        assert_eq!(last[0].start, fed as u64, "{name}: contiguous with what was let go");
+    }
+}
+
+#[test]
+fn a_long_sequence_that_ends_is_still_one_token() {
+    let mut lexer = Lexer::new(0);
+    let data = vec![b'x'; 4 * 65536];
+    let mut tokens: Vec<Tok> = Vec::new();
+    for (i, piece) in data.chunks(65536).enumerate() {
+        let chunk = if i == 0 { [&b"\x1b]52;c;"[..], piece].concat() } else { piece.to_vec() };
+        lexer.feed(&chunk, |t| tokens.push(t.into()));
+    }
+    lexer.feed(b"\x07", |t| tokens.push(t.into()));
+    assert_eq!(tokens.iter().map(|t| t.kind).collect::<Vec<_>>(), ["osc"]);
+    assert_eq!(tokens[0].data.len(), data.len() + 5);
+}
+
+/// The Node lexer, cut where an ESC that may end the string is the last byte, hands that ESC out twice: in the partial,
+/// and again at the start of the next sequence, which then spans more bytes than its offsets say. Here the ESC stays held.
+#[test]
+fn an_overlong_string_cut_just_after_an_esc_keeps_every_byte_in_one_token() {
+    for next in [&b"[mok"[..], b"\\ok", b"\x1bok"] {
+        let mut lexer = Lexer::new(0);
+        let mut toks: Vec<Tok> = Vec::new();
+        let first = [&b"\x1bP"[..], &vec![b'x'; HOLD_BYTES], b"\x1b"].concat();
+        assert!(!lexer.feed(&first, |t| toks.push(t.into())));
+        assert_eq!(toks.len(), 1);
+        assert_eq!(
+            (toks[0].kind, toks[0].start, toks[0].end),
+            ("partial", 0, first.len() as u64 - 1),
+            "the ESC is held"
+        );
+        lexer.feed(next, |t| toks.push(t.into()));
+        lexer.flush_partial(|t| toks.push(t.into()));
+        let mut pos = 0;
+        for t in &toks {
+            assert_eq!(
+                (t.start, t.end - t.start),
+                (pos, t.raw.len() as u64),
+                "{:?}: {t:?}",
+                String::from_utf8_lossy(next)
+            );
+            pos = t.end;
+        }
+        let all: Vec<u8> = toks.iter().flat_map(|t| t.raw.iter().copied()).collect();
+        assert!(all == [&first[..], next].concat(), "every byte once");
+        assert!(toks.iter().all(|t| !t.raw.is_empty()));
+        assert!(toks[1..].iter().all(|t| !matches!(t.kind, "dcs")), "the end of an overlong string is no string");
+    }
+}
+
+#[test]
+fn an_esc_that_ends_a_feed_after_an_overlong_string_is_let_go_once_not_twice() {
+    let mut lexer = Lexer::new(0);
+    let mut tokens: Vec<Tok> = Vec::new();
+    lexer.feed(&[&b"\x1bP"[..], &vec![b'x'; HOLD_BYTES], b"\x1b"].concat(), |t| tokens.push(t.into()));
+    lexer.feed(b"7hello", |t| tokens.push(t.into()));
+    assert_eq!(tokens.iter().map(|t| t.kind).collect::<Vec<_>>(), ["partial", "esc", "text"]);
+    assert_eq!(
+        tokens.iter().map(|t| t.raw.len()).sum::<usize>(),
+        HOLD_BYTES + 3 + 6,
+        "every byte in exactly one token"
+    );
+    for pair in tokens.windows(2) {
+        assert_eq!(pair[1].start, pair[0].end);
+    }
+    assert_eq!(tokens[1].raw, b"\x1b7");
+}
+
+/// Where the Node lexer still hands out a token with no bytes, after an overlong sequence was let go: its end, or the byte
+/// that interrupts it, coming first in the next feed, and a flush with nothing held. None is handed out here.
+#[test]
+fn no_token_is_ever_empty_after_an_overlong_sequence_is_let_go() {
+    let cases: [(&[u8], &[u8], bool); 5] = [
+        (b"\x1b[1", b"\x18x", false),
+        (b"\x1b ", b"\x80x", false),
+        (b"\x1b[1", b"", true),
+        (b"\x1bP", b"\x1b[mok", false),
+        (b"\x1b]0;", b"\x1b\x1bok", true),
+    ];
+    for (intro, next, flush) in cases {
+        let fill = if intro == b"\x1b[1" {
+            b';'
+        } else if intro == b"\x1b " {
+            b' '
+        } else {
+            b'x'
+        };
+        let mut lexer = Lexer::new(0);
+        let mut tokens: Vec<Tok> = Vec::new();
+        let first = [intro, &vec![fill; HOLD_BYTES]].concat();
+        lexer.feed(&first, |t| tokens.push(t.into()));
+        lexer.feed(next, |t| tokens.push(t.into()));
+        if flush {
+            lexer.flush_partial(|t| tokens.push(t.into()));
+        }
+        let name = String::from_utf8_lossy(next);
+        assert!(
+            tokens.iter().all(|t| !t.raw.is_empty()),
+            "{name}: {:?}",
+            tokens.iter().map(|t| (t.kind, t.raw.len())).collect::<Vec<_>>()
+        );
+        let all: Vec<u8> = tokens.iter().flat_map(|t| t.raw.iter().copied()).collect();
+        assert!(all == [&first[..], next].concat(), "{name}: every byte once");
+    }
 }
