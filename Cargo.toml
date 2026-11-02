@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.2"
 edition = "2024"
 rust-version = "1.85"
 license = "Apache-2.0"
@@ -26,6 +26,7 @@ libc = "0.2.191"
 # JavaScript's regular expressions have lookaround and backreferences. 0.19.2 was released on 2026-09-13.
 fancy-regex = "=0.19.2"
 mio = { version = "1.2", features = ["os-poll", "net"] }
+regex = { version = "1.11", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
 rustix = { version = "1.1", features = ["event", "fs", "net", "process", "pty", "stdio", "termios"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

@@ -207,13 +207,14 @@ dependencies = [
 
 [[package]]
 name = "nmux"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "nmux-client",
  "nmux-history",
  "nmux-holder",
  "nmux-io",
  "nmux-platform",
+ "nmux-server",
  "nmux-time",
  "nmux-wire",
  "rustix",
@@ -222,7 +223,7 @@ dependencies = [
 
 [[package]]
 name = "nmux-client"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "nmux-history",
  "nmux-io",
@@ -236,9 +237,10 @@ dependencies = [
 
 [[package]]
 name = "nmux-history"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "fancy-regex",
+ "nmux-term",
  "nmux-time",
  "serde",
  "serde_json",
@@ -246,7 +248,7 @@ dependencies = [
 
 [[package]]
 name = "nmux-holder"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "nmux-io",
  "nmux-platform",
@@ -257,7 +259,7 @@ dependencies = [
 
 [[package]]
 name = "nmux-io"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "mio",
  "nmux-platform",
@@ -267,7 +269,7 @@ dependencies = [
 
 [[package]]
 name = "nmux-platform"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "libc",
  "rustix",
@@ -275,18 +277,31 @@ dependencies = [
 
 [[package]]
 name = "nmux-server"
-version = "0.3.0"
+version = "0.4.2"
+dependencies = [
+ "nmux-history",
+ "nmux-holder",
+ "nmux-io",
+ "nmux-platform",
+ "nmux-term",
+ "nmux-time",
+ "nmux-vt",
+ "nmux-wire",
+ "regex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "nmux-term"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "nmux-vt",
 ]
 
 [[package]]
 name = "nmux-time"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "jiff",
  "serde",
@@ -295,11 +310,11 @@ dependencies = [
 
 [[package]]
 name = "nmux-vt"
-version = "0.3.0"
+version = "0.4.2"
 
 [[package]]
 name = "nmux-wire"
-version = "0.3.0"
+version = "0.4.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -336,6 +351,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
 dependencies = [
  "proc-macro2",
+]
+
+[[package]]
+name = "regex"
+version = "1.13.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d"
+dependencies = [
+ "aho-corasick",
+ "memchr",
+ "regex-automata",
+ "regex-syntax",
 ]
 
 [[package]]

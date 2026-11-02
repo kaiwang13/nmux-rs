@@ -37,14 +37,14 @@ pub use locks::{Lock, flock, is_locked, try_lock};
 pub use mounts::hidepid_enabled;
 pub use process::{
     CAPABILITIES, Capabilities, OOM_SCORE_ADJ_PATH, ProcState, Process, ShutdownEvidence, argv_visible_to_others,
-    boot_id, command_line, cwd_of, is_same_process, list_pids, list_processes, machine_id, pgid, pid_ns, ppid,
-    proc_sid, proc_start, proc_state, read_argv, read_environ, same_proc_start, self_tty, shutdown_corroborated,
+    boot_id, command_line, cwd_of, hostname, is_same_process, list_pids, list_processes, machine_id, pgid, pid_ns,
+    ppid, proc_sid, proc_start, proc_state, read_argv, read_environ, same_proc_start, self_tty, shutdown_corroborated,
     tty_of,
 };
 pub use pty::{PtyCommand, Spawned, set_winsize, spawn_pty};
 pub use runtime::{RuntimeError, SUBDIRS, ensure_runtime, ensure_safe_dir};
 pub use signals::{Exited, Shield, Signal, SignalPipe, kill, reap, signal_name, signal_number};
 pub use sock::{peer_uid, pid, uid};
-pub use spawn::spawn_detached;
+pub use spawn::{spawn_detached, spawn_detached_with};
 pub use term::{RawMode, is_terminal, window_size};
 pub use tty::{Lflags, inq, lflag, open_slave, tcgetpgrp};

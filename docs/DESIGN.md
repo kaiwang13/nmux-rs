@@ -25,6 +25,7 @@ Each may use only those above it. `tools/` and tests may use anything.
 | `nmux-platform` | Everything that differs between Linux and macOS, behind one surface | `src/platform`, `native/` |
 | `nmux-io` | The reactor: readiness, timers, signals, buffered connections | |
 | `nmux-term` | The emulator, and rows as text | `@xterm/headless`, `src/server/output/cells.js` |
+| `nmux-history` | The kept history: its files, writing them, and reading them back | `src/wire/history.js`, `src/server/output/spool.js`, `src/client/history.js` |
 | `nmux-holder` | The process that owns the pty | `src/holder` |
 | `nmux-server` | A session's server | `src/server` |
 | `nmux-client` | The attach client | `src/client` |
@@ -36,7 +37,8 @@ All of it is one binary, so a holder started by one release keeps running from t
 
 - **A sans-IO core.** `nmux-server` and `nmux-holder` hold their logic in types with no sockets, no clocks and no threads: `on_event(&mut self, event, now)`, which queues effects. Time is a value passed in. A thin
   run loop in each connects that to `nmux-io`. What took a fake clock and `await` in Node is an ordinary test here, and a long flow, such as a join, is an explicit state, not a suspended function.
-- **One thread per process.** No locks, no `Rc<RefCell<>>`, no async runtime.
+- **One thread per process, and one for the disk.** No locks, no `Rc<RefCell<>>`, no async runtime. The kept history is written on a
+  thread of its own (`nmux-history`), because a home on NFS can hang and a session must never wait for it: the server only queues.
 - **One parse.** Output is tokenized once, and tokens drive both the clients' edits and the emulator, synchronously, so where a token fell is known without waiting for anything.
 - **No allocation per byte, per line or per frame on the output path.** Reuse buffers. Copy only what is kept.
 - **The holder stays small.** It is the process with the most to lose: no emulator, and nothing that could grow.

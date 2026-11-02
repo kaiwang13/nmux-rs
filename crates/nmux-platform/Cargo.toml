@@ -7,7 +7,7 @@ license.workspace = true
 
 [dependencies]
 libc.workspace = true
-rustix = { workspace = true, features = ["pipe"] }
+rustix = { workspace = true, features = ["pipe", "system"] }
 
 # The workspace denies `unsafe_code`. This crate is the one place the project may use it (docs/DESIGN.md), so it sets the
 # workspace's lints here, for itself only: the same lints, with that one lifted and a SAFETY comment required on every
