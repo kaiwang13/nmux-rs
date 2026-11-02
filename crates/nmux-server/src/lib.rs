@@ -5,4 +5,7 @@
 //! The logic has no I/O, as the holder's has none: types that take what happened and the time, and queue what is to be
 //! done. A thin run loop connects them to the sockets and the clock on `nmux-io`.
 
+pub mod clients;
+pub mod config;
 pub mod output;
+pub mod session;
