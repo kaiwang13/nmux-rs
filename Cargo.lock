@@ -107,6 +107,11 @@ version = "0.3.0"
 [[package]]
 name = "nmux-history"
 version = "0.3.0"
+dependencies = [
+ "nmux-term",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "nmux-holder"

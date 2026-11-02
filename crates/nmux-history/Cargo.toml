@@ -7,6 +7,11 @@ license.workspace = true
 description = "A session's kept history: its files, writing them, and reading them back"
 
 [dependencies]
+serde.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+nmux-term.workspace = true
