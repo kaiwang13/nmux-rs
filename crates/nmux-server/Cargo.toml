@@ -8,9 +8,11 @@ description = "A session's server: what clients join, what the program's output 
 
 [dependencies]
 nmux-history.workspace = true
+nmux-holder.workspace = true
 nmux-io.workspace = true
 nmux-platform.workspace = true
 nmux-term.workspace = true
+nmux-time.workspace = true
 nmux-vt.workspace = true
 nmux-wire.workspace = true
 regex.workspace = true

@@ -238,9 +238,11 @@ name = "nmux-server"
 version = "0.3.0"
 dependencies = [
  "nmux-history",
+ "nmux-holder",
  "nmux-io",
  "nmux-platform",
  "nmux-term",
+ "nmux-time",
  "nmux-vt",
  "nmux-wire",
  "regex",

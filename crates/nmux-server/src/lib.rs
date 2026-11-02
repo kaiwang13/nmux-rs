@@ -7,6 +7,7 @@
 
 pub mod clients;
 pub mod config;
+pub mod core;
 pub mod input;
 pub mod messages;
 pub mod output;

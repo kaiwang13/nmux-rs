@@ -122,6 +122,8 @@ pub struct ClientAdapter {
     pub became_behind: bool,
     /// Why it was let go, once it has been: the hub closes it once what is queued has gone.
     pub dropped: Option<String>,
+    /// The output it has been sent, in bytes: what it counts as received.
+    pub sent_output: u64,
 }
 
 impl ClientAdapter {
@@ -153,6 +155,7 @@ impl ClientAdapter {
             title_dirty: false,
             became_behind: false,
             dropped: None,
+            sent_output: 0,
         }
     }
 
@@ -279,6 +282,7 @@ impl ClientAdapter {
 
     /// Output, in frames no larger than a terminal can be sent at once.
     pub fn send_output(&mut self, bytes: &[u8]) {
+        self.sent_output += bytes.len() as u64;
         for piece in bytes.chunks(MAX_OUTPUT_FRAME) {
             // An OUTPUT frame this size is always within the limits.
             let _ = self.out.frame(FrameType::Output, piece);
