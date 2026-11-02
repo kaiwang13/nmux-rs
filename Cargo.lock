@@ -140,6 +140,16 @@ dependencies = [
 [[package]]
 name = "nmux-server"
 version = "0.3.0"
+dependencies = [
+ "nmux-history",
+ "nmux-io",
+ "nmux-platform",
+ "nmux-term",
+ "nmux-vt",
+ "nmux-wire",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "nmux-term"

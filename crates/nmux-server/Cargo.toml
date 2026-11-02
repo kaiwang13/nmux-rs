@@ -4,8 +4,17 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+description = "A session's server: what clients join, what the program's output becomes, and what is kept of it"
 
 [dependencies]
+nmux-history.workspace = true
+nmux-io.workspace = true
+nmux-platform.workspace = true
+nmux-term.workspace = true
+nmux-vt.workspace = true
+nmux-wire.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true
