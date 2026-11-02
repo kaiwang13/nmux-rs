@@ -8,7 +8,7 @@ mod tracker;
 pub mod watermark;
 
 pub use adapter::{ByeExtra, ClientAdapter, ClientFlags, Context, NOTICE_TITLE_MS, Phase, Titles};
-pub use emulator::{At, Emulator, Keeper, Observer, Pin, Unwritten, UnwrittenLine};
+pub use emulator::{At, Emulator, Keeper, Observer, Pin, Screen, Unwritten, UnwrittenLine};
 pub use pipeline::{Chunk, Edit, EditKind, HOLD_MAX_BYTES, HOLD_MAX_MS, Pipeline, Reset, rewrite_row};
 pub use snapshot::{
     Client, Geometry, Join, MainScreen, join_bytes, join_geometry, main_screen, mode_bytes, put_back, redraw,

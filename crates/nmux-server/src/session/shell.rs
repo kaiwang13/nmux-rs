@@ -10,7 +10,7 @@ use nmux_io::Time;
 use nmux_vt::marks::{Mark, MarkKind};
 use serde_json::{Value, json};
 
-use crate::output::{At, Emulator, Observer, Pin};
+use crate::output::{At, Emulator, Observer, Pin, Screen};
 
 /// Every record holds two pins, which cost something on each resize.
 const MAX_RECORDS: usize = 128;
@@ -204,7 +204,8 @@ impl ShellTracker {
         self.seq
     }
 
-    fn mark(&mut self, emulator: &mut Emulator, mark: &Mark, at: At, live: bool) {
+    /// A mark of the shell's, where it fell; `live`: seen as it happened, not read back from the holder's ring.
+    pub fn mark(&mut self, emulator: &mut dyn Screen, mark: &Mark, at: At, live: bool) {
         let now = live.then_some(self.now.0);
         match mark.kind {
             MarkKind::B => {
@@ -334,7 +335,7 @@ impl ShellTracker {
         self.events.push(ShellEvent::Command(json!({ "phase": "refused", "run": run, "error": "SYNTAX" })));
     }
 
-    fn start(&mut self, emulator: &mut Emulator, command: Option<String>, row: u64, now: Option<i64>, live: bool) {
+    fn start(&mut self, emulator: &mut dyn Screen, command: Option<String>, row: u64, now: Option<i64>, live: bool) {
         // A person's line can get in ahead of one typed for a run. A shell cannot always say what it ran, and then that
         // is taken on trust.
         let mine = self
@@ -384,7 +385,7 @@ impl ShellTracker {
         }
     }
 
-    fn finish(&mut self, emulator: &mut Emulator, exit: Option<u64>, at: At, now: Option<i64>, live: bool) {
+    fn finish(&mut self, emulator: &mut dyn Screen, exit: Option<u64>, at: At, now: Option<i64>, live: bool) {
         let Some(i) = self.current.take() else { return };
         if emulator.pin_row(self.records[i].start).is_some_and(|start| at.row < start) {
             // it went back over what it had printed
@@ -421,7 +422,7 @@ impl ShellTracker {
     }
 
     /// There is more to a run that seemed to have ended.
-    fn reopen(&mut self, emulator: &mut Emulator) {
+    fn reopen(&mut self, emulator: &mut dyn Screen) {
         let Some((i, _)) = self.closing.take() else { return };
         let rec = &mut self.records[i];
         if let Some(end) = rec.end.take() {
@@ -434,7 +435,7 @@ impl ShellTracker {
         self.state = ShellState::Running;
     }
 
-    fn forget(&self, emulator: &mut Emulator, rec: &Command) {
+    fn forget(&self, emulator: &mut dyn Screen, rec: &Command) {
         let _ = self;
         emulator.unpin(rec.start);
         if let Some(end) = rec.end {
@@ -443,7 +444,7 @@ impl ShellTracker {
     }
 
     /// Why nothing can be typed at the prompt now, or `None`.
-    pub fn not_ready(&self, emulator: &Emulator) -> Option<NotReady> {
+    pub fn not_ready(&self, emulator: &dyn Screen) -> Option<NotReady> {
         if self.absent {
             return Some(NotReady::NoIntegration);
         }
@@ -459,7 +460,7 @@ impl ShellTracker {
     }
 
     /// Something is about to be typed at the prompt.
-    pub fn expect(&mut self, emulator: &Emulator, id: u64, text: &str) {
+    pub fn expect(&mut self, emulator: &dyn Screen, id: u64, text: &str) {
         self.awaited = Some(Awaited { id, text: text.to_owned(), row: emulator.cursor_row() + 1, passed_by: None });
     }
 
@@ -474,7 +475,7 @@ impl ShellTracker {
     }
 
     /// The shell was replaced: what it said is no longer true, and a run waiting for it will not get an answer.
-    pub fn reset(&mut self, emulator: &mut Emulator) {
+    pub fn reset(&mut self, emulator: &mut dyn Screen) {
         self.closed();
         let mut running: Vec<u64> = Vec::new();
         if let Some(a) = &self.awaited {
@@ -518,7 +519,7 @@ impl ShellTracker {
 
     /// What a command printed, as far as the emulator still has it, and whether all of it was there. `from`: start here,
     /// when what came before is known from elsewhere.
-    pub fn output(&self, emulator: &Emulator, rec: &Command, ansi: bool, from: Option<u64>) -> (String, bool) {
+    pub fn output(&self, emulator: &dyn Screen, rec: &Command, ansi: bool, from: Option<u64>) -> (String, bool) {
         let unfinished = rec.end.is_some() && rec.end_chars > 0;
         let end_row = rec.end.and_then(|e| emulator.pin_row(e));
         let to = match end_row {
@@ -549,8 +550,18 @@ impl Observer for ShellTracker {
         self.mark(emulator, mark, at, live);
     }
 
-    /// The screen was wiped, so what a command is printing starts again from there.
     fn on_erased(&mut self, emulator: &mut Emulator, top: u64) {
+        self.erased(emulator, top);
+    }
+
+    fn on_spooled(&mut self, emulator: &Emulator, from: u64, to: u64, line: u64) {
+        self.spooled(emulator, from, to, line);
+    }
+}
+
+impl ShellTracker {
+    /// The screen was wiped, so what a command is printing starts again from there.
+    pub fn erased(&mut self, emulator: &mut dyn Screen, top: u64) {
         let Some(i) = self.current else { return };
         emulator.set_pin(self.records[i].start, Some(top));
         self.records[i].spool_start = None;
@@ -558,7 +569,7 @@ impl Observer for ShellTracker {
 
     /// Rows went to the history, which numbers them its own way: this is when to note where a command landed in it, since
     /// rows in memory can be renumbered by a reflow and these cannot.
-    fn on_spooled(&mut self, emulator: &Emulator, from: u64, to: u64, line: u64) {
+    pub fn spooled(&mut self, emulator: &dyn Screen, from: u64, to: u64, line: u64) {
         let inside = |row: Option<u64>| row.filter(|r| (from..to).contains(r));
         for rec in &mut self.records {
             if rec.spool_start.is_none()

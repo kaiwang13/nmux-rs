@@ -140,6 +140,18 @@ fn touch_all(dir: &Path) {
     }
 }
 
+/// Points the link a session's programs know the ssh agent by at `target`, in one step: anything connecting at that moment
+/// finds one agent or the other, and nothing is left beside the link.
+pub fn point_agent(link: &Path, target: &str) -> std::io::Result<()> {
+    let tmp = PathBuf::from(format!("{}.new", link.display()));
+    let _ = fs::remove_file(&tmp);
+    let done = std::os::unix::fs::symlink(target, &tmp).and_then(|()| fs::rename(&tmp, link));
+    if done.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    done
+}
+
 /// An exit nobody needs to look at leaves nothing behind.
 fn nothing_to_keep(last_exit: Option<&Value>) -> bool {
     let Some(e) = last_exit.filter(|e| !e.is_null()) else { return true };
@@ -447,11 +459,7 @@ impl Shell {
             }
             Effect::PointAgent(target) => {
                 let Some(link) = &self.agent_link else { return };
-                // replaced in one step: anything connecting now finds one agent or the other
-                let tmp = PathBuf::from(format!("{}.new", link.display()));
-                let _ = fs::remove_file(&tmp);
-                let done = std::os::unix::fs::symlink(&target, &tmp).and_then(|()| fs::rename(&tmp, link));
-                if let Err(e) = done {
+                if let Err(e) = point_agent(link, &target) {
                     self.log_now(LogLevel::Warn, "agent.link_failed", &e.to_string());
                 }
             }

@@ -167,3 +167,36 @@ pub fn tint(colors: Option<&Colors>, strength: f64) -> Option<String> {
     let mix = |i: usize| (bg[i] + (fg[i] - bg[i]) * strength).round();
     Some(format!("48;2;{};{};{}", mix(0), mix(1), mix(2)))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn large_figures_come_out_as_rows_of_pixels() {
+        assert_eq!(rasterize("1", LARGE), LARGE[1].1.map(str::to_owned));
+        assert_eq!(rasterize("12:34", LARGE)[0].len(), 5 * 4 + 1 + 4, "four figures, a colon, and a gap between each");
+    }
+
+    #[test]
+    fn a_picture_fits_the_screen_or_the_parts_that_do_not_are_left_out_from_the_end() {
+        let text = Text { time: "12:34".into(), date: "SUN 1 NOV".into(), detail: "PST API".into() };
+        let wide = picture(&text, 120, 40);
+        assert_ne!(wide, Vec::<Run>::new());
+        assert!(wide.iter().all(|r| r.col + r.len <= 120 && r.row < 40));
+        let short = picture(&text, 120, 12);
+        let rows = |runs: &[Run]| {
+            runs.iter().map(|r| r.row).max().unwrap_or(0) - runs.iter().map(|r| r.row).min().unwrap_or(0)
+        };
+        assert!(rows(&short) < 7, "only the time");
+        assert_eq!(picture(&text, 30, 40), [], "nothing fits");
+    }
+
+    #[test]
+    fn the_tint_is_the_background_moved_towards_the_foreground_and_nothing_without_both() {
+        let colors = |fg: Option<&str>| Colors { fg: fg.map(str::to_owned), bg: Some("rgb:1e1e/1e1e/1e1e".into()) };
+        assert_eq!(tint(Some(&colors(Some("rgb:cccc/cccc/cccc"))), 0.09).as_deref(), Some("48;2;46;46;46"));
+        assert_eq!(tint(Some(&colors(None)), 0.09), None);
+        assert_eq!(tint(Some(&colors(Some("red"))), 0.09), None);
+    }
+}

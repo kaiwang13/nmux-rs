@@ -81,6 +81,91 @@ pub struct At {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Pin(usize);
 
+impl Pin {
+    /// A pin numbered by something other than the emulator, such as a screen a test stands in for it with.
+    pub fn numbered(n: usize) -> Self {
+        Self(n)
+    }
+}
+
+/// What the shell's marks are read against: the rows and the cursor of the normal screen, and pins that keep rows. The
+/// emulator is one; a test can stand in for it.
+pub trait Screen {
+    /// See [`Emulator::pin`].
+    fn pin(&mut self, row: u64) -> Pin;
+    /// See [`Emulator::unpin`].
+    fn unpin(&mut self, pin: Pin);
+    /// See [`Emulator::pin_row`].
+    fn pin_row(&self, pin: Pin) -> Option<u64>;
+    /// See [`Emulator::set_pin`].
+    fn set_pin(&mut self, pin: Pin, row: Option<u64>);
+    /// See [`Emulator::cursor_row`].
+    fn cursor_row(&self) -> u64;
+    /// See [`Emulator::line_before_cursor`].
+    fn line_before_cursor(&self) -> String;
+    /// See [`Emulator::right_of_cursor`].
+    fn right_of_cursor(&self) -> String;
+    /// See [`Emulator::text_at_cursor`].
+    fn text_at_cursor(&self, drawn: Option<&str>) -> bool;
+    /// See [`Emulator::on_alternate`].
+    fn on_alternate(&self) -> bool;
+    /// See [`Emulator::trimmed`].
+    fn trimmed(&self) -> u64;
+    /// See [`Emulator::screen_top`].
+    fn screen_top(&self, screen_rows: usize) -> u64;
+    /// See [`Emulator::line_up_to`].
+    fn line_up_to(&self, at: At) -> u64;
+    /// See [`Emulator::line_end`].
+    fn line_end(&self, row: u64) -> u64;
+    /// See [`Emulator::text`].
+    fn text(&self, from: u64, to: u64, ansi: bool, last_chars: Option<u64>) -> (Vec<String>, bool);
+}
+
+impl Screen for Emulator {
+    fn pin(&mut self, row: u64) -> Pin {
+        Emulator::pin(self, row)
+    }
+    fn unpin(&mut self, pin: Pin) {
+        Emulator::unpin(self, pin);
+    }
+    fn pin_row(&self, pin: Pin) -> Option<u64> {
+        Emulator::pin_row(self, pin)
+    }
+    fn set_pin(&mut self, pin: Pin, row: Option<u64>) {
+        Emulator::set_pin(self, pin, row);
+    }
+    fn cursor_row(&self) -> u64 {
+        Emulator::cursor_row(self)
+    }
+    fn line_before_cursor(&self) -> String {
+        Emulator::line_before_cursor(self)
+    }
+    fn right_of_cursor(&self) -> String {
+        Emulator::right_of_cursor(self)
+    }
+    fn text_at_cursor(&self, drawn: Option<&str>) -> bool {
+        Emulator::text_at_cursor(self, drawn)
+    }
+    fn on_alternate(&self) -> bool {
+        Emulator::on_alternate(self)
+    }
+    fn trimmed(&self) -> u64 {
+        Emulator::trimmed(self)
+    }
+    fn screen_top(&self, screen_rows: usize) -> u64 {
+        Emulator::screen_top(self, screen_rows)
+    }
+    fn line_up_to(&self, at: At) -> u64 {
+        Emulator::line_up_to(self, at)
+    }
+    fn line_end(&self, row: u64) -> u64 {
+        Emulator::line_end(self, row)
+    }
+    fn text(&self, from: u64, to: u64, ansi: bool, last_chars: Option<u64>) -> (Vec<String>, bool) {
+        Emulator::text(self, from, to, ansi, last_chars)
+    }
+}
+
 /// The kept history, as the emulator gives it rows: what `spool.js` is to `emulator.js`.
 pub trait Keeper {
     /// Rows that left the screen, with whether each carries on the one before it, how far into the program's output they
