@@ -446,14 +446,21 @@ pub fn cut_line(line: &str, chars: u64) -> String {
             break;
         }
         if bytes[i] == 0x1b && bytes.get(i + 1) == Some(&b'[') {
-            let digits = bytes[i + 2..].iter().take_while(|b| b.is_ascii_digit()).count();
-            if bytes.get(i + 2 + digits).is_some_and(u8::is_ascii_alphabetic) {
-                let end = i + 3 + digits;
+            // A whole CSI: `\e[0;1;31m` is one escape, not nine characters.
+            let params =
+                bytes[i + 2..].iter().take_while(|b| b.is_ascii_digit() || matches!(b, b';' | b':' | b'?')).count();
+            if bytes.get(i + 2 + params).is_some_and(|b| (0x40..=0x7e).contains(b)) {
+                let end = i + 3 + params;
                 let piece = &line[i..end];
                 if bytes[end - 1] == b'C' {
-                    let gap = &line[i + 2..i + 2 + digits];
+                    let gap = &line[i + 2..i + 2 + params];
                     let n = gap.trim_start_matches('0');
-                    let n = if n.is_empty() { 0 } else { n.parse::<u64>().unwrap_or(u64::MAX) };
+                    // Node's `Number(gap) || 1`: anything but digits is NaN, so one.
+                    let n = if n.is_empty() || !n.bytes().all(|b| b.is_ascii_digit()) {
+                        0
+                    } else {
+                        n.parse::<u64>().unwrap_or(u64::MAX)
+                    };
                     seen = seen.saturating_add(if n == 0 { 1 } else { n });
                 } else {
                     styled = true;
@@ -502,7 +509,7 @@ mod tests {
     fn cutting() {
         assert_eq!(cut_line("abcdef", 3), "abc");
         assert_eq!(cut_line("a\x1b[3Cb", 3), "a\x1b[3C");
-        assert_eq!(cut_line("\x1b[0;1mab\x1b[0m", 3), "\x1b[0");
+        assert_eq!(cut_line("\x1b[0;1mab\x1b[0m", 3), "\x1b[0;1mab\x1b[0m\x1b[0m");
         assert_eq!(cut_line("\x1b[0mab", 1), "\x1b[0ma\x1b[0m");
         assert_eq!(cut_line("a😀b", 2), "a\u{FFFD}");
     }

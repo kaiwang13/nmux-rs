@@ -85,8 +85,10 @@ fn lines_whole_however_they_wrapped() {
 #[test]
 fn cut_line_counts_as_node_does() {
     assert_eq!(cut_line("abc\x1b[2Cdef", 5), "abc\x1b[2C");
-    // a pattern that knows only one number counts the bytes of `\e[0;1m`
-    assert_eq!(cut_line("\x1b[0;1mabc\x1b[0m", 4), "\x1b[0;");
+    assert_eq!(cut_line("\x1b[0;1mabc\x1b[0m", 4), "\x1b[0;1mabc\x1b[0m\x1b[0m");
+    assert_eq!(cut_line("ab\x1b[2;3Ccd", 3), "ab\x1b[2;3C");
+    assert_eq!(cut_line("ab\x1b[0Ccd", 3), "ab\x1b[0C");
+    assert_eq!(cut_line("\x1b[?25habc", 2), "\x1b[?25hab\x1b[0m");
 }
 
 #[test]

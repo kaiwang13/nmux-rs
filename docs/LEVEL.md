@@ -13,6 +13,11 @@ there, and taken off when it is ported and the conformance suite passes against 
 - `nmux-wire`: `UNWRITTEN` takes `{ansi}`, answers `{first, count}` with one `rows\tat\ttext` line per line in its OUTPUT, and
   answers once the spool's queue is on disk (`src/server/session/session.js`).
 
+- `nmux-vt` already gives no empty tokens, as Node now does (nmux 6df2b06).
+- Node's emulator is being made to stop where this one already does: ED1 at the bottom right, huge counts, the alternate screen
+  read from its own `baseY`, trims counted after a reset, and characters cut at write slices. When it does, the generator's
+  set-aside cases come back in.
+
 ## For the server
 
 - **Kept history.** `src/wire/history.js` is the format; `src/server/output/spool.js` writes it: queued writes that never make
