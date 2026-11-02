@@ -19,6 +19,8 @@ pub enum Signal {
     Hup,
     /// Ctrl-C.
     Int,
+    /// Ctrl-\\, at a terminal whose keys make signals.
+    Quit,
     /// Asked to end. The strongest signal this project sends.
     Term,
     /// A child exited.
@@ -30,13 +32,14 @@ pub enum Signal {
 }
 
 impl Signal {
-    const ALL: [Self; 6] = [Self::Hup, Self::Int, Self::Term, Self::Chld, Self::Cont, Self::Winch];
+    const ALL: [Self; 7] = [Self::Hup, Self::Int, Self::Quit, Self::Term, Self::Chld, Self::Cont, Self::Winch];
 
     /// Its number on this platform.
     pub fn number(self) -> i32 {
         match self {
             Self::Hup => libc::SIGHUP,
             Self::Int => libc::SIGINT,
+            Self::Quit => libc::SIGQUIT,
             Self::Term => libc::SIGTERM,
             Self::Chld => libc::SIGCHLD,
             Self::Cont => libc::SIGCONT,
@@ -49,6 +52,7 @@ impl Signal {
         match self {
             Self::Hup => "SIGHUP",
             Self::Int => "SIGINT",
+            Self::Quit => "SIGQUIT",
             Self::Term => "SIGTERM",
             Self::Chld => "SIGCHLD",
             Self::Cont => "SIGCONT",
@@ -69,6 +73,7 @@ impl Signal {
         match self {
             Self::Hup => rustix::process::Signal::HUP,
             Self::Int => rustix::process::Signal::INT,
+            Self::Quit => rustix::process::Signal::QUIT,
             Self::Term => rustix::process::Signal::TERM,
             Self::Chld => rustix::process::Signal::CHILD,
             Self::Cont => rustix::process::Signal::CONT,
@@ -83,6 +88,11 @@ pub fn signal_name(number: i32) -> String {
         .iter()
         .find(|&&(_, n)| n == number)
         .map_or_else(|| number.to_string(), |&(name, _)| name.to_owned())
+}
+
+/// The number Node gives a signal's name in `os.constants.signals`, if it is one.
+pub fn signal_number(name: &str) -> Option<i32> {
+    crate::os::SIGNAL_NAMES.iter().find(|&&(n, _)| n == name).map(|&(_, number)| number)
 }
 
 /// Sends `signal` to the process `pid`, never to a group: a pid that is not positive is refused.
@@ -219,6 +229,50 @@ fn set_disposition(signal: i32, handler: libc::sighandler_t, flags: libc::c_int)
     unsafe {
         libc::sigemptyset(&raw mut action.sa_mask);
         libc::sigaction(signal, &raw const action, std::ptr::null_mut()) == 0
+    }
+}
+
+extern "C" fn ignore(_signal: libc::c_int) {}
+
+/// Signals this process outlives while it lasts, as `process.on(sig, () => {})` does in Node: they are caught and nothing is
+/// done, so a program started meanwhile gets them at their defaults. The terminal's foreground group shares ^C with such a
+/// program, a pager, which is the one meant to have it. What was there before comes back when it is dropped.
+#[derive(Debug)]
+pub struct Shield {
+    previous: Vec<(i32, libc::sigaction)>,
+}
+
+impl Shield {
+    /// Outlives `signals` from now on.
+    pub fn raise(signals: &[Signal]) -> io::Result<Self> {
+        let mut shield = Self { previous: Vec::with_capacity(signals.len()) };
+        for &signal in signals {
+            // SAFETY: an all-zero sigaction is a valid value of a plain C struct.
+            let mut action: libc::sigaction = unsafe { std::mem::zeroed() };
+            action.sa_sigaction = ignore as extern "C" fn(libc::c_int) as libc::sighandler_t;
+            action.sa_flags = libc::SA_RESTART;
+            // SAFETY: as in `set_disposition`; the handler does nothing at all, which is async-signal-safe.
+            let mut old: libc::sigaction = unsafe { std::mem::zeroed() };
+            // SAFETY: sigemptyset and sigaction read and write only these locals.
+            let ok = unsafe {
+                libc::sigemptyset(&raw mut action.sa_mask);
+                libc::sigaction(signal.number(), &raw const action, &raw mut old) == 0
+            };
+            if !ok {
+                return Err(io::Error::last_os_error());
+            }
+            shield.previous.push((signal.number(), old));
+        }
+        Ok(shield)
+    }
+}
+
+impl Drop for Shield {
+    fn drop(&mut self) {
+        for (number, old) in self.previous.drain(..).rev() {
+            // SAFETY: `old` is what sigaction gave back for this signal, a valid disposition to put back.
+            unsafe { libc::sigaction(number, &raw const old, std::ptr::null_mut()) };
+        }
     }
 }
 

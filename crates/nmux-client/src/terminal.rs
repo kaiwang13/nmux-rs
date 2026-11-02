@@ -1,0 +1,188 @@
+//! What the client knows about the user's terminal from what it wrote there: `src/client/terminal.js`, without the I/O, which
+//! is the run loop's. Whether the session left it on the alternate screen, how many kitty keyboard modes it pushed, what turns
+//! everything a program set off again, and the cursor report it answers with.
+
+use std::fmt::Write as _;
+
+const ALT_MODES: [&[u8]; 3] = [b"47", b"1047", b"1049"];
+
+/// A cursor position report, `CSI row ; col R`, found in what the terminal sent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cpr {
+    /// The row, from 1.
+    pub row: u32,
+    /// The column, from 1.
+    pub col: u32,
+    /// Where it starts.
+    pub index: usize,
+    /// How long it is.
+    pub length: usize,
+}
+
+/// The first cursor position report in `s`.
+pub fn parse_cpr(s: &[u8]) -> Option<Cpr> {
+    let digits = |from: usize| s.get(from..).map_or(0, |r| r.iter().take_while(|b| b.is_ascii_digit()).count());
+    let number = |from: usize, len: usize| {
+        s[from..from + len].iter().fold(0u32, |n, &b| n.saturating_mul(10).saturating_add(u32::from(b - b'0')))
+    };
+    (0..s.len()).find_map(|i| {
+        if !s[i..].starts_with(b"\x1b[") {
+            return None;
+        }
+        let row_len = digits(i + 2);
+        let semi = i + 2 + row_len;
+        if row_len == 0 || s.get(semi) != Some(&b';') {
+            return None;
+        }
+        let col_len = digits(semi + 1);
+        let end = semi + 1 + col_len;
+        (col_len > 0 && s.get(end) == Some(&b'R')).then(|| Cpr {
+            row: number(i + 2, row_len),
+            col: number(semi + 1, col_len),
+            index: i,
+            length: end + 1 - i,
+        })
+    })
+}
+
+/// What a program set that would confuse whatever has the terminal next: reports of the mouse, focus and pastes, the kitty
+/// keyboard, margins, the alternate screen.
+pub fn modes_off(alt: bool, kitty_depth: u32) -> String {
+    let mut s = String::from("\x1b[?2026l");
+    s.push_str("\x1b[?2004l\x1b[?1004l\x1b[?2031l");
+    s.push_str("\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1005l\x1b[?1006l\x1b[?1015l\x1b[?1016l");
+    s.push_str("\x1b[?25h\x1b[0m");
+    s.push_str("\x1b7\x1b[r\x1b8");
+    if alt {
+        s.push_str("\x1b[?1049l");
+    }
+    match kitty_depth {
+        0 => {}
+        1 => s.push_str("\x1b[<u"),
+        n => {
+            let _ = write!(s, "\x1b[<{n}u");
+        }
+    }
+    s
+}
+
+/// The terminal as a detach leaves it. Order matters: margins are reset with ESC 7 / ESC[r / ESC 8 before leaving the
+/// alternate screen, then the cursor goes to the last row and one CRLF scrolls a fresh line into view. No RIS, ED2 or ED0,
+/// ever: each of those wipes or truncates the user's scrollback in some terminal.
+pub fn detach_bytes(rows: u32, alt: bool, kitty_depth: u32) -> String {
+    format!("{}\x1b[{};1H\r\n", modes_off(alt, kitty_depth), rows.max(1))
+}
+
+/// Kitty keyboard-protocol pushes (`CSI > flags u`) and pops (`CSI < n u`) in relayed output, so that detaching pops only
+/// what was pushed.
+#[derive(Debug, Default)]
+pub struct KittyTracker {
+    /// How many are pushed.
+    pub depth: u32,
+    carry: Vec<u8>,
+}
+
+impl KittyTracker {
+    /// Takes in more output.
+    pub fn feed(&mut self, buf: &[u8]) {
+        let s = joined(&mut self.carry, buf);
+        let mut i = 0;
+        while i < s.len() {
+            match kitty_at(&s, i) {
+                Some((push, n, end)) => {
+                    if push {
+                        self.depth = self.depth.saturating_add(1);
+                    } else {
+                        self.depth = self.depth.saturating_sub(n.unwrap_or(1));
+                    }
+                    i = end;
+                }
+                None => i += 1,
+            }
+        }
+        let tail = s.iter().rposition(|&b| b == 0x1b).map(|at| &s[at..]);
+        self.carry = tail.filter(|t| t.len() < 12 && !t.contains(&b'u')).map(<[u8]>::to_vec).unwrap_or_default();
+    }
+}
+
+/// `ESC [ <|> digits u` at `i`: a push or not, the number, and where it ends.
+fn kitty_at(s: &[u8], i: usize) -> Option<(bool, Option<u32>, usize)> {
+    if !s[i..].starts_with(b"\x1b[") {
+        return None;
+    }
+    let push = match s.get(i + 2)? {
+        b'>' => true,
+        b'<' => false,
+        _ => return None,
+    };
+    let len = s[i + 3..].iter().take_while(|b| b.is_ascii_digit()).count();
+    let end = i + 3 + len;
+    if s.get(end) != Some(&b'u') {
+        return None;
+    }
+    let n = (len > 0)
+        .then(|| s[i + 3..end].iter().fold(0u32, |n, &b| n.saturating_mul(10).saturating_add(u32::from(b - b'0'))));
+    Some((push, n, end + 1))
+}
+
+/// What was held over, and the new bytes after it.
+fn joined(carry: &mut Vec<u8>, buf: &[u8]) -> Vec<u8> {
+    let mut s = std::mem::take(carry);
+    s.extend_from_slice(buf);
+    s
+}
+
+/// Whether the output so far left the terminal on the alternate screen. Read from the bytes themselves, because the only
+/// thing that decides what state a terminal is in is what was written to it.
+#[derive(Debug, Default)]
+pub struct AltTracker {
+    /// It is on the alternate screen.
+    pub alt: bool,
+    carry: Vec<u8>,
+}
+
+impl AltTracker {
+    /// Takes in more output.
+    pub fn feed(&mut self, buf: &[u8]) {
+        let s = joined(&mut self.carry, buf);
+        let mut i = 0;
+        while i < s.len() {
+            if s[i] != 0x1b {
+                i += 1;
+                continue;
+            }
+            if s.get(i + 1) == Some(&b'c') {
+                // RIS
+                self.alt = false;
+                i += 2;
+                continue;
+            }
+            if s.get(i + 1..i + 3) == Some(b"[?") {
+                let len = s[i + 3..].iter().take_while(|&&b| b.is_ascii_digit() || b == b';').count();
+                let end = i + 3 + len;
+                if len > 0 && matches!(s.get(end), Some(b'h' | b'l')) {
+                    if s[i + 3..end].split(|&b| b == b';').any(|p| ALT_MODES.contains(&p)) {
+                        self.alt = s[end] == b'h';
+                    }
+                    i = end + 1;
+                    continue;
+                }
+            }
+            i += 1;
+        }
+        let tail = s.iter().rposition(|&b| b == 0x1b).map(|at| &s[at..]);
+        self.carry = tail.filter(|t| could_be_mode(t)).map(<[u8]>::to_vec).unwrap_or_default();
+    }
+}
+
+/// `^\x1b(?:\[\??[\d;]*)?$`: the start of a mode change that may go on in the next output.
+fn could_be_mode(t: &[u8]) -> bool {
+    match t {
+        [0x1b] => true,
+        [0x1b, b'[', rest @ ..] => {
+            let rest = rest.strip_prefix(b"?").unwrap_or(rest);
+            rest.iter().all(|&b| b.is_ascii_digit() || b == b';')
+        }
+        _ => false,
+    }
+}

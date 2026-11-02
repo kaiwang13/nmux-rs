@@ -2,4 +2,5 @@
 //! read it, here and in the Node code alike, so [`format`] is the one description of the files both make.
 
 pub mod format;
+pub mod read;
 pub mod write;

@@ -4,8 +4,17 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+description = "The attach client, a pager on a history, and connections to a session's server"
 
 [dependencies]
+nmux-history.workspace = true
+nmux-io.workspace = true
+nmux-platform.workspace = true
+nmux-time.workspace = true
+nmux-vt.workspace = true
+nmux-wire.workspace = true
+rustix.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

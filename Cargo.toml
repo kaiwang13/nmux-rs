@@ -23,6 +23,8 @@ nmux-client = { path = "crates/nmux-client" }
 # The system's time zone database, and a copy of it for a system that has none. 0.2.38 was released on 2026-10-06.
 jiff = { version = "=0.2.38", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo", "tzdb-bundle-always"] }
 libc = "0.2.191"
+# JavaScript's regular expressions have lookaround and backreferences. 0.19.2 was released on 2026-09-13.
+fancy-regex = "=0.19.2"
 mio = { version = "1.2", features = ["os-poll", "net"] }
 regex = { version = "1.11", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
 rustix = { version = "1.1", features = ["event", "fs", "net", "process", "pty", "stdio", "termios"] }

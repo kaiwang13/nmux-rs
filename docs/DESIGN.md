@@ -28,7 +28,7 @@ Each may use only those above it. `tools/` and tests may use anything.
 | `nmux-history` | The kept history: its files, writing them, and reading them back | `src/wire/history.js`, `src/server/output/spool.js`, `src/client/history.js` |
 | `nmux-holder` | The process that owns the pty | `src/holder` |
 | `nmux-server` | A session's server | `src/server` |
-| `nmux-client` | The attach client | `src/client` |
+| `nmux-client` | The attach client, a pager on a history, control connections to a server, and the configuration file as a client reads it | `src/client`, `src/wire/ctlclient.js`, `src/sdk/client.js` |
 | `nmux` | The binary: the command, and `__server` and `__holder`, which are how it runs as those processes | `src/cli`, `bin/` |
 
 All of it is one binary, so a holder started by one release keeps running from the pages it has, and an upgrade is replacing a file.

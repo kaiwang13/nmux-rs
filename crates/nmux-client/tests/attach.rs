@@ -1,0 +1,371 @@
+//! The attach client's own bookkeeping, with no terminal or server: what it writes and what it keeps. The first three are
+//! `test/unit/attach-client.test.js`; the rest hold what the conformance suite sees through a real terminal.
+
+use nmux_client::attach::{Attach, AttachFlags, Effect, Event, Identity, Options};
+use nmux_client::config::Config;
+use nmux_io::{Now, Time};
+use nmux_time::Zone;
+use nmux_wire::{Bye, Control, Frame, FrameDecoder, PingPolicy, Size, Welcome};
+use serde_json::Value;
+
+const SAVE: &str = "\x1b[22;2t";
+const RESTORE: &str = "\x1b[23;2t";
+
+struct Client {
+    core: Attach,
+    now: Now,
+    written: String,
+    effects: Vec<Effect>,
+}
+
+impl Client {
+    fn new(flags: AttachFlags) -> Self {
+        let config = Config::default();
+        let core = Attach::new(Options {
+            name: "s".to_owned(),
+            flags,
+            keys: config.keys(),
+            actions: vec!["history".to_owned()],
+            rejoin_max: 3,
+            rejoin_window_ms: 300_000,
+            floor_cols: 2,
+            floor_rows: 1,
+            esc_flush_ms: 40,
+            paste_idle_close_ms: 1500,
+            cols: 80,
+            rows: 24,
+            zone: Zone::utc(),
+        });
+        Self { core, now: Now { time: Time::from_ms(1000), wall_ms: 0 }, written: String::new(), effects: Vec::new() }
+    }
+
+    fn on(&mut self, event: Event<'_>) {
+        self.core.on_event(event, self.now);
+        for e in self.core.take_effects() {
+            if let Effect::Write(bytes) = &e {
+                self.written.push_str(&String::from_utf8_lossy(bytes));
+            }
+            self.effects.push(e);
+        }
+    }
+
+    fn input(&mut self, s: &str) {
+        self.on(Event::Input(s.as_bytes()));
+    }
+
+    fn control(&mut self, msg: Control) {
+        self.on(Event::Frame(Frame::Control(msg)));
+    }
+
+    fn advance(&mut self, ms: u64) {
+        self.now = self.now.after(ms);
+        self.on(Event::Tick);
+    }
+
+    /// The messages and input sent since this was last asked.
+    fn sent(&mut self) -> Vec<Sent> {
+        let bytes = self.core.out().pending().to_vec();
+        self.core.out().clear();
+        let mut out = Vec::new();
+        let mut decoder = FrameDecoder::new();
+        let mut used = 0;
+        while let Some((frame, len)) = decoder.decode(&bytes[used..]).unwrap() {
+            out.push(match frame {
+                Frame::Control(c) => Sent::Control(serde_json::to_value(&c).unwrap()),
+                Frame::Input(b) => Sent::Input(String::from_utf8_lossy(b).into_owned()),
+                other => panic!("{other:?}"),
+            });
+            used += len;
+        }
+        out
+    }
+
+    fn connects(&self) -> usize {
+        self.effects.iter().filter(|e| matches!(e, Effect::Connect)).count()
+    }
+
+    /// Started, the colours asked and not answered, the cursor measured, connected and welcomed.
+    fn connected(flags: AttachFlags) -> Self {
+        let mut c = Self::new(flags);
+        c.on(Event::Start);
+        c.advance(200);
+        c.input("\x1b[5;1R");
+        assert_eq!(c.connects(), 1);
+        c.on(Event::Connected(&Identity { label: "ssh pts/1".to_owned(), pid: 7, ..Identity::default() }));
+        c.control(Control::Welcome(welcome()));
+        c
+    }
+
+    /// And joined.
+    fn live(flags: AttachFlags) -> Self {
+        let mut c = Self::connected(flags);
+        c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+        c.control(Control::SnapshotEnd);
+        c
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Sent {
+    Control(Value),
+    Input(String),
+}
+
+fn welcome() -> Welcome {
+    Welcome {
+        proto: 1,
+        id: "abc".to_owned(),
+        client_id: "c1".to_owned(),
+        lifecycle: "RUNNING".to_owned(),
+        ping: PingPolicy { interval_ms: 5000, timeout_ms: 20000 },
+        ..Welcome::default()
+    }
+}
+
+fn count(s: &str, part: &str) -> usize {
+    s.matches(part).count()
+}
+
+fn is_t(v: &Sent, t: &str) -> bool {
+    matches!(v, Sent::Control(c) if c["t"] == t)
+}
+
+#[test]
+fn leaving_while_reconnecting_gives_the_terminal_its_title_back() {
+    let mut c = Client::live(AttachFlags::default());
+    c.on(Event::Lost);
+    c.advance(500);
+    assert_eq!(c.connects(), 2, "it tries again");
+    c.on(Event::Lost);
+    assert_eq!(count(&c.written, SAVE), 1, "one save, however many attempts");
+    c.on(Event::Terminate);
+    assert_eq!(count(&c.written, RESTORE), 1);
+}
+
+#[test]
+fn a_size_refusal_while_reconnecting_gives_the_title_back_too_and_forgets_what_was_typed() {
+    let mut c = Client::connected(AttachFlags::default());
+    c.input("typed during the join");
+    c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+    c.on(Event::Lost);
+    c.advance(500);
+    c.on(Event::Connected(&Identity::default()));
+    c.control(Control::Welcome(welcome()));
+    c.input("more");
+    c.control(Control::Refuse {
+        code: "TOO_SHORT".to_owned(),
+        need: Some(Size { cols: 2, rows: 40 }),
+        text: String::new(),
+    });
+    assert_eq!(count(&c.written, RESTORE), 1);
+    assert!(c.written.contains("below the 40-row floor"));
+    c.sent();
+    c.on(Event::Resized { cols: 80, rows: 50 });
+    c.on(Event::Connected(&Identity::default()));
+    c.control(Control::Welcome(welcome()));
+    c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+    c.control(Control::SnapshotEnd);
+    assert!(!c.sent().iter().any(|s| matches!(s, Sent::Input(_))), "it could be hours before this terminal joins");
+}
+
+#[test]
+fn a_redraw_that_never_comes_does_not_silence_the_terminal() {
+    let mut c = Client::live(AttachFlags::default());
+    c.on(Event::Frame(Frame::Output(b"\x1b[?1049hfull screen")));
+    c.input("\x1c?");
+    assert!(c.written.ends_with("Any key to go back."));
+    c.input("x");
+    assert!(c.sent().iter().any(|s| is_t(s, "RESYNC")));
+    c.on(Event::Frame(Frame::Output(b"dropped while waiting")));
+    assert!(!c.written.contains("dropped"));
+    c.advance(3000);
+    c.on(Event::Frame(Frame::Output(b"shown again")));
+    assert!(c.written.contains("shown again"));
+}
+
+#[test]
+fn what_is_typed_while_the_terminal_is_asked_its_colours_is_the_sessions_and_the_colours_are_said() {
+    let mut c = Client::new(AttachFlags::default());
+    c.on(Event::Start);
+    assert!(c.written.starts_with("\x1b]10;?\x1b\\\x1b]11;?\x1b\\"));
+    c.input("ab\x1b]10;rgb:cccc/cccc/cccc\x1b\\c");
+    c.input("\x1b]11;rgb:1e1e/1e1e/1e1e\x07");
+    assert!(c.written.ends_with("\x1b[6n"), "answered: the cursor is measured at once");
+    c.input("\x1b[3;1R");
+    c.on(Event::Connected(&Identity {
+        tty: Some("/dev/pts/9".to_owned()),
+        terminal: Some("t".to_owned()),
+        ..Identity::default()
+    }));
+    let sent = c.sent();
+    let Sent::Control(hello) = &sent[0] else { panic!("{sent:?}") };
+    assert_eq!(hello["colors"], serde_json::json!({ "fg": "rgb:cccc/cccc/cccc", "bg": "rgb:1e1e/1e1e/1e1e" }));
+    assert_eq!(hello["cursorRow"], 3);
+    assert_eq!(hello["terminal"], "t");
+    assert_eq!(hello["resume"], Value::Null);
+    assert_eq!(
+        hello["flags"],
+        serde_json::json!({ "shrink": false, "allowGated": false, "allowSetup": false, "view": false, "paint": true })
+    );
+    c.control(Control::Welcome(welcome()));
+    c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+    c.control(Control::SnapshotEnd);
+    assert_eq!(c.sent(), [Sent::Input("abc".to_owned())]);
+}
+
+#[test]
+fn a_terminal_that_does_not_answer_is_measured_after_a_moment_and_full_says_it_is_new() {
+    let mut c = Client::new(AttachFlags { full: true, ..AttachFlags::default() });
+    c.on(Event::Start);
+    c.advance(199);
+    assert!(!c.written.contains("\x1b[6n"));
+    c.advance(1);
+    assert!(c.written.contains("\x1b[6n"));
+    c.advance(300);
+    assert_eq!(c.connects(), 1, "no answer to where the cursor is either");
+    c.on(Event::Connected(&Identity { terminal: Some("t".to_owned()), ..Identity::default() }));
+    let sent = c.sent();
+    let Sent::Control(hello) = &sent[0] else { panic!("{sent:?}") };
+    assert_eq!(hello["cursorRow"], 24, "the bottom row");
+    assert_eq!(hello["terminal"], Value::Null);
+}
+
+#[test]
+fn a_picture_is_drawn_only_at_its_size_and_taken_back_before_anything_else() {
+    let mut c = Client::live(AttachFlags::default());
+    let paint = |cols| Control::Paint { bytes: "<PAINT>".to_owned(), undo: "<UNDO>".to_owned(), cols, rows: 24 };
+    c.control(paint(100));
+    assert!(!c.written.contains("<PAINT>"), "a terminal of another size draws none");
+    c.control(paint(80));
+    assert!(c.written.ends_with("<PAINT>"));
+    c.on(Event::Frame(Frame::Output(b"output")));
+    assert!(c.written.ends_with("<UNDO>output"));
+    c.control(paint(80));
+    c.sent();
+    c.on(Event::Resized { cols: 100, rows: 24 });
+    assert!(!c.written.ends_with("<UNDO>"), "it moved with the text, to where nobody knows");
+    let sent = c.sent();
+    assert!(is_t(&sent[0], "REDRAW") && is_t(&sent[1], "RESIZE"), "{sent:?}");
+}
+
+#[test]
+fn a_key_lends_the_terminal_to_the_history_and_it_joins_again_over_the_screen_it_left() {
+    let mut c = Client::live(AttachFlags::default());
+    c.on(Event::Frame(Frame::Output(b"\x1b[?1049h\x1b[?1000h")));
+    c.sent();
+    c.input("\x1ch");
+    let sent = c.sent();
+    let Sent::Control(detach) = &sent[0] else { panic!("{sent:?}") };
+    assert_eq!(detach, &serde_json::json!({ "t": "DETACH", "received": 16, "drain": true }));
+    c.on(Event::Frame(Frame::Output(b"what came before goodbye")));
+    c.control(Control::Bye(Bye { reason: "CLIENT_EXIT".to_owned(), ..Bye::default() }));
+    assert!(c.effects.iter().any(|e| matches!(e, Effect::Lend(a) if a == "history")));
+    assert!(c.written.ends_with("what came before goodbye"), "everything sent before goodbye is shown");
+    c.written.clear();
+    c.on(Event::Take);
+    assert!(c.core.handed());
+    assert!(
+        c.written.contains("\x1b[?1000l")
+            && c.written.contains("\x1b[?1049l")
+            && c.written.ends_with("\x1b[?1049h\x1b[H\x1b[2J")
+    );
+    c.written.clear();
+    c.on(Event::LendDone);
+    assert!(c.written.starts_with("\x1b[?1049l"));
+    assert!(c.effects.iter().any(|e| matches!(e, Effect::RawAgain)));
+    c.input("\x1b[24;1R");
+    c.on(Event::Connected(&Identity::default()));
+    let sent = c.sent();
+    let Sent::Control(hello) = &sent[0] else { panic!("{sent:?}") };
+    assert_eq!(hello["flags"]["sameScreen"], true);
+}
+
+#[test]
+fn a_terminal_gone_before_the_pager_starts_is_not_lent_and_detaching_meanwhile_waits_for_it() {
+    let mut c = Client::live(AttachFlags::default());
+    c.input("\x1ch");
+    c.advance(3000);
+    assert!(c.effects.iter().any(|e| matches!(e, Effect::Lend(_))), "a server that never says goodbye");
+    c.on(Event::Terminate);
+    c.on(Event::Take);
+    assert!(!c.core.handed());
+    assert!(c.core.done());
+}
+
+#[test]
+fn leaving_says_so_in_one_dim_line_and_puts_the_terminal_back() {
+    let mut c = Client::live(AttachFlags::default());
+    c.on(Event::Frame(Frame::Output(b"\x1b[?1049h\x1b[>1u")));
+    c.control(Control::Notice { level: "warn".to_owned(), code: "X".to_owned(), text: "careful".to_owned() });
+    c.control(Control::Notice { level: "warn".to_owned(), code: "X".to_owned(), text: "again".to_owned() });
+    c.sent();
+    c.on(Event::Terminate);
+    let Some(Effect::Drop(last)) = c.effects.iter_mut().find(|e| matches!(e, Effect::Drop(_))) else {
+        panic!("dropped")
+    };
+    let pending = last.pending().to_vec();
+    let (frame, _) = FrameDecoder::new().decode(&pending).unwrap().unwrap();
+    let Frame::Control(detach) = frame else { panic!("{frame:?}") };
+    assert_eq!(
+        serde_json::to_value(&detach).unwrap(),
+        serde_json::json!({ "t": "DETACH", "received": 13 }),
+        "the last thing it sends"
+    );
+    assert!(c.written.contains("\x1b[?1049l\x1b[<u\x1b[24;1H\r\n"));
+    assert!(c.written.contains("\x1b[2m── nmux · detached from s 00:00 · still running · nmux a s ──\x1b[0m\r\n"));
+    assert_eq!(count(&c.written, "nmux: warning X: careful\r\n"), 1, "{}", c.written);
+    assert!(!c.written.contains("again"));
+    assert!(matches!(c.effects.last(), Some(Effect::Exit(0))));
+}
+
+#[test]
+fn how_a_session_lets_a_terminal_go_is_what_its_last_line_says() {
+    let bye = |reason: &str, f: fn(&mut Bye)| {
+        let mut c = Client::live(AttachFlags::default());
+        let mut b = Bye { reason: reason.to_owned(), ..Bye::default() };
+        f(&mut b);
+        c.control(Control::Bye(b));
+        let exit = c.effects.iter().find_map(|e| if let Effect::Exit(code) = e { Some(*code) } else { None });
+        (c.written, exit)
+    };
+    let (w, exit) = bye("KICKED", |b| b.by = Some("nmux kick".to_owned()));
+    assert!(w.contains("detached from s 00:00 by nmux kick · still running · nmux a s"));
+    assert_eq!(exit, Some(0));
+    let (w, _) = bye("SESSION_ENDING", |b| b.ended = Some(Value::from(3)));
+    assert!(w.contains("── nmux · s ended 00:00 (exit 3) ──"), "{w}");
+    let (w, _) = bye("SESSION_ENDING", |b| b.ended = Some(Value::from(0)));
+    assert!(w.contains("── nmux · s ended 00:00 ──"), "{w}");
+    let (w, _) = bye("CLIENT_EXIT", |b| b.text = "first\nsecond".to_owned());
+    assert!(w.contains("the session keeps running ──\x1b[0m\r\nfirst\r\nsecond\r\n"), "{w:?}");
+    let (w, exit) = bye("SOMETHING_ELSE", |_| {});
+    assert!(w.contains("── nmux · s ended 00:00 (something else) ──"));
+    assert_eq!(exit, Some(0));
+    let (_, exit) = bye("RESTARTING", |b| b.auto_rejoin = true);
+    assert_eq!(exit, None, "it comes back by itself");
+}
+
+#[test]
+fn a_server_that_falls_silent_is_left_and_joined_again() {
+    let mut c = Client::live(AttachFlags::default());
+    for _ in 0..15 {
+        c.advance(1000);
+    }
+    assert_eq!(c.connects(), 1);
+    c.advance(1000);
+    assert!(c.effects.iter().any(|e| matches!(e, Effect::Drop(_))), "fifteen seconds and more of nothing");
+    assert!(c.written.contains("\x1b]0;nmux: reconnecting…\x07"));
+}
+
+#[test]
+fn input_typed_while_joining_waits_for_the_join_and_pings_are_answered() {
+    let mut c = Client::connected(AttachFlags::default());
+    c.input("ls\r");
+    c.control(Control::Ping { seq: 4 });
+    c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+    c.control(Control::SnapshotEnd);
+    let sent = c.sent();
+    assert!(is_t(&sent[1], "PONG"), "{sent:?}");
+    assert_eq!(sent[2], Sent::Input("ls\r".to_owned()));
+    c.input("\x1c\x1c");
+    assert_eq!(c.sent(), [Sent::Input("\x1c".to_owned())], "the leader twice is one, for the program");
+}

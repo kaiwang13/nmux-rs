@@ -1,0 +1,142 @@
+//! `test/unit/termcolors.test.js`, without the I/O wrapper, whose flow is the attach core's and tested there; and what
+//! `terminal.js` reads from bytes.
+
+use nmux_client::reconnect::{ReconnectPolicy, RejoinPolicy};
+use nmux_client::termcolors::{Colors, is_color, is_color_reply, parse_color_replies, without_replies};
+use nmux_client::terminal::{KittyTracker, detach_bytes, parse_cpr};
+use nmux_client::text::{detach_line, floor_message, help};
+use nmux_io::Time;
+
+fn colors(fg: Option<&str>, bg: Option<&str>) -> Colors {
+    Colors { fg: fg.map(str::to_owned), bg: bg.map(str::to_owned) }
+}
+
+#[test]
+fn only_the_rgb_reply_form_is_a_colour() {
+    for good in ["rgb:1e1e/2222/2727", "rgb:c5/c8/c6", "rgb:1/2/3"] {
+        assert!(is_color(good.as_bytes()), "{good}");
+    }
+    for bad in [
+        "#1e1e2227",
+        "rgba:1e1e/2222/2727/ffff",
+        "rgb:1e1e/2222",
+        "rgb:1e1e/2222/2727/",
+        "",
+        "rgb:x/y/z",
+        "rgb:1e1e/2222/27271",
+    ] {
+        assert!(!is_color(bad.as_bytes()), "{bad}");
+    }
+}
+
+#[test]
+fn replies_are_read_with_either_terminator_in_either_order_among_junk() {
+    let fg = Some("rgb:c5c5/c8c8/c6c6");
+    let bg = Some("rgb:1e1e/2222/2727");
+    assert_eq!(
+        parse_color_replies(b"\x1b]10;rgb:c5c5/c8c8/c6c6\x1b\\\x1b]11;rgb:1e1e/2222/2727\x1b\\"),
+        colors(fg, bg)
+    );
+    assert_eq!(parse_color_replies(b"\x1b]10;rgb:c5c5/c8c8/c6c6\x07\x1b]11;rgb:1e1e/2222/2727\x07"), colors(fg, bg));
+    assert_eq!(parse_color_replies(b"\x1b]11;rgb:1e1e/2222/2727\x07\x1b]10;rgb:c5c5/c8c8/c6c6\x1b\\"), colors(fg, bg));
+    let junk = b"garbage\x1b[6n\x1b]10;rgb:c5c5/c8c8/c6c6\x1b\\more junk\x1b]11;rgb:1e1e/2222/2727\x07\x1b[?25h";
+    assert_eq!(parse_color_replies(junk), colors(fg, bg));
+}
+
+#[test]
+fn a_reply_in_another_form_is_none_and_a_later_one_wins() {
+    assert_eq!(parse_color_replies(b"\x1b]10;#1e1e2227\x1b\\"), colors(None, None));
+    assert_eq!(parse_color_replies(b"\x1b]11;rgba:1e1e/2222/2727/ffff\x07"), colors(None, None));
+    assert_eq!(parse_color_replies(b""), colors(None, None));
+    assert_eq!(parse_color_replies(b"no osc replies here at all"), colors(None, None));
+    assert_eq!(
+        parse_color_replies(b"\x1b]10;rgb:0000/0000/0000\x07\x1b]10;rgb:ffff/ffff/ffff\x07"),
+        colors(Some("rgb:ffff/ffff/ffff"), None)
+    );
+}
+
+#[test]
+fn what_is_typed_while_the_terminal_is_asked_is_what_is_left_without_the_answers() {
+    assert_eq!(without_replies(b"ab\x1b]10;rgb:cccc/cccc/cccc\x1b\\c\x1b]11;rgb:1e1e/1e1e/1e1e\x07"), b"abc");
+    assert!(is_color_reply(b"\x1b]11;rgb:1e1e/1e1e/1e1e\x07"));
+    assert!(!is_color_reply(b"\x1b]11;rgb:1e1e/1e1e/1e1e\x07x"));
+    assert!(!is_color_reply(b"x"));
+}
+
+#[test]
+fn a_cursor_report_is_found_wherever_it_is() {
+    let cpr = parse_cpr(b"ab\x1b[12;40Rcd").unwrap();
+    assert_eq!((cpr.row, cpr.col, cpr.index, cpr.length), (12, 40, 2, 8));
+    assert_eq!(parse_cpr(b"\x1b[12;R"), None);
+    assert_eq!(parse_cpr(b"\x1b[;1R\x1b[3;4R").map(|c| c.row), Some(3));
+}
+
+#[test]
+fn kitty_keyboard_modes_are_counted_so_detaching_pops_only_what_was_pushed() {
+    let mut k = KittyTracker::default();
+    k.feed(b"\x1b[>1u\x1b[>");
+    assert_eq!(k.depth, 1);
+    k.feed(b"3u\x1b[<u\x1b[>1u\x1b[>1u");
+    assert_eq!(k.depth, 3);
+    k.feed(b"\x1b[<5u");
+    assert_eq!(k.depth, 0);
+    assert!(detach_bytes(24, true, 2).ends_with("\x1b[?1049l\x1b[<2u\x1b[24;1H\r\n"));
+    assert!(detach_bytes(0, false, 1).ends_with("\x1b7\x1b[r\x1b8\x1b[<u\x1b[1;1H\r\n"));
+}
+
+#[test]
+fn reconnecting_backs_off_and_gives_up_after_two_minutes() {
+    let mut r = ReconnectPolicy::default();
+    let t = Time::from_ms(1000);
+    let delays: Vec<_> = (0..7).map(|_| r.next(false, t)).collect();
+    assert_eq!(delays, [500, 1000, 2000, 4000, 5000, 5000, 5000].map(Some));
+    assert_eq!(r.next(true, t.after(1000)), Some(0));
+    assert_eq!(r.next(false, t.after(120_001)), None);
+    r.reset();
+    assert_eq!(r.next(false, t.after(200_000)), Some(500));
+}
+
+#[test]
+fn falling_behind_is_forgiven_so_many_times_in_a_window_and_snapshot_timeouts_in_a_row() {
+    let mut r = RejoinPolicy::new(3, 300_000);
+    let t = Time::from_ms(0);
+    assert!((0..3).all(|i| r.allow_overflow(t.after(i))));
+    assert!(!r.allow_overflow(t.after(10)));
+    assert!(r.allow_overflow(t.after(300_001)));
+    assert!(r.allow_snapshot_timeout() && r.allow_snapshot_timeout());
+    assert!(!r.allow_snapshot_timeout());
+    r.on_snapshot_end();
+    assert!(r.allow_snapshot_timeout());
+}
+
+#[test]
+fn the_words_are_the_node_clients() {
+    use nmux_client::text::Leaving;
+    let others = |n| detach_line(Leaving::Detached, "api", n, "09:05", None);
+    assert_eq!(others(0), "\x1b[2m── nmux · detached from api 09:05 · still running · nmux a api ──\x1b[0m\r\n");
+    assert!(others(1).contains("still running (1 other client) ·"));
+    assert!(others(2).contains("still running (2 other clients) ·"));
+    assert!(
+        detach_line(Leaving::GaveUp, "api", 0, "09:05", Some("why")).contains("disconnected from api 09:05 · why ──")
+    );
+    assert!(detach_line(Leaving::Lost, "api", 0, "09:05", None).contains("lost connection to api 09:05 ──"));
+    assert_eq!(
+        floor_message("BELOW_FLOOR", 10, 5, 20, 1),
+        "nmux: this terminal is 10x5 — below the 20-column floor for shared sessions\r\n     resize it (I will attach automatically)\r\n     (Ctrl+C gives up)\r\n"
+    );
+    let keys = nmux_client::config::Config::default().keys();
+    assert_eq!(
+        help("api", &keys),
+        [
+            "nmux · api",
+            "",
+            "  Ctrl+\\ d       detach",
+            "  Ctrl+\\ c       who is attached",
+            "  Ctrl+\\ h       history, in a pager",
+            "  Ctrl+\\ ?       this help",
+            "  Ctrl+\\ Ctrl+\\  send a literal Ctrl+\\",
+            "",
+            "Any key to go back."
+        ]
+    );
+}

@@ -7,6 +7,8 @@ license.workspace = true
 description = "A session's kept history: its files, writing them, and reading them back"
 
 [dependencies]
+fancy-regex.workspace = true
+nmux-time.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
