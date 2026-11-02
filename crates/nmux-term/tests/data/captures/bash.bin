@@ -1,0 +1,204 @@
+[?2004hbash-5.1$ PS1='\[\e[1;32m\]\u@box\[\e[0m\]:\[\e[34m\]\w\[\e[0m\]\$ '
+[?2004l[?2004h[1;32mwkai@box[0m:[34m~[0m$ ls --color=always -la /usr/bin | head -150
+[?2004ltotal 596076
+drwxr-xr-x  2 root root        36864 Nov  1 06:44 [0m[01;34m.[0m
+drwxr-xr-x 14 root root         4096 Sep 11  2024 [01;34m..[0m
+-rwxr-xr-x  1 root root        51648 Aug 25 15:12 [01;32m[[0m
+-rwxr-xr-x  1 root root        35344 Mar  6  2024 [01;32maa-enabled[0m
+-rwxr-xr-x  1 root root        35344 Mar  6  2024 [01;32maa-exec[0m
+-rwxr-xr-x  1 root root        31248 Mar  6  2024 [01;32maa-features-abi[0m
+-rwxr-xr-x  1 root root         1622 Oct 15 12:20 [01;32macpidbg[0m
+-rwxr-xr-x  1 root root        14478 Oct 24  2023 [01;32madd-apt-repository[0m
+-rwxr-xr-x  1 root root        14720 Aug 19 17:43 [01;32maddpart[0m
+lrwxrwxrwx  1 root root           26 Dec  3  2025 [01;36maddr2line[0m -> x86_64-linux-gnu-addr2line
+-rwxr-xr-x  1 root root         2568 Jul 10  2024 [01;32mapport-bug[0m
+-rwxr-xr-x  1 root root        13360 Jul 29  2025 [01;32mapport-cli[0m
+lrwxrwxrwx  1 root root           10 Jul 29  2025 [01;36mapport-collect[0m -> apport-bug
+-rwxr-xr-x  1 root root         2070 Jul 29  2025 [01;32mapport-unpack[0m
+-rwxr-xr-x  1 root root        14648 Mar 25  2022 [01;32mappres[0m
+lrwxrwxrwx  1 root root            6 Mar 17  2022 [01;36mapropos[0m -> whatis
+-rwxr-xr-x  1 root root        18824 Sep  5  2024 [01;32mapt[0m
+lrwxrwxrwx  1 root root           18 Oct 24  2023 [01;36mapt-add-repository[0m -> add-apt-repository
+-rwxr-xr-x  1 root root        84448 Sep  5  2024 [01;32mapt-cache[0m
+-rwxr-xr-x  1 root root        27104 Sep  5  2024 [01;32mapt-cdrom[0m
+-rwxr-xr-x  1 root root        27024 Sep  5  2024 [01;32mapt-config[0m
+-rwxr-xr-x  1 root root        23008 Sep  5  2024 [01;32mapt-extracttemplates[0m
+-rwxr-xr-x  1 root root       236008 Sep  5  2024 [01;32mapt-ftparchive[0m
+-rwxr-xr-x  1 root root        51680 Sep  5  2024 [01;32mapt-get[0m
+-rwxr-xr-x  1 root root        28173 Sep  5  2024 [01;32mapt-key[0m
+-rwxr-xr-x  1 root root        51680 Sep  5  2024 [01;32mapt-mark[0m
+-rwxr-xr-x  1 root root        39320 Sep  5  2024 [01;32mapt-sortpkgs[0m
+lrwxrwxrwx  1 root root           19 Dec  3  2025 [01;36mar[0m -> x86_64-linux-gnu-ar
+-rwxr-xr-x  1 root root        31240 Aug 25 15:12 [01;32march[0m
+lrwxrwxrwx  1 root root           19 Dec  3  2025 [01;36mas[0m -> x86_64-linux-gnu-as
+-rwxr-xr-x  1 root root          405 Aug  2  2020 [01;32mautomat-visualize3[0m
+lrwxrwxrwx  1 root root           21 Sep 11  2024 [01;36mawk[0m -> /etc/alternatives/awk
+-rwxr-xr-x  1 root root        51728 Aug 25 15:12 [01;32mb2sum[0m
+-rwxr-xr-x  1 root root        35336 Aug 25 15:12 [01;32mbase32[0m
+-rwxr-xr-x  1 root root        35336 Aug 25 15:12 [01;32mbase64[0m
+-rwxr-xr-x  1 root root        35336 Aug 25 15:12 [01;32mbasename[0m
+-rwxr-xr-x  1 root root        47624 Aug 25 15:12 [01;32mbasenc[0m
+-rwxr-xr-x  1 root root      1396520 Mar 14  2024 [01;32mbash[0m
+-rwxr-xr-x  1 root root         6818 Mar 14  2024 [01;32mbashbug[0m
+-rwxr-xr-x  1 root root        93000 Mar 23  2022 [01;32mbc[0m
+-rwxr-xr-x  1 root root        43272 Mar 25  2022 [01;32mbdftopcf[0m
+-rwxr-xr-x  1 root root        14488 Mar 25  2022 [01;32mbdftruncate[0m
+-rwxr-xr-x  1 root root       125936 Feb  7  2022 [01;32mboltctl[0m
+-rwxr-xr-x  1 root root        72184 Oct 12 07:44 [01;32mbootctl[0m
+-rwxr-xr-x  1 root root       121144 Jul 15  2024 [01;32mbroadwayd[0m
+lrwxrwxrwx  1 root root            8 Aug 22  2022 [01;36mbrowse[0m -> xdg-open
+-rwxr-xr-x  1 root root       864392 Feb 24  2022 [01;32mbtrfs[0m
+lrwxrwxrwx  1 root root            5 Feb 24  2022 [01;36mbtrfsck[0m -> btrfs
+-rwxr-xr-x  1 root root       494848 Feb 24  2022 [01;32mbtrfs-convert[0m
+-rwxr-xr-x  1 root root       449872 Feb 24  2022 [01;32mbtrfs-find-root[0m
+-rwxr-xr-x  1 root root       478464 Feb 24  2022 [01;32mbtrfs-image[0m
+-rwxr-xr-x  1 root root       449792 Feb 24  2022 [01;32mbtrfs-map-logical[0m
+-rwxr-xr-x  1 root root       449792 Feb 24  2022 [01;32mbtrfs-select-super[0m
+-rwxr-xr-x  1 root root       453896 Feb 24  2022 [01;32mbtrfstune[0m
+-rwxr-xr-x  3 root root        39296 Aug 27 04:06 [01;32mbunzip2[0m
+-rwxr-xr-x  1 root root        92664 Oct 12 07:44 [01;32mbusctl[0m
+-rwxr-xr-x  1 root root      2193272 Aug 13  2024 [01;32mbusybox[0m
+-rwxr-xr-x  1 root root        72160 Sep 17 20:13 [01;32mbwrap[0m
+-rwxr-xr-x  1 root root         8363 Feb 17  2020 [01;32mbyobu[0m
+-rwxr-xr-x  1 root root          996 Feb 17  2020 [01;32mbyobu-config[0m
+-rwxr-xr-x  1 root root         4774 Feb 17  2020 [01;32mbyobu-ctrl-a[0m
+-rwxr-xr-x  1 root root         1295 Feb 17  2020 [01;32mbyobu-disable[0m
+-rwxr-xr-x  1 root root         1341 Feb 17  2020 [01;32mbyobu-disable-prompt[0m
+-rwxr-xr-x  1 root root         1182 Feb 17  2020 [01;32mbyobu-enable[0m
+-rwxr-xr-x  1 root root         1453 Feb 17  2020 [01;32mbyobu-enable-prompt[0m
+-rwxr-xr-x  1 root root         1351 Feb 17  2020 [01;32mbyobu-export[0m
+-rwxr-xr-x  1 root root         6440 Feb 17  2020 [01;32mbyobu-janitor[0m
+-rwxr-xr-x  1 root root         1506 Feb 17  2020 [01;32mbyobu-keybindings[0m
+-rwxr-xr-x  1 root root         3329 Feb 17  2020 [01;32mbyobu-launch[0m
+-rwxr-xr-x  1 root root         1910 Feb 17  2020 [01;32mbyobu-launcher[0m
+-rwxr-xr-x  1 root root         2459 Feb 17  2020 [01;32mbyobu-launcher-install[0m
+-rwxr-xr-x  1 root root         1561 Feb 17  2020 [01;32mbyobu-launcher-uninstall[0m
+-rwxr-xr-x  1 root root         3348 Feb 17  2020 [01;32mbyobu-layout[0m
+-rwxr-xr-x  1 root root         1156 Feb 17  2020 [01;32mbyobu-prompt[0m
+-rwxr-xr-x  1 root root         1410 Feb 17  2020 [01;32mbyobu-quiet[0m
+-rwxr-xr-x  1 root root         3298 Feb 17  2020 [01;32mbyobu-reconnect-sockets[0m
+lrwxrwxrwx  1 root root            5 Feb 17  2020 [01;36mbyobu-screen[0m -> byobu
+-rwxr-xr-x  1 root root         1452 Feb 17  2020 [01;32mbyobu-select-backend[0m
+-rwxr-xr-x  1 root root         5123 Feb 17  2020 [01;32mbyobu-select-profile[0m
+-rwxr-xr-x  1 root root         1012 Feb 17  2020 [01;32mbyobu-select-session[0m
+-rwxr-xr-x  1 root root         1600 Feb 17  2020 [01;32mbyobu-shell[0m
+-rwxr-xr-x  1 root root         1306 Feb 17  2020 [01;32mbyobu-silent[0m
+-rwxr-xr-x  1 root root         6015 Feb 17  2020 [01;32mbyobu-status[0m
+-rwxr-xr-x  1 root root         1207 Feb 17  2020 [01;32mbyobu-status-detail[0m
+lrwxrwxrwx  1 root root            5 Feb 17  2020 [01;36mbyobu-tmux[0m -> byobu
+-rwxr-xr-x  1 root root         4667 Feb 17  2020 [01;32mbyobu-ugraph[0m
+-rwxr-xr-x  1 root root        11996 Feb 17  2020 [01;32mbyobu-ulevel[0m
+-rwxr-xr-x  3 root root        39296 Aug 27 04:06 [01;32mbzcat[0m
+lrwxrwxrwx  1 root root            6 Aug 27 04:06 [01;36mbzcmp[0m -> bzdiff
+-rwxr-xr-x  1 root root         2225 Aug 27 04:06 [01;32mbzdiff[0m
+lrwxrwxrwx  1 root root            6 Aug 27 04:06 [01;36mbzegrep[0m -> bzgrep
+-rwxr-xr-x  1 root root         4893 Nov 27  2021 [01;32mbzexe[0m
+lrwxrwxrwx  1 root root            6 Aug 27 04:06 [01;36mbzfgrep[0m -> bzgrep
+-rwxr-xr-x  1 root root         3775 Aug 27 04:06 [01;32mbzgrep[0m
+-rwxr-xr-x  3 root root        39296 Aug 27 04:06 [01;32mbzip2[0m
+-rwxr-xr-x  1 root root        14640 Aug 27 04:06 [01;32mbzip2recover[0m
+lrwxrwxrwx  1 root root            6 Aug 27 04:06 [01;36mbzless[0m -> bzmore
+-rwxr-xr-x  1 root root         1297 Aug 27 04:06 [01;32mbzmore[0m
+lrwxrwxrwx  1 root root           21 Dec 16  2025 [01;36mc++[0m -> /etc/alternatives/c++
+lrwxrwxrwx  1 root root           21 Dec 16  2025 [01;36mc89[0m -> /etc/alternatives/c89
+-rwxr-xr-x  1 root root          428 Nov 17  2020 [01;32mc89-gcc[0m
+lrwxrwxrwx  1 root root           21 Dec 16  2025 [01;36mc99[0m -> /etc/alternatives/c99
+-rwxr-xr-x  1 root root          454 Nov 17  2020 [01;32mc99-gcc[0m
+lrwxrwxrwx  1 root root            3 Aug 31 11:36 [01;36mcaptoinfo[0m -> tic
+-rwxr-xr-x  1 root root        35288 Aug 25 15:12 [01;32mcat[0m
+-rwxr-xr-x  1 root root        35592 Mar 17  2022 [01;32mcatman[0m
+lrwxrwxrwx  1 root root           20 Dec 16  2025 [01;36mcc[0m -> /etc/alternatives/cc
+lrwxrwxrwx  1 root root           24 Dec  3  2025 [01;36mc++filt[0m -> x86_64-linux-gnu-c++filt
+-rwxr-xr-x  1 root root          956 May 22 15:02 [01;32mcftp3[0m
+-rwxr-sr-x  1 root shadow      72184 Feb  6  2024 [30;43mchage[0m
+lrwxrwxrwx  1 root root           10 Dec 30  2020 [01;36mchardet[0m -> chardetect
+-rwxr-xr-x  1 root root          965 Dec 30  2020 [01;32mchardetect[0m
+-rwxr-xr-x  1 root root        14656 Oct  9  2023 [01;32mchattr[0m
+-rwxr-xr-x  1 root root        59912 Aug 25 15:12 [01;32mchcon[0m
+-rwsr-xr-x  1 root root        72712 Feb  6  2024 [37;41mchfn[0m
+-rwxr-xr-x  1 root root        55816 Aug 25 15:12 [01;32mchgrp[0m
+-rwxr-xr-x  1 root root        55816 Aug 25 15:12 [01;32mchmod[0m
+-rwxr-xr-x  1 root root        22912 Aug 19 17:43 [01;32mchoom[0m
+-rwxr-xr-x  1 root root        59912 Aug 25 15:12 [01;32mchown[0m
+-rwxr-xr-x  1 root root        27008 Aug 19 17:43 [01;32mchrt[0m
+-rwsr-xr-x  1 root root        44808 Feb  6  2024 [37;41mchsh[0m
+-rwxr-xr-x  1 root root        14568 Dec 16  2022 [01;32mchvt[0m
+-rwxr-xr-x  1 root root       149817 Nov 22  2021 [01;32mckbcomp[0m
+-rwxr-xr-x  1 root root          962 May 22 15:02 [01;32mckeygen3[0m
+-rwxr-xr-x  1 root root        35240 Aug 25 15:12 [01;32mcksum[0m
+-rwxr-xr-x  1 root root        14656 Aug 31 11:36 [01;32mclear[0m
+-rwxr-xr-x  1 root root        14568 Mar 14  2024 [01;32mclear_console[0m
+-rwxr-xr-x  1 root root          972 Jun 24  2025 [01;32mcloud-id[0m
+-rwxr-xr-x  1 root root          976 Jun 24  2025 [01;32mcloud-init[0m
+-rwxr-xr-x  1 root root         2108 Jun 24  2025 [01;32mcloud-init-per[0m
+-rwxr-xr-x  1 root root        43408 Aug 26 18:17 [01;32mcmp[0m
+-rwxr-xr-x  1 root root        14488 Dec 16  2022 [01;32mcodepage[0m
+-rwxr-xr-x  1 root root        22920 Aug 19 17:43 [01;32mcol[0m
+-rwxr-xr-x  1 root root          963 Feb 17  2020 [01;32mcol1[0m
+lrwxrwxrwx  1 root root            4 Feb 17  2020 [01;36mcol2[0m -> col1
+lrwxrwxrwx  1 root root            4 Feb 17  2020 [01;36mcol3[0m -> col1
+lrwxrwxrwx  1 root root            4 Feb 17  2020 [01;36mcol4[0m -> col1
+lrwxrwxrwx  1 root root            4 Feb 17  2020 [01;36mcol5[0m -> col1
+lrwxrwxrwx  1 root root            4 Feb 17  2020 [01;36mcol6[0m -> col1
+lrwxrwxrwx  1 root root            4 Feb 17  2020 [01;36mcol7[0m -> col1
+lrwxrwxrwx  1 root root            4 Feb 17  2020 [01;36mcol8[0m -> col1
+lrwxrwxrwx  1 root root            4 Feb 17  2020 [01;36mcol9[0m -> col1
+-rwxr-xr-x  1 root root        14728 Aug 19 17:43 [01;32mcolcrt[0m
+-rwxr-xr-x  1 root root        14728 Aug 19 17:43 [01;32mcolrm[0m
+-rwxr-xr-x  1 root root        35208 Aug 19 17:43 [01;32mcolumn[0m
+-rwxr-xr-x  1 root root        35344 Aug 25 15:12 [01;32mcomm[0m
+-rwxr-xr-x  1 root root          958 May 22 15:02 [01;32mconch3[0m
+-rwxr-xr-x  1 root root     58508496 Nov  5  2025 [01;32mcontainerd[0m
+-rwxr-xr-x  1 root root      7169720 Nov  5  2025 [01;32mcontainerd-shim[0m
+[?2004h[1;32mwkai@box[0m:[34m~[0m$ printf '\e[1;31mred\e[0m \e[4munder\e[0m \e[38;5;208mo\e[48;2;0;64;128mrgb\e[0m 中文 é\n'
+[?2004l[1;31mred[0m [4munder[0m [38;5;208mo[48;2;0;64;128mrgb[0m 中文 é
+[?2004h[1;32mwkai@box[0m:[34m~[0m$ echo long line long line long line long line long line long line long line long line long line long line long line long line long line long line long line long line long line long line long line long line 
+[?2004llong line long line long line long line long line long line long line long line long line long line long line long line long line long line long line long line long line long line long line long line
+[?2004h[1;32mwkai@box[0m:[34m~[0m$ for i in $(seq 1 30); do echo "line $i"; done
+[?2004lline 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+line 11
+line 12
+line 13
+line 14
+line 15
+line 16
+line 17
+line 18
+line 19
+line 20
+line 21
+line 22
+line 23
+line 24
+line 25
+line 26
+line 27
+line 28
+line 29
+line 30
+[?2004h[1;32mwkai@box[0m:[34m~[0m$ echo typed but not run typed but not run typed but not run typed but not run typed but not run typed but not run [K[A[1;32mwkai@box[0m:[34m~[0m$ echo typed but not run typed but not run typed but not run typed but not run typed but not run typed but not run [K[A[A[1;32mwkai@box[0m:[34m~[0m$ echo typed but not run typed but not run typed but not run typed but not run typed but not run typed but not run [A[K
+[K[A[C[C[C[C[C[C[C[C[C[C[C[Cclear
+[?2004l[H[2J[3J[?2004h[1;32mwkai@box[0m:[34m~[0m$ seq 1 12
+[?2004l1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+[?2004h[1;32mwkai@box[0m:[34m~[0m$ exit
+[?2004lexit

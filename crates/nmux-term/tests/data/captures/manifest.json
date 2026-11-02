@@ -1,0 +1,135 @@
+[
+ {
+  "name": "capture-bash",
+  "file": "bash.bin",
+  "cols": 80,
+  "rows": 24,
+  "scrollback": 200,
+  "events": [
+   {
+    "at": 12644,
+    "resize": [
+     50,
+     20
+    ]
+   },
+   {
+    "at": 12796,
+    "resize": [
+     100,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "name": "capture-git-log",
+  "file": "git-log.bin",
+  "cols": 100,
+  "rows": 30,
+  "scrollback": 200,
+  "events": [
+   {
+    "at": 17469,
+    "resize": [
+     70,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "name": "capture-less",
+  "file": "less.bin",
+  "cols": 80,
+  "rows": 24,
+  "scrollback": 200,
+  "events": [
+   {
+    "at": 8740,
+    "resize": [
+     60,
+     20
+    ]
+   },
+   {
+    "at": 10604,
+    "resize": [
+     120,
+     40
+    ]
+   }
+  ]
+ },
+ {
+  "name": "capture-vim",
+  "file": "vim.bin",
+  "cols": 80,
+  "rows": 24,
+  "scrollback": 200,
+  "events": [
+   {
+    "at": 6909,
+    "resize": [
+     100,
+     30
+    ]
+   },
+   {
+    "at": 11423,
+    "resize": [
+     60,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "name": "capture-top",
+  "file": "top.bin",
+  "cols": 100,
+  "rows": 30,
+  "scrollback": 200,
+  "events": [
+   {
+    "at": 7966,
+    "resize": [
+     80,
+     24
+    ]
+   }
+  ]
+ },
+ {
+  "name": "capture-htop",
+  "file": "htop.bin",
+  "cols": 100,
+  "rows": 30,
+  "scrollback": 200,
+  "events": [
+   {
+    "at": 73,
+    "resize": [
+     120,
+     35
+    ]
+   }
+  ]
+ },
+ {
+  "name": "capture-man",
+  "file": "man.bin",
+  "cols": 80,
+  "rows": 24,
+  "scrollback": 200,
+  "events": [
+   {
+    "at": 2995,
+    "resize": [
+     72,
+     24
+    ]
+   }
+  ]
+ }
+]
