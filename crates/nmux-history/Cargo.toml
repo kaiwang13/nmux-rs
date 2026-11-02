@@ -1,0 +1,12 @@
+[package]
+name = "nmux-history"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "A session's kept history: its files, writing them, and reading them back"
+
+[dependencies]
+
+[lints]
+workspace = true
