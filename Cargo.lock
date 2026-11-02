@@ -209,9 +209,12 @@ dependencies = [
 name = "nmux"
 version = "0.3.0"
 dependencies = [
+ "nmux-client",
+ "nmux-history",
  "nmux-holder",
  "nmux-io",
  "nmux-platform",
+ "nmux-time",
  "nmux-wire",
  "rustix",
  "serde_json",
@@ -220,6 +223,16 @@ dependencies = [
 [[package]]
 name = "nmux-client"
 version = "0.3.0"
+dependencies = [
+ "nmux-history",
+ "nmux-io",
+ "nmux-platform",
+ "nmux-time",
+ "nmux-vt",
+ "nmux-wire",
+ "rustix",
+ "serde_json",
+]
 
 [[package]]
 name = "nmux-history"
