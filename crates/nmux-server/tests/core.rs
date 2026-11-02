@@ -209,6 +209,7 @@ impl H {
             ..Hello::default()
         };
         self.say(conn, &Control::Hello(hello));
+        self.tick(0); // a join goes on after what came with the HELLO
         conn
     }
 
@@ -396,4 +397,24 @@ fn the_record_is_waited_for_once_the_session_has_stopped_and_not_after_it_came()
             assert!(h.effects().iter().any(|e| matches!(e, Effect::Exit { leaving: false })));
         }
     }
+}
+
+#[test]
+fn input_sent_with_the_hello_comes_before_the_join_is_over_and_is_not_taken() {
+    let mut h = H::new(&json!({}), false);
+    h.start(&hello(1, (0, 0)));
+    h.data(0, "$ ");
+    h.holder_sent();
+    let c = h.conn();
+    let hello = Hello { proto: CTL_PROTO, role: "attach".into(), cols: 80, rows: 24, pid: 1, ..Hello::default() };
+    h.say(c, &Control::Hello(hello));
+    let mut buf = Vec::new();
+    encode_frame(&mut buf, FrameType::Input, b"early\r").unwrap();
+    let mut d = FrameDecoder::new();
+    if let Ok(Some((f, _))) = d.decode(&buf) {
+        h.server.on_event(Event::Frame(c, f), h.now);
+    }
+    h.tick(10);
+    assert!(controls(&h.sent(c)).iter().any(|m| matches!(m, Control::SnapshotEnd)));
+    assert_eq!(h.server.holder_out().map(|o| o.len()), Some(0), "nothing was written to the program");
 }

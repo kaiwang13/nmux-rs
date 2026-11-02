@@ -59,10 +59,12 @@ impl Server {
         self.arbiter_changed();
         let seats = self.seats();
         let shrinks = self.arbiter.desired(&seats).is_some_and(|d| d.cols < self.pty.cols || d.rows < self.pty.rows);
+        // Never in the event that brought the client: input it sent with its HELLO comes before the join is over, and is not
+        // taken, as it is not in Node, where a join always goes on after what was read with it.
         let (stage, wait) = if shrinks {
             (Stage::WaitPty, Some(self.config.size.shrink_max_wait_ms + 200))
         } else {
-            (Stage::WaitStart, None)
+            (Stage::WaitStart, Some(0))
         };
         let timer = wait.map(|ms| self.set_timer(ms, Due::Join(conn)));
         if let Some(c) = self.clients.get_mut(&conn) {
@@ -210,7 +212,7 @@ impl Server {
             let next = match &j.stage {
                 Stage::WaitPty | Stage::WaitReset if due => Some(Stage::WaitStart),
                 Stage::WaitStart => {
-                    if !self.started || self.machine.lifecycle.is("RECOVERING") {
+                    if j.timer.is_some() || !self.started || self.machine.lifecycle.is("RECOVERING") {
                         return;
                     }
                     Some(Stage::Quiesce(0))
