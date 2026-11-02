@@ -1,0 +1,47 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+nmux-vt = { path = "crates/nmux-vt" }
+nmux-wire = { path = "crates/nmux-wire" }
+nmux-platform = { path = "crates/nmux-platform" }
+nmux-io = { path = "crates/nmux-io" }
+nmux-term = { path = "crates/nmux-term" }
+nmux-holder = { path = "crates/nmux-holder" }
+nmux-server = { path = "crates/nmux-server" }
+nmux-client = { path = "crates/nmux-client" }
+
+mio = { version = "1.2", features = ["os-poll", "net"] }
+rustix = { version = "1.1", features = ["event", "fs", "net", "process", "pty", "stdio", "termios"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+unicode-width = "0.2"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+[profile.dev]
+panic = "abort"

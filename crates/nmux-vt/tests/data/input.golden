@@ -1,0 +1,6150 @@
+case
+feed 03073bb8613b9f1b1b5b32301b5b3230317e1b5b3230317e1b1b5b42
+t seq 03 03
+t seq 07 07
+t seq 3b 3b
+t seq b8 efbfbd
+t seq 61 61
+t seq 3b 3b
+t seq 9f efbfbd
+t seq 1b1b5b3230 1b1b5b3230
+t seq 1b5b3230317e 1b5b3230317e
+t seq 1b5b3230317e 1b5b3230317e
+t seq 1b1b5b42 1b1b5b42
+held .
+feed 304f5b039f1b5b3c36343b2d323b2d396d1b1b5b42
+t seq 30 30
+t seq 4f 4f
+t seq 5b 5b
+t seq 03 03
+t seq 9f efbfbd
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b1b5b42 1b1b5b42
+held .
+feed e4201b5b3c36343b2d323b2d396d5bad1b5b3c36343b2d323b2d396d1a1b50711b5cb84f
+t seq e4 efbfbd
+t seq 20 20
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 5b 5b
+t seq ad efbfbd
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1a 1a
+t seq 1b50711b5c 1b50711b5c
+t seq b8 efbfbd
+t seq 4f 4f
+held .
+tick 1500
+held .
+feed 5020b87e1b035d035d2d1b
+t seq 50 50
+t seq 20 20
+t seq b8 efbfbd
+t seq 7e 7e
+t seq 1b03 1b03
+t seq 5d 5d
+t seq 03 03
+t seq 5d 5d
+t seq 2d 2d
+held 1b
+case
+feed 1a1bb81b5d303b7807323c1b5b3c303b2d353b334d
+t seq 1a 1a
+t seq 1bb8 1befbfbd
+t seq 1b5d303b7807 1b5d303b7807
+t seq 32 32
+t seq 3c 3c
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+feed 325c1b1b5b42327e50201b5b4d2021214d4f
+t seq 32 32
+t seq 5c 5c
+t seq 1b1b5b42 1b1b5b42
+t seq 32 32
+t seq 7e 7e
+t seq 50 50
+t seq 20 20
+t seq 1b5b4d202121 1b5b4d202121
+t seq 4d 4d
+t seq 4f 4f
+held .
+feed 4f1b5b3230307e
+t seq 4f 4f
+t paste-start 1b5b3230307e 1b5b3230307e
+held .
+feed 1b50711b5c
+t paste-data 1b50711b5c 1b50711b5c
+held .
+feed 5d0750611b5b3230317e1b50711b5c5f035b071b
+t paste-data 5d075061 5d075061
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq 1b50711b5c 1b50711b5c
+t seq 5f 5f
+t seq 03 03
+t seq 5b 5b
+t seq 07 07
+held 1b
+close
+held .
+tick 1
+held .
+tick 1499
+held .
+case
+feed 1b1b1b5d303b78071b50
+t seq 1b1b 1b1b
+t seq 1b5d303b7807 1b5d303b7807
+held 1b50
+feed f01b5b3c303b2d353b334d1b5b3230317e9f35
+held 1b50f01b5b3c303b2d353b334d1b5b3230317e9f35
+case
+feed 3220ad2d611b50711b5c4d1b5b3230f01a4d1b50711b5c
+t seq 32 32
+t seq 20 20
+t seq ad efbfbd
+t seq 2d 2d
+t seq 61 61
+t seq 1b50711b5c 1b50711b5c
+t seq 4d 4d
+t seq 1b5b3230 1b5b3230
+t seq f0 efbfbd
+t seq 1a 1a
+t seq 4d 4d
+t seq 1b50711b5c 1b50711b5c
+held .
+feed 1b1b1b5b3230307e357e
+t seq 1b1b 1b1b
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 357e 357e
+held .
+feed 61031b
+t paste-data 6103 6103
+held 1b
+tick 40
+held 1b
+case
+feed 327531b85c4d5f32
+t seq 32 32
+t seq 75 75
+t seq 31 31
+t seq b8 efbfbd
+t seq 5c 5c
+t seq 4d 4d
+t seq 5f 5f
+t seq 32 32
+held .
+feed 5c1a1b1b5b423c9f311b1bad1b1b207535
+t seq 5c 5c
+t seq 1a 1a
+t seq 1b1b5b42 1b1b5b42
+t seq 3c 3c
+t seq 9f efbfbd
+t seq 31 31
+t seq 1b1b 1b1b
+t seq ad efbfbd
+t seq 1b1b 1b1b
+t seq 20 20
+t seq 75 75
+t seq 35 35
+held .
+feed 1a2d1b1b5b425d2d4d1b1b
+t seq 1a 1a
+t seq 2d 2d
+t seq 1b1b5b42 1b1b5b42
+t seq 5d 5d
+t seq 2d 2d
+t seq 4d 4d
+held 1b1b
+case
+feed 1b1b5b421b5b3132323b35757e5d1b5b4d20212135
+t seq 1b1b5b42 1b1b5b42
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 7e 7e
+t seq 5d 5d
+t seq 1b5b4d202121 1b5b4d202121
+t seq 35 35
+held .
+feed 501b5b3132323b35751b1b1b2061
+t seq 50 50
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b1b 1b1b
+t seq 1b20 1b20
+t seq 61 61
+held .
+feed 1b5b3c36343b2d323b2d396d5f07301b5b3132323b3575f0
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 5f 5f
+t seq 07 07
+t seq 30 30
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held f0
+case
+feed 1b5b32305b5d1b5b3c36343b2d323b2d396de41b1b5b3c36343b2d323b2d396d
+t seq 1b5b32305b 1b5b32305b
+t seq 5d 5d
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq e4 efbfbd
+t seq 1b1b5b3c36343b2d323b2d396d 1b1b5b3c36343b2d323b2d396d
+held .
+feed 5b20
+t seq 5b 5b
+t seq 20 20
+held .
+feed 353c4d0703325c2d1b5b3132323b35755b1b1b
+t seq 35 35
+t seq 3c 3c
+t seq 4d 4d
+t seq 07 07
+t seq 03 03
+t seq 32 32
+t seq 5c 5c
+t seq 2d 2d
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 5b 5b
+held 1b1b
+feed b824501b5d303b78071b5b3c36343b2d323b2d396d1b5b3132323b3575ade4f01b5b3230317e
+t seq 1b1b 1b1b
+t seq b8 efbfbd
+t seq 24 24
+t seq 50 50
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq ad efbfbd
+t seq e4 efbfbd
+t seq f0 efbfbd
+t seq 1b5b3230317e 1b5b3230317e
+held .
+feed 5c301b7e31f0075d1b5b3c303b2d353b334d
+t seq 5c 5c
+t seq 30 30
+t seq 1b7e 1b7e
+t seq 31 31
+t seq f0 efbfbd
+t seq 07 07
+t seq 5d 5d
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+feed 615f2d5c1b1b5b421b305d311b5b3230307e
+t seq 61 61
+t seq 5f 5f
+t seq 2d 2d
+t seq 5c 5c
+t seq 1b1b5b42 1b1b5b42
+t seq 1b30 1b30
+t seq 5d 5d
+t seq 31 31
+t paste-start 1b5b3230307e 1b5b3230307e
+held .
+case
+feed 324f1a1be4035f073b4f31
+t seq 32 32
+t seq 4f 4f
+t seq 1a 1a
+t seq 1be4 1befbfbd
+t seq 03 03
+t seq 5f 5f
+t seq 07 07
+t seq 3b 3b
+t seq 4f 4f
+t seq 31 31
+held .
+feed 03
+t seq 03 03
+held .
+feed 311b3220201b5b3c303b2d353b334d30072d031b5b323007
+t seq 31 31
+t seq 1b32 1b32
+t seq 20 20
+t seq 20 20
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 30 30
+t seq 07 07
+t seq 2d 2d
+t seq 03 03
+t seq 1b5b3230 1b5b3230
+t seq 07 07
+held .
+feed 031b5b3230
+t seq 03 03
+held 1b5b3230
+case
+feed 5d7e2df01b1b5b3230317e
+t seq 5d 5d
+t seq 7e 7e
+t seq 2d 2d
+t seq f0 efbfbd
+t seq 1b1b5b3230317e 1b1b5b3230317e
+held .
+feed 501b1b5b3230317e1a
+t seq 50 50
+t seq 1b1b5b3230317e 1b1b5b3230317e
+t seq 1a 1a
+held .
+feed 3b615c611b5b3c303b2d353b334d7e303530
+t seq 3b 3b
+t seq 61 61
+t seq 5c 5c
+t seq 61 61
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 7e 7e
+t seq 30 30
+t seq 35 35
+t seq 30 30
+held .
+feed 1b5c1b5b3230307e1b
+t seq 1b5c 1b5c
+t paste-start 1b5b3230307e 1b5b3230307e
+held 1b
+feed 314d1b50711b5c9f5b9f75e4
+t paste-data 1b314d1b50711b5c9f5b9f75e4 1b314d1b50711b5cefbfbd5befbfbd75efbfbd
+held .
+feed e4034d
+t paste-data e4034d efbfbd034d
+held .
+feed 5b4d5c309f1b5b3230619f1b5b3230
+t paste-data 5b4d5c309f1b5b3230619f 5b4d5c30efbfbd1b5b323061efbfbd
+held 1b5b3230
+case
+tick 39
+held .
+feed 1bb861
+t seq 1bb8 1befbfbd
+t seq 61 61
+held .
+feed 3b312d
+t seq 3b 3b
+t seq 31 31
+t seq 2d 2d
+held .
+feed 5c5f5007e4
+t seq 5c 5c
+t seq 5f 5f
+t seq 50 50
+t seq 07 07
+held e4
+feed 1b5b3c303b2d353b334dad201b5b3c303b2d353b334d5b
+t seq e4 efbfbd
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq ad efbfbd
+t seq 20 20
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 5b 5b
+held .
+close
+held .
+case
+feed 1b5b3c36343b2d323b2d396d1b5d303b780720
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b5d303b7807 1b5d303b7807
+t seq 20 20
+held .
+feed e44d1b1b5b32301b615f
+t seq e4 efbfbd
+t seq 4d 4d
+t seq 1b1b5b3230 1b1b5b3230
+t seq 1b61 1b61
+t seq 5f 5f
+held .
+feed 241bad1b1b
+t seq 24 24
+t seq 1bad 1befbfbd
+held 1b1b
+feed b81b61f05d1b5b3c36343b2d323b2d396d
+t seq 1b1b 1b1b
+t seq b8 efbfbd
+t seq 1b61 1b61
+t seq f0 efbfbd
+t seq 5d 5d
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+held .
+feed 9f1a5b
+t seq 9f efbfbd
+t seq 1a 1a
+t seq 5b 5b
+held .
+close
+held .
+feed 1b50711b5c5c1bad1be4e4201b
+t seq 1b50711b5c 1b50711b5c
+t seq 5c 5c
+t seq 1bad 1befbfbd
+t seq 1be4 1befbfbd
+t seq e4 efbfbd
+t seq 20 20
+held 1b
+case
+feed 1b5b3c303b2d353b334d
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+close
+held .
+feed 5f
+t seq 5f 5f
+held .
+feed 311b5b32305c9f
+t seq 31 31
+t seq 1b5b32305c 1b5b32305c
+t seq 9f efbfbd
+held .
+tick 2000
+held .
+tick 40
+held .
+case
+feed 03039f2dad
+t seq 03 03
+t seq 03 03
+t seq 9f efbfbd
+t seq 2d 2d
+t seq ad efbfbd
+held .
+feed 4f1b4d
+t seq 4f 4f
+t seq 1b4d 1b4d
+held .
+case
+tick 10
+held .
+case
+feed 1ae47503
+t seq 1a 1a
+t seq e4 efbfbd
+t seq 75 75
+t seq 03 03
+held .
+feed 1b3b
+t seq 1b3b 1b3b
+held .
+feed 1b5b3c303b2d353b334d1b1b1a507e1b5b3c36343b2d323b2d396d1b5d303b7807501b1b355b
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 1b1b 1b1b
+t seq 1a 1a
+t seq 50 50
+t seq 7e 7e
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b5d303b7807 1b5d303b7807
+t seq 50 50
+t seq 1b1b 1b1b
+t seq 35 35
+t seq 5b 5b
+held .
+feed 5b1b5b
+t seq 5b 5b
+held 1b5b
+feed 7e1a1b1b5b42b8203b5f4f1a205030
+t seq 1b5b7e 1b5b7e
+t seq 1a 1a
+t seq 1b1b5b42 1b1b5b42
+t seq b8 efbfbd
+t seq 20 20
+t seq 3b 3b
+t seq 5f 5f
+t seq 4f 4f
+t seq 1a 1a
+t seq 20 20
+t seq 50 50
+t seq 30 30
+held .
+case
+feed 61b85c305b1b5b3132323b35751b5b4d202121
+t seq 61 61
+t seq b8 efbfbd
+t seq 5c 5c
+t seq 30 30
+t seq 5b 5b
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b5b4d202121 1b5b4d202121
+held .
+tick 10
+held .
+feed 2d
+t seq 2d 2d
+held .
+feed ad9f7e354d
+t seq ad efbfbd
+t seq 9f efbfbd
+t seq 7e 7e
+t seq 35 35
+t seq 4d 4d
+held .
+feed ad241b5b32305c301b5b3230317e7e3b4d1b1b5b42f0
+t seq ad efbfbd
+t seq 24 24
+t seq 1b5b32305c 1b5b32305c
+t seq 30 30
+t seq 1b5b3230317e 1b5b3230317e
+t seq 7e 7e
+t seq 3b 3b
+t seq 4d 4d
+t seq 1b1b5b42 1b1b5b42
+held f0
+tick 2000
+held f0
+feed 5b1b5c1b4d075b
+t seq f0 efbfbd
+t seq 5b 5b
+t seq 1b5c 1b5c
+t seq 1b4d 1b4d
+t seq 07 07
+t seq 5b 5b
+held .
+case
+feed 4d243b5f1b5b3c36343b2d323b2d396d31203c3230
+t seq 4d 4d
+t seq 24 24
+t seq 3b 3b
+t seq 5f 5f
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 31 31
+t seq 20 20
+t seq 3c 3c
+t seq 32 32
+t seq 30 30
+held .
+feed 2d2d3c031b50711b5c1b5b3230317e4f1b50711b5c1b5b3c36343b2d323b2d396d24244d
+t seq 2d 2d
+t seq 2d 2d
+t seq 3c 3c
+t seq 03 03
+t seq 1b50711b5c 1b50711b5c
+t seq 1b5b3230317e 1b5b3230317e
+t seq 4f 4f
+t seq 1b50711b5c 1b50711b5c
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 24 24
+t seq 24 24
+t seq 4d 4d
+held .
+feed 5d1b5d303b7807247e1b50711b5c3c
+t seq 5d 5d
+t seq 1b5d303b7807 1b5d303b7807
+t seq 24 24
+t seq 7e 7e
+t seq 1b50711b5c 1b50711b5c
+t seq 3c 3c
+held .
+feed 351b5b3230317e3b5d3b75b81b5b3c36343b2d323b2d396d1b5c
+t seq 35 35
+t seq 1b5b3230317e 1b5b3230317e
+t seq 3b 3b
+t seq 5d 5d
+t seq 3b 3b
+t seq 75 75
+t seq b8 efbfbd
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b5c 1b5c
+held .
+feed 5c9f1b5b3c36343b2d323b2d396db81b5b32301a305f1b5b3230307ead50
+t seq 5c 5c
+t seq 9f efbfbd
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq b8 efbfbd
+t seq 1b5b3230 1b5b3230
+t seq 1a 1a
+t seq 30 30
+t seq 5f 5f
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data ad50 efbfbd50
+held .
+feed 1b5b32303c2d351a507e201ab8
+t paste-data 1b5b32303c2d351a507e201ab8 1b5b32303c2d351a507e201aefbfbd
+held .
+case
+feed 1b5d321b31
+held 1b5d321b31
+feed 1b5b4d2021211b5b3c303b2d353b334d315d1b
+held 1b5d321b311b5b4d2021211b5b3c303b2d353b334d315d1b
+tick 1
+held 1b5d321b311b5b4d2021211b5b3c303b2d353b334d315d1b
+close
+held .
+feed 1b5b3c36343b2d323b2d396d1b5b3c36343b2d323b2d396de4b850e47e5c354d1b1b5b425c
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq e4 efbfbd
+t seq b8 efbfbd
+t seq 50 50
+t seq e4 efbfbd
+t seq 7e 7e
+t seq 5c 5c
+t seq 35 35
+t seq 4d 4d
+t seq 1b1b5b42 1b1b5b42
+t seq 5c 5c
+held .
+case
+tick 10
+held .
+case
+feed 03501b5d303b78071b50711b5c1b5b3230307e1b5b3c36343b2d323b2d396dad1b5b3132323b35751b1b3b
+t seq 03 03
+t seq 50 50
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b50711b5c 1b50711b5c
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b5b3c36343b2d323b2d396dad1b5b3132323b35751b1b3b 1b5b3c36343b2d323b2d396defbfbd1b5b3132323b35751b1b3b
+held .
+feed 4d9f1b5d3c4fb8
+t paste-data 4d9f1b5d3c4fb8 4defbfbd1b5d3c4fefbfbd
+held .
+feed 311b1b4d072d5d4f032d
+t paste-data 311b1b4d072d5d4f032d 311b1b4d072d5d4f032d
+held .
+feed 24
+t paste-data 24 24
+held .
+feed 32
+t paste-data 32 32
+held .
+tick 41
+held .
+tick 10
+held .
+tick 10
+held .
+case
+feed 1b5b4d202121
+t seq 1b5b4d202121 1b5b4d202121
+held .
+close
+held .
+feed 4de4
+t seq 4d 4d
+held e4
+feed 1b1b2d351b1b5b421b50711b5c
+t seq e4 efbfbd
+t seq 1b1b 1b1b
+t seq 2d 2d
+t seq 35 35
+t seq 1b1b5b42 1b1b5b42
+t seq 1b50711b5c 1b50711b5c
+held .
+case
+feed 1a4f35611b5d303b78071b5d303b78071b1b50711b5c
+t seq 1a 1a
+t seq 4f 4f
+t seq 35 35
+t seq 61 61
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b1b 1b1b
+t seq 50 50
+t seq 71 71
+t seq 1b5c 1b5c
+held .
+case
+feed 7503
+t seq 75 75
+t seq 03 03
+held .
+tick 40
+held .
+feed 205c5b5c
+t seq 20 20
+t seq 5c 5c
+t seq 5b 5b
+t seq 5c 5c
+held .
+feed 2db8245b322475
+t seq 2d 2d
+t seq b8 efbfbd
+t seq 24 24
+t seq 5b 5b
+t seq 32 32
+t seq 24 24
+t seq 75 75
+held .
+feed 1b5b3132323b35751b24
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b24 1b24
+held .
+feed 9f35751b50711b5c3cb81b5b32301b1b
+t seq 9f efbfbd
+t seq 35 35
+t seq 75 75
+t seq 1b50711b5c 1b50711b5c
+t seq 3c 3c
+t seq b8 efbfbd
+t seq 1b5b3230 1b5b3230
+held 1b1b
+feed 1b50711b5cf075071b50711b5c1be4354f61
+t seq 1b1b 1b1b
+t seq 1b50711b5c 1b50711b5c
+t seq f0 efbfbd
+t seq 75 75
+t seq 07 07
+t seq 1b50711b5c 1b50711b5c
+t seq 1be4 1befbfbd
+t seq 35 35
+t seq 4f 4f
+t seq 61 61
+held .
+feed 205f1b1b1b1b5b42f05f4f1b5b3132323b35751b5b3c36343b2d323b2d396d4f1b1b5b42
+t seq 20 20
+t seq 5f 5f
+t seq 1b1b 1b1b
+t seq 1b1b5b42 1b1b5b42
+t seq f0 efbfbd
+t seq 5f 5f
+t seq 4f 4f
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 4f 4f
+t seq 1b1b5b42 1b1b5b42
+held .
+case
+feed 1b5b4d2021215024071b5b3c303b2d353b334d5d5c1b5b4d202121
+t seq 1b5b4d202121 1b5b4d202121
+t seq 50 50
+t seq 24 24
+t seq 07 07
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 5d 5d
+t seq 5c 5c
+t seq 1b5b4d202121 1b5b4d202121
+held .
+feed 7e205f3be41b1b5b425b
+t seq 7e 7e
+t seq 20 20
+t seq 5f 5f
+t seq 3b 3b
+t seq e4 efbfbd
+t seq 1b1b5b42 1b1b5b42
+t seq 5b 5b
+held .
+feed 4f3c5c1b5b3c36343b2d323b2d396d3b1b5b4d20212175e41b5b3132323b3575
+t seq 4f 4f
+t seq 3c 3c
+t seq 5c 5c
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 3b 3b
+t seq 1b5b4d202121 1b5b4d202121
+t seq 75 75
+t seq e4 efbfbd
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held .
+feed 5f205f352075355d2d317e
+t seq 5f 5f
+t seq 20 20
+t seq 5f 5f
+t seq 35 35
+t seq 20 20
+t seq 75 75
+t seq 35 35
+t seq 5d 5d
+t seq 2d 2d
+t seq 31 31
+t seq 7e 7e
+held .
+feed 2d1b301b5b3230307e501b5d303b78074d5f
+t seq 2d 2d
+t seq 1b30 1b30
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 501b5d303b78074d5f 501b5d303b78074d5f
+held .
+feed 1aad
+t paste-data 1aad 1aefbfbd
+held .
+feed 5d50241b5b3c303b2d353b334d5b1b5b32301b50711b5c9f
+t paste-data 5d50241b5b3c303b2d353b334d5b1b5b32301b50711b5c9f 5d50241b5b3c303b2d353b334d5b1b5b32301b50711b5cefbfbd
+held .
+tick 2000
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+case
+feed 1b1b5b421b4f03e45d32
+t seq 1b1b5b42 1b1b5b42
+t seq 1b4f 1b4f
+t seq 03 03
+t seq e4 efbfbd
+t seq 5d 5d
+t seq 32 32
+held .
+tick 1500
+held .
+case
+close
+held .
+feed 1b5b3230317e1b5b4d2021211b5b3230317eb80375751b5b3132323b3575351b
+t seq 1b5b3230317e 1b5b3230317e
+t seq 1b5b4d202121 1b5b4d202121
+t seq 1b5b3230317e 1b5b3230317e
+t seq b8 efbfbd
+t seq 03 03
+t seq 75 75
+t seq 75 75
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 35 35
+held 1b
+feed 3061311b5b3230317e1b5d303b7807035d1b5b3132323b35753b
+t seq 1b30 1b30
+t seq 61 61
+t seq 31 31
+t seq 1b5b3230317e 1b5b3230317e
+t seq 1b5d303b7807 1b5d303b7807
+t seq 03 03
+t seq 5d 5d
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 3b 3b
+held .
+feed 1b1b1b5b421b5b32301b5b3c36343b2d323b2d396d5b1b1b9f
+t seq 1b1b 1b1b
+t seq 1b5b42 1b5b42
+t seq 1b5b3230 1b5b3230
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 5b 5b
+t seq 1b1b 1b1b
+t seq 9f efbfbd
+held .
+feed 1b1b5b421b5b3c303b2d353b334de435075f5c2d
+t seq 1b1b5b42 1b1b5b42
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq e4 efbfbd
+t seq 35 35
+t seq 07 07
+t seq 5f 5f
+t seq 5c 5c
+t seq 2d 2d
+held .
+case
+feed 301b1b1b5b3230ad9f
+t seq 30 30
+t seq 1b1b 1b1b
+t seq 1b5b3230 1b5b3230
+t seq ad efbfbd
+t seq 9f efbfbd
+held .
+feed 5b5f1b5b3230317e5b5d0331501b5d303b7807
+t seq 5b 5b
+t seq 5f 5f
+t seq 1b5b3230317e 1b5b3230317e
+t seq 5b 5b
+t seq 5d 5d
+t seq 03 03
+t seq 31 31
+t seq 50 50
+t seq 1b5d303b7807 1b5d303b7807
+held .
+case
+feed 611b5b3c303b2d353b334d
+t seq 61 61
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+feed 5f2d1a1b1b1b5b07f01b5b4d2021211b1b5b42
+t seq 5f 5f
+t seq 2d 2d
+t seq 1a 1a
+t seq 1b1b 1b1b
+t seq 1b5b 1b5b
+t seq 07 07
+t seq f0 efbfbd
+t seq 1b5b4d202121 1b5b4d202121
+t seq 1b1b5b42 1b1b5b42
+held .
+feed 4d1b1b611a20
+t seq 4d 4d
+t seq 1b1b 1b1b
+t seq 61 61
+t seq 1a 1a
+t seq 20 20
+held .
+feed 75
+t seq 75 75
+held .
+feed 5c07
+t seq 5c 5c
+t seq 07 07
+held .
+feed 0703351b50711b5c1b1b1b5b32305f1b1b1b5b3230
+t seq 07 07
+t seq 03 03
+t seq 35 35
+t seq 1b50711b5c 1b50711b5c
+t seq 1b1b 1b1b
+t seq 1b5b32305f 1b5b32305f
+t seq 1b1b 1b1b
+held 1b5b3230
+feed 1b5b3230307e205d352431
+t seq 1b5b3230 1b5b3230
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 205d352431 205d352431
+held .
+feed 24501b
+t paste-data 2450 2450
+held 1b
+case
+tick 1
+held .
+feed 611bf05c1b
+t seq 61 61
+t seq 1bf0 1befbfbd
+t seq 5c 5c
+held 1b
+feed 1b5b3c303b2d353b334d1b5b4d202121
+t seq 1b1b5b3c303b2d353b334d 1b1b5b3c303b2d353b334d
+t seq 1b5b4d202121 1b5b4d202121
+held .
+feed 5d1b5b3c303b2d353b334dad5b1b1b5b3230317e5b3131
+t seq 5d 5d
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq ad efbfbd
+t seq 5b 5b
+t seq 1b1b5b3230317e 1b1b5b3230317e
+t seq 5b 5b
+t seq 31 31
+t seq 31 31
+held .
+tick 41
+held .
+tick 1499
+held .
+close
+held .
+tick 39
+held .
+case
+feed 7e5b4f4d071b50711b5c3520209f1a
+t seq 7e 7e
+t seq 5b 5b
+t seq 4f 4f
+t seq 4d 4d
+t seq 07 07
+t seq 1b50711b5c 1b50711b5c
+t seq 35 35
+t seq 20 20
+t seq 20 20
+t seq 9f efbfbd
+t seq 1a 1a
+held .
+feed 4d201b1b5b421a3b2d1b5b3c36343b2d323b2d396d1b5d303b78073b3c3b
+t seq 4d 4d
+t seq 20 20
+t seq 1b1b5b42 1b1b5b42
+t seq 1a 1a
+t seq 3b 3b
+t seq 2d 2d
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b5d303b7807 1b5d303b7807
+t seq 3b 3b
+t seq 3c 3c
+t seq 3b 3b
+held .
+feed 35305032031b1b5b4224
+t seq 35 35
+t seq 30 30
+t seq 50 50
+t seq 32 32
+t seq 03 03
+t seq 1b1b5b42 1b1b5b42
+t seq 24 24
+held .
+feed 3b071a7e241b5d303b78079f3235611af0
+t seq 3b 3b
+t seq 07 07
+t seq 1a 1a
+t seq 7e 7e
+t seq 24 24
+t seq 1b5d303b7807 1b5d303b7807
+t seq 9f efbfbd
+t seq 32 32
+t seq 35 35
+t seq 61 61
+t seq 1a 1a
+held f0
+feed 30355f611b50711b5c5b4d0720
+t seq f0 efbfbd
+t seq 30 30
+t seq 35 35
+t seq 5f 5f
+t seq 61 61
+t seq 1b50711b5c 1b50711b5c
+t seq 5b 5b
+t seq 4d 4d
+t seq 07 07
+t seq 20 20
+held .
+feed 5b3131033c4d
+t seq 5b 5b
+t seq 31 31
+t seq 31 31
+t seq 03 03
+t seq 3c 3c
+t seq 4d 4d
+held .
+feed e41a
+t seq e4 efbfbd
+t seq 1a 1a
+held .
+case
+feed 7e1b
+t seq 7e 7e
+held 1b
+feed 5f50
+held 1b5f50
+case
+feed 1b1b5b42
+t seq 1b1b5b42 1b1b5b42
+held .
+feed 1b5d303b7807507e1b5b4d2021213b1b3c1bb8
+t seq 1b5d303b7807 1b5d303b7807
+t seq 50 50
+t seq 7e 7e
+t seq 1b5b4d202121 1b5b4d202121
+t seq 3b 3b
+t seq 1b3c 1b3c
+t seq 1bb8 1befbfbd
+held .
+feed 351b5b3230307e353c2475
+t seq 35 35
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 353c2475 353c2475
+held .
+feed 75f0
+t paste-data 75f0 75efbfbd
+held .
+feed 3c3b5b1b5b3132323b3575
+t paste-data 3c3b5b1b5b3132323b3575 3c3b5b1b5b3132323b3575
+held .
+case
+feed f0ad1a
+t seq f0 efbfbd
+t seq ad efbfbd
+t seq 1a 1a
+held .
+feed 20b820751bad031b5b32301bf0
+t seq 20 20
+t seq b8 efbfbd
+t seq 20 20
+t seq 75 75
+t seq 1bad 1befbfbd
+t seq 03 03
+t seq 1b5b3230 1b5b3230
+held 1bf0
+tick 10
+held 1bf0
+tick 1
+held 1bf0
+close
+held .
+case
+feed 5b5d
+t seq 5b 5b
+t seq 5d 5d
+held .
+tick 40
+held .
+feed 303c074de42d1b1b5b423c1b5b3230317e3c4d20
+t seq 30 30
+t seq 3c 3c
+t seq 07 07
+t seq 4d 4d
+t seq e4 efbfbd
+t seq 2d 2d
+t seq 1b1b5b42 1b1b5b42
+t seq 3c 3c
+t seq 1b5b3230317e 1b5b3230317e
+t seq 3c 3c
+t seq 4d 4d
+t seq 20 20
+held .
+tick 41
+held .
+feed 3b201b5b4d202121615d321b1be4751b1b5b3132323b35751b1b
+t seq 3b 3b
+t seq 20 20
+t seq 1b5b4d202121 1b5b4d202121
+t seq 61 61
+t seq 5d 5d
+t seq 32 32
+t seq 1b1b 1b1b
+t seq e4 efbfbd
+t seq 75 75
+t seq 1b1b5b3132323b3575 1b1b5b3132323b3575
+held 1b1b
+case
+feed 5d5c3c5c615fad4f4d1b5b3c36343b2d323b2d396de4
+t seq 5d 5d
+t seq 5c 5c
+t seq 3c 3c
+t seq 5c 5c
+t seq 61 61
+t seq 5f 5f
+t seq ad efbfbd
+t seq 4f 4f
+t seq 4d 4d
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+held e4
+tick 1500
+held e4
+close
+held .
+feed 301b1b03035f4d5b1a2461
+t seq 30 30
+t seq 1b1b 1b1b
+t seq 03 03
+t seq 03 03
+t seq 5f 5f
+t seq 4d 4d
+t seq 5b 5b
+t seq 1a 1a
+t seq 24 24
+t seq 61 61
+held .
+feed 07035c1b5b3132323b35751b1b1b1b1be41b5b323007
+t seq 07 07
+t seq 03 03
+t seq 5c 5c
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b1b 1b1b
+t seq 1b1b 1b1b
+t seq 1be4 1befbfbd
+t seq 1b5b3230 1b5b3230
+t seq 07 07
+held .
+feed 3c033c035d1b1b5b42
+t seq 3c 3c
+t seq 03 03
+t seq 3c 3c
+t seq 03 03
+t seq 5d 5d
+t seq 1b1b5b42 1b1b5b42
+held .
+feed 1b5fad32
+held 1b5fad32
+case
+tick 40
+held .
+feed f0611b5d303b78071b5d303b7807ad32751b5b3230317e32
+t seq f0 efbfbd
+t seq 61 61
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b5d303b7807 1b5d303b7807
+t seq ad efbfbd
+t seq 32 32
+t seq 75 75
+t seq 1b5b3230317e 1b5b3230317e
+t seq 32 32
+held .
+feed 201b50711b5c7e20
+t seq 20 20
+t seq 1b50711b5c 1b50711b5c
+t seq 7e 7e
+t seq 20 20
+held .
+feed f01b5b4d2021211b5b3230317e1b2db85bb8e461201b5b3132323b3575
+t seq f0 efbfbd
+t seq 1b5b4d202121 1b5b4d202121
+t seq 1b5b3230317e 1b5b3230317e
+t seq 1b2d 1b2d
+t seq b8 efbfbd
+t seq 5b 5b
+t seq b8 efbfbd
+t seq e4 efbfbd
+t seq 61 61
+t seq 20 20
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held .
+feed 03323b1b5b3230317e7e
+t seq 03 03
+t seq 32 32
+t seq 3b 3b
+t seq 1b5b3230317e 1b5b3230317e
+t seq 7e 7e
+held .
+feed 1b1b4d1b5b3132323b35755d5b1b1b5b3c303b2d353b334d1b5b32300707e4
+t seq 1b1b 1b1b
+t seq 4d 4d
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 5d 5d
+t seq 5b 5b
+t seq 1b1b5b3c303b2d353b334d 1b1b5b3c303b2d353b334d
+t seq 1b5b3230 1b5b3230
+t seq 07 07
+t seq 07 07
+held e4
+case
+tick 1499
+held .
+tick 2000
+held .
+case
+feed 1b50711b5c03
+t seq 1b50711b5c 1b50711b5c
+t seq 03 03
+held .
+feed 07751b5b3230317e1b50711b5c319f1b1b1b1b7e
+t seq 07 07
+t seq 75 75
+t seq 1b5b3230317e 1b5b3230317e
+t seq 1b50711b5c 1b50711b5c
+t seq 31 31
+t seq 9f efbfbd
+t seq 1b1b 1b1b
+t seq 1b1b 1b1b
+t seq 7e 7e
+held .
+case
+feed 1a1b1b5b421b5b4d2021213c
+t seq 1a 1a
+t seq 1b1b5b42 1b1b5b42
+t seq 1b5b4d202121 1b5b4d202121
+t seq 3c 3c
+held .
+feed 1b1a503b7520
+t seq 1b1a 1b1a
+t seq 50 50
+t seq 3b 3b
+t seq 75 75
+t seq 20 20
+held .
+feed 3c1b5b3c36343b2d323b2d396d5fad1b5b4d2021211b5b3230317e1b5b3230b83c3c
+t seq 3c 3c
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 5f 5f
+t seq ad efbfbd
+t seq 1b5b4d202121 1b5b4d202121
+t seq 1b5b3230317e 1b5b3230317e
+t seq 1b5b3230 1b5b3230
+t seq b8 efbfbd
+t seq 3c 3c
+t seq 3c 3c
+held .
+feed 1a7e03611b5b4d202121
+t seq 1a 1a
+t seq 7e 7e
+t seq 03 03
+t seq 61 61
+t seq 1b5b4d202121 1b5b4d202121
+held .
+feed 1a1b5b3230317e1b5b3c303b2d353b334d5035245d1b4f
+t seq 1a 1a
+t seq 1b5b3230317e 1b5b3230317e
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 50 50
+t seq 35 35
+t seq 24 24
+t seq 5d 5d
+held 1b4f
+feed 4d1b9f249f0735ad
+t seq 1b4f4d 1b4f4d
+t seq 1b9f 1befbfbd
+t seq 24 24
+t seq 9f efbfbd
+t seq 07 07
+t seq 35 35
+t seq ad efbfbd
+held .
+feed b81b1b1b1b1b1b4d
+t seq b8 efbfbd
+t seq 1b1b 1b1b
+t seq 1b1b 1b1b
+t seq 1b1b 1b1b
+t seq 4d 4d
+held .
+feed 75753b3531503b1b1b9f1b5b4d202121
+t seq 75 75
+t seq 75 75
+t seq 3b 3b
+t seq 35 35
+t seq 31 31
+t seq 50 50
+t seq 3b 3b
+t seq 1b1b 1b1b
+t seq 9f efbfbd
+t seq 1b5b4d202121 1b5b4d202121
+held .
+case
+feed 1b5b3c36343b2d323b2d396d1b1b611b5b3c36343b2d323b2d396d
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b1b 1b1b
+t seq 61 61
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+held .
+feed 503b1b5b4d202121b84f1a5b5f1b5b3230307e
+t seq 50 50
+t seq 3b 3b
+t seq 1b5b4d202121 1b5b4d202121
+t seq b8 efbfbd
+t seq 4f 4f
+t seq 1a 1a
+t seq 5b 5b
+t seq 5f 5f
+t paste-start 1b5b3230307e 1b5b3230307e
+held .
+tick 40
+held .
+feed 20b81b1bb81b5b3230307e1b50711b5c1b
+t paste-data 20b81b1bb81b5b3230307e1b50711b5c 20efbfbd1b1befbfbd1b5b3230307e1b50711b5c
+held 1b
+feed 31f05bf0
+t paste-data 1b31f05bf0 1b31efbfbd5befbfbd
+held .
+feed 1b5b4d202121b81a4d3b1b5b3230307e
+t paste-data 1b5b4d202121b81a4d3b1b5b3230307e 1b5b4d202121efbfbd1a4d3b1b5b3230307e
+held .
+case
+feed 1b5b3132323b35751b1b1b754d31
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b1b 1b1b
+t seq 1b75 1b75
+t seq 4d 4d
+t seq 31 31
+held .
+feed ad3b5d1b5d303b78071a1a1b1b1b5b3c36343b2d323b2d396d5f035032
+t seq ad efbfbd
+t seq 3b 3b
+t seq 5d 5d
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1a 1a
+t seq 1a 1a
+t seq 1b1b 1b1b
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 5f 5f
+t seq 03 03
+t seq 50 50
+t seq 32 32
+held .
+feed f0243c50
+t seq f0 efbfbd
+t seq 24 24
+t seq 3c 3c
+t seq 50 50
+held .
+feed 1b611b5b3c303b2d353b334d3b2d071b1b5b424d
+t seq 1b61 1b61
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 3b 3b
+t seq 2d 2d
+t seq 07 07
+t seq 1b1b5b42 1b1b5b42
+t seq 4d 4d
+held .
+feed 3c1b50711b5c1bad5c24
+t seq 3c 3c
+t seq 1b50711b5c 1b50711b5c
+t seq 1bad 1befbfbd
+t seq 5c 5c
+t seq 24 24
+held .
+case
+feed 1b5d303b78075d504f
+t seq 1b5d303b7807 1b5d303b7807
+t seq 5d 5d
+t seq 50 50
+t seq 4f 4f
+held .
+tick 40
+held .
+feed 5f5bb8e4
+t seq 5f 5f
+t seq 5b 5b
+t seq b8 efbfbd
+held e4
+case
+feed 7e751b5d303b78073b1b
+t seq 7e 7e
+t seq 75 75
+t seq 1b5d303b7807 1b5d303b7807
+t seq 3b 3b
+held 1b
+close
+held .
+tick 41
+held .
+feed 1b5b3132323b3575b835619f1b5d303b78071b5b32301b5b3c303b2d353b334d1b5b4d202121
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq b8 efbfbd
+t seq 35 35
+t seq 61 61
+t seq 9f efbfbd
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b5b3230 1b5b3230
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 1b5b4d202121 1b5b4d202121
+held .
+case
+feed 204d1b5d303b7807501b1b61311b5b4d2021215f
+t seq 20 20
+t seq 4d 4d
+t seq 1b5d303b7807 1b5d303b7807
+t seq 50 50
+t seq 1b1b 1b1b
+t seq 61 61
+t seq 31 31
+t seq 1b5b4d202121 1b5b4d202121
+t seq 5f 5f
+held .
+case
+feed 1b1b309f4f1b1b5b421b5b3230324d
+t seq 1b1b 1b1b
+t seq 30 30
+t seq 9f efbfbd
+t seq 4f 4f
+t seq 1b1b5b42 1b1b5b42
+t seq 1b5b3230324d 1b5b3230324d
+held .
+feed 1b5b32305b5c321b30e47e
+t seq 1b5b32305b 1b5b32305b
+t seq 5c 5c
+t seq 32 32
+t seq 1b30 1b30
+t seq e4 efbfbd
+t seq 7e 7e
+held .
+feed 1b321b5b3230317e75
+t seq 1b32 1b32
+t seq 1b5b3230317e 1b5b3230317e
+t seq 75 75
+held .
+feed b824f01b5b3230307e1b5b3230317e75
+t seq b8 efbfbd
+t seq 24 24
+t seq f0 efbfbd
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq 75 75
+held .
+close
+held .
+case
+feed 1b5b3132323b35755b1b
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 5b 5b
+held 1b
+feed 2df020751b5d303b78071b1b5b3c36343b2d323b2d396d752d5c7e5b
+t seq 1b2d 1b2d
+t seq f0 efbfbd
+t seq 20 20
+t seq 75 75
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b1b5b3c36343b2d323b2d396d 1b1b5b3c36343b2d323b2d396d
+t seq 75 75
+t seq 2d 2d
+t seq 5c 5c
+t seq 7e 7e
+t seq 5b 5b
+held .
+feed 1b071b5b3c36343b2d323b2d396d50
+t seq 1b07 1b07
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 50 50
+held .
+feed 207e3b3275311b1b5b42241b5b3c36343b2d323b2d396d7e32
+t seq 20 20
+t seq 7e 7e
+t seq 3b 3b
+t seq 32 32
+t seq 75 75
+t seq 31 31
+t seq 1b1b5b42 1b1b5b42
+t seq 24 24
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 7e 7e
+t seq 32 32
+held .
+feed 7e3b
+t seq 7e 7e
+t seq 3b 3b
+held .
+close
+held .
+feed 1bf01b5b3230307e
+t seq 1bf0 1befbfbd
+t paste-start 1b5b3230307e 1b5b3230307e
+held .
+feed 1b5d303b78071a071b1b5b427e1b
+t paste-data 1b5d303b78071a071b1b5b427e 1b5d303b78071a071b1b5b427e
+held 1b
+case
+feed 1b5b4d2021215c61
+t seq 1b5b4d202121 1b5b4d202121
+t seq 5c 5c
+t seq 61 61
+held .
+feed 1b5b3132323b35751b9f3b30075f5c1b1b50711b5c07
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b9f 1befbfbd
+t seq 3b 3b
+t seq 30 30
+t seq 07 07
+t seq 5f 5f
+t seq 5c 5c
+t seq 1b1b 1b1b
+t seq 50 50
+t seq 71 71
+t seq 1b5c 1b5c
+t seq 07 07
+held .
+feed ad1b5b3c303b2d353b334d
+t seq ad efbfbd
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+case
+tick 10
+held .
+feed 034f1b5b3c36343b2d323b2d396d9f1b5b3230317e505f1a1b5b4d2021214f
+t seq 03 03
+t seq 4f 4f
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 9f efbfbd
+t seq 1b5b3230317e 1b5b3230317e
+t seq 50 50
+t seq 5f 5f
+t seq 1a 1a
+t seq 1b5b4d202121 1b5b4d202121
+t seq 4f 4f
+held .
+tick 1
+held .
+tick 1500
+held .
+tick 39
+held .
+case
+feed 1a5b
+t seq 1a 1a
+t seq 5b 5b
+held .
+feed 1b5b3132323b35751b1b5b42
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b1b5b42 1b1b5b42
+held .
+feed b8e4
+t seq b8 efbfbd
+held e4
+feed 9f1b241b1b5b3230317e
+t seq e4 efbfbd
+t seq 9f efbfbd
+t seq 1b24 1b24
+t seq 1b1b5b3230317e 1b1b5b3230317e
+held .
+close
+held .
+feed 32301b5b3230317e1b5b4d2021211b5b3c303b2d353b334d4f5b5f3c1b5b3c36343b2d323b2d396d4d1b
+t seq 32 32
+t seq 30 30
+t seq 1b5b3230317e 1b5b3230317e
+t seq 1b5b4d202121 1b5b4d202121
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 4f 4f
+t seq 5b 5b
+t seq 5f 5f
+t seq 3c 3c
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 4d 4d
+held 1b
+tick 10
+held 1b
+case
+feed 244f4d1b5d303b78074d1b5b3230307e1b5b3c303b2d353b334d301b50711b5c5b
+t seq 24 24
+t seq 4f 4f
+t seq 4d 4d
+t seq 1b5d303b7807 1b5d303b7807
+t seq 4d 4d
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b5b3c303b2d353b334d301b50711b5c5b 1b5b3c303b2d353b334d301b50711b5c5b
+held .
+feed ad2d
+t paste-data ad2d efbfbd2d
+held .
+feed 1b1b
+t paste-data 1b 1b
+held 1b
+feed 24
+t paste-data 1b24 1b24
+held .
+case
+feed 5d619f1b5d303b78074d1b
+t seq 5d 5d
+t seq 61 61
+t seq 9f efbfbd
+t seq 1b5d303b7807 1b5d303b7807
+t seq 4d 4d
+held 1b
+feed 1b5b3132323b35751b5b4d2021211b5b3c303b2d353b334d611b5b3230317e5d071b
+t seq 1b1b5b3132323b3575 1b1b5b3132323b3575
+t seq 1b5b4d202121 1b5b4d202121
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 61 61
+t seq 1b5b3230317e 1b5b3230317e
+t seq 5d 5d
+t seq 07 07
+held 1b
+close
+held .
+feed 1b1b3c2d245c1b5b3c36343b2d323b2d396d
+t seq 1b1b 1b1b
+t seq 3c 3c
+t seq 2d 2d
+t seq 24 24
+t seq 5c 5c
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+held .
+feed 315b1b5b3230317e7e5b
+t seq 31 31
+t seq 5b 5b
+t seq 1b5b3230317e 1b5b3230317e
+t seq 7e 7e
+t seq 5b 5b
+held .
+feed 1b301b5b3c36343b2d323b2d396d071b5b3132323b3575611b5b3230307e351b
+t seq 1b30 1b30
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 07 07
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 61 61
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 35 35
+held 1b
+tick 41
+held 1b
+case
+feed 75501b5b32301b5b3230317e7e1b5b32305d
+t seq 75 75
+t seq 50 50
+t seq 1b5b3230 1b5b3230
+t seq 1b5b3230317e 1b5b3230317e
+t seq 7e 7e
+t seq 1b5b32305d 1b5b32305d
+held .
+tick 41
+held .
+case
+feed 302d5f6131201b1b1b
+t seq 30 30
+t seq 2d 2d
+t seq 5f 5f
+t seq 61 61
+t seq 31 31
+t seq 20 20
+t seq 1b1b 1b1b
+held 1b
+feed f05d
+t seq 1bf0 1befbfbd
+t seq 5d 5d
+held .
+feed 615f5d
+t seq 61 61
+t seq 5f 5f
+t seq 5d 5d
+held .
+tick 41
+held .
+feed 1b5b32301b5d303b78073c3cb8031b07
+t seq 1b5b3230 1b5b3230
+t seq 1b5d303b7807 1b5d303b7807
+t seq 3c 3c
+t seq 3c 3c
+t seq b8 efbfbd
+t seq 03 03
+t seq 1b07 1b07
+held .
+case
+tick 40
+held .
+feed 3c1b5b3230200750
+t seq 3c 3c
+t seq 1b5b323020 1b5b323020
+t seq 07 07
+t seq 50 50
+held .
+feed 5d
+t seq 5d 5d
+held .
+case
+feed 1b1b5b32301b5b3230317e1b
+t seq 1b1b5b3230 1b1b5b3230
+t seq 1b5b3230317e 1b5b3230317e
+held 1b
+feed 5b32247e1b2d5c1b1b1b5b323020
+t seq 1b5b32247e 1b5b32247e
+t seq 1b2d 1b2d
+t seq 5c 5c
+t seq 1b1b 1b1b
+held 1b5b323020
+feed f0
+t seq 1b5b323020 1b5b323020
+held f0
+feed 351b5b4d2021215d1b5b3132323b3575
+t seq f0 efbfbd
+t seq 35 35
+t seq 1b5b4d202121 1b5b4d202121
+t seq 5d 5d
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held .
+feed f0
+held f0
+feed 1bb8b81b5f1b5d303b780732
+t seq f0 efbfbd
+t seq 1bb8 1befbfbd
+t seq b8 efbfbd
+held 1b5f1b5d303b780732
+tick 1499
+held 1b5f1b5d303b780732
+feed 1b50711b5c073b1b5b3230307e
+t seq 1b5f1b5d303b7807321b50711b5c 1b5f1b5d303b7807321b50711b5c
+t seq 07 07
+t seq 3b 3b
+t paste-start 1b5b3230307e 1b5b3230307e
+held .
+case
+close
+held .
+feed 5f75244f30
+t seq 5f 5f
+t seq 75 75
+t seq 24 24
+t seq 4f 4f
+t seq 30 30
+held .
+feed 75
+t seq 75 75
+held .
+feed 309f201b5b3c36343b2d323b2d396d4d1b5d303b78071b1b5b421b50711b5c2de4
+t seq 30 30
+t seq 9f efbfbd
+t seq 20 20
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 4d 4d
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b1b5b42 1b1b5b42
+t seq 1b50711b5c 1b50711b5c
+t seq 2d 2d
+held e4
+feed 1b5b4d2021215c1b5d303b78072d
+t seq e4 efbfbd
+t seq 1b5b4d202121 1b5b4d202121
+t seq 5c 5c
+t seq 1b5d303b7807 1b5d303b7807
+t seq 2d 2d
+held .
+close
+held .
+feed 245d35
+t seq 24 24
+t seq 5d 5d
+t seq 35 35
+held .
+feed 1b1b5b42030330
+t seq 1b1b5b42 1b1b5b42
+t seq 03 03
+t seq 03 03
+t seq 30 30
+held .
+case
+feed 241b
+t seq 24 24
+held 1b
+feed e420
+t seq 1be4 1befbfbd
+t seq 20 20
+held .
+case
+close
+held .
+feed 2d4f3c071b1b1b5b3c36343b2d323b2d396d1b
+t seq 2d 2d
+t seq 4f 4f
+t seq 3c 3c
+t seq 07 07
+t seq 1b1b 1b1b
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+held 1b
+feed 2430
+t seq 1b24 1b24
+t seq 30 30
+held .
+tick 2000
+held .
+feed 1b5b3c303b2d353b334d3b03
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 3b 3b
+t seq 03 03
+held .
+feed 351b1b5b3230317e2d
+t seq 35 35
+t seq 1b1b5b3230317e 1b1b5b3230317e
+t seq 2d 2d
+held .
+case
+feed b8
+t seq b8 efbfbd
+held .
+feed 1b5b3132323b3575
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held .
+feed 32075b
+t seq 32 32
+t seq 07 07
+t seq 5b 5b
+held .
+feed 07071b1b5b425d2d20501b5b3230307e5b
+t seq 07 07
+t seq 07 07
+t seq 1b1b5b42 1b1b5b42
+t seq 5d 5d
+t seq 2d 2d
+t seq 20 20
+t seq 50 50
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 5b 5b
+held .
+tick 10
+held .
+feed 5f3b5f3224311b5b3230307ead0730
+t paste-data 5f3b5f3224311b5b3230307ead0730 5f3b5f3224311b5b3230307eefbfbd0730
+held .
+feed 201b31617e031b5b3132323b35754f
+t paste-data 201b31617e031b5b3132323b35754f 201b31617e031b5b3132323b35754f
+held .
+feed 3550321b5b32301b1b5b42321b5b4d202121241b5b32305c353c
+t paste-data 3550321b5b32301b1b5b42321b5b4d202121241b5b32305c353c 3550321b5b32301b1b5b42321b5b4d202121241b5b32305c353c
+held .
+case
+feed 5d4d1b5b3c36343b2d323b2d396d1b5b3132323b35752024311b5b3230307e5f3c1b5b3230317e3c
+t seq 5d 5d
+t seq 4d 4d
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 20 20
+t seq 24 24
+t seq 31 31
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 5f3c 5f3c
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq 3c 3c
+held .
+feed 1b1b5b3230317e1b5b323061355c20075d5c35
+t seq 1b1b5b3230317e 1b1b5b3230317e
+t seq 1b5b323061 1b5b323061
+t seq 35 35
+t seq 5c 5c
+t seq 20 20
+t seq 07 07
+t seq 5d 5d
+t seq 5c 5c
+t seq 35 35
+held .
+case
+close
+held .
+feed 1b1b5d5c
+t seq 1b1b 1b1b
+t seq 5d 5d
+t seq 5c 5c
+held .
+feed 201b1b5b429f1af05b1b5d303b78071b50711b5c1b3c
+t seq 20 20
+t seq 1b1b5b42 1b1b5b42
+t seq 9f efbfbd
+t seq 1a 1a
+t seq f0 efbfbd
+t seq 5b 5b
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b50711b5c 1b50711b5c
+t seq 1b3c 1b3c
+held .
+tick 2000
+held .
+feed 1b5b32303c1b5b3c303b2d353b334d354f314f20
+t seq 1b5b32303c 1b5b32303c
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 35 35
+t seq 4f 4f
+t seq 31 31
+t seq 4f 4f
+t seq 20 20
+held .
+feed 1b5b32305b31f0244d1a3c1b1b5b421b5b3230307e
+t seq 1b5b32305b 1b5b32305b
+t seq 31 31
+t seq f0 efbfbd
+t seq 24 24
+t seq 4d 4d
+t seq 1a 1a
+t seq 3c 3c
+t seq 1b1b5b42 1b1b5b42
+t paste-start 1b5b3230307e 1b5b3230307e
+held .
+feed 1b9f31611b1b5b3230b81b1a
+t paste-data 1b9f31611b1b5b3230b81b1a 1befbfbd31611b1b5b3230efbfbd1b1a
+held .
+case
+feed 1b5b3c36343b2d323b2d396d241b50711b5c
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 24 24
+t seq 1b50711b5c 1b50711b5c
+held .
+feed 5f1a1b5b3132323b3575
+t seq 5f 5f
+t seq 1a 1a
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held .
+feed 5f1b1b5b421b5b3230307e9f1b5b4d2021211b5b3230317ead
+t seq 5f 5f
+t seq 1b1b5b42 1b1b5b42
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 9f1b5b4d202121 efbfbd1b5b4d202121
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq ad efbfbd
+held .
+feed 7e1b5d303b7807
+t seq 7e 7e
+t seq 1b5d303b7807 1b5d303b7807
+held .
+feed 4d615f7575
+t seq 4d 4d
+t seq 61 61
+t seq 5f 5f
+t seq 75 75
+t seq 75 75
+held .
+feed 759f61201b5b3c36343b2d323b2d396de49f2d35e430
+t seq 75 75
+t seq 9f efbfbd
+t seq 61 61
+t seq 20 20
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq e4 efbfbd
+t seq 9f efbfbd
+t seq 2d 2d
+t seq 35 35
+t seq e4 efbfbd
+t seq 30 30
+held .
+close
+held .
+feed 30307e1b5d303b7807071b5b3132323b3575e41b5b3230307e1b50711b5c5c03
+t seq 30 30
+t seq 30 30
+t seq 7e 7e
+t seq 1b5d303b7807 1b5d303b7807
+t seq 07 07
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq e4 efbfbd
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b50711b5c5c03 1b50711b5c5c03
+held .
+case
+feed 3224e4324f
+t seq 32 32
+t seq 24 24
+t seq e4 efbfbd
+t seq 32 32
+t seq 4f 4f
+held .
+feed 303c351b5b3230317e
+t seq 30 30
+t seq 3c 3c
+t seq 35 35
+t seq 1b5b3230317e 1b5b3230317e
+held .
+feed 4f1b5b3132323b3575
+t seq 4f 4f
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held .
+feed 4d35
+t seq 4d 4d
+t seq 35 35
+held .
+feed 3b5b
+t seq 3b 3b
+t seq 5b 5b
+held .
+case
+feed 9f31321b5d303b78075c4d
+t seq 9f efbfbd
+t seq 31 31
+t seq 32 32
+t seq 1b5d303b7807 1b5d303b7807
+t seq 5c 5c
+t seq 4d 4d
+held .
+feed 5b1b
+t seq 5b 5b
+held 1b
+case
+feed 24751b1b1b1b5b42
+t seq 24 24
+t seq 75 75
+t seq 1b1b 1b1b
+t seq 1b1b5b42 1b1b5b42
+held .
+close
+held .
+close
+held .
+case
+feed 1b1b1b5b3132323b3575f03507ad071b1b5b421b1b2d4d
+t seq 1b1b 1b1b
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq f0 efbfbd
+t seq 35 35
+t seq 07 07
+t seq ad efbfbd
+t seq 07 07
+t seq 1b1b5b42 1b1b5b42
+t seq 1b1b 1b1b
+t seq 2d 2d
+t seq 4d 4d
+held .
+close
+held .
+case
+feed adb807351b5b3230307e4fb8354d3b
+t seq ad efbfbd
+t seq b8 efbfbd
+t seq 07 07
+t seq 35 35
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 4fb8354d3b 4fefbfbd354d3b
+held .
+feed 611a5b245c1a501b5b3c303b2d353b334d3b7e5f
+t paste-data 611a5b245c1a501b5b3c303b2d353b334d3b7e5f 611a5b245c1a501b5b3c303b2d353b334d3b7e5f
+held .
+feed 5d24501b5b3230317e4f4f
+t paste-data 5d2450 5d2450
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq 4f 4f
+t seq 4f 4f
+held .
+feed 1b5b4d2021215c1b5b4d20212161501b5d303b7807e4301a
+t seq 1b5b4d202121 1b5b4d202121
+t seq 5c 5c
+t seq 1b5b4d202121 1b5b4d202121
+t seq 61 61
+t seq 50 50
+t seq 1b5d303b7807 1b5d303b7807
+t seq e4 efbfbd
+t seq 30 30
+t seq 1a 1a
+held .
+feed 754d1b5b3c36343b2d323b2d396d07
+t seq 75 75
+t seq 4d 4d
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 07 07
+held .
+tick 1499
+held .
+feed 4f1b50711b5c1b5b4d2021211b1b5b4230501b1b5b32301b5b3c303b2d353b334d
+t seq 4f 4f
+t seq 1b50711b5c 1b50711b5c
+t seq 1b5b4d202121 1b5b4d202121
+t seq 1b1b5b42 1b1b5b42
+t seq 30 30
+t seq 50 50
+t seq 1b1b5b3230 1b1b5b3230
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+case
+close
+held .
+close
+held .
+feed 5c1b5b3132323b357507
+t seq 5c 5c
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 07 07
+held .
+close
+held .
+feed 1b5b32305b1a24245f1b50711b5c
+t seq 1b5b32305b 1b5b32305b
+t seq 1a 1a
+t seq 24 24
+t seq 24 24
+t seq 5f 5f
+t seq 1b50711b5c 1b50711b5c
+held .
+feed 1ab8322d5d
+t seq 1a 1a
+t seq b8 efbfbd
+t seq 32 32
+t seq 2d 2d
+t seq 5d 5d
+held .
+tick 40
+held .
+case
+tick 39
+held .
+feed 4fadb87e5c501b50711b5c1a5f1b5b3230317e5f1b5b3132323b3575
+t seq 4f 4f
+t seq ad efbfbd
+t seq b8 efbfbd
+t seq 7e 7e
+t seq 5c 5c
+t seq 50 50
+t seq 1b50711b5c 1b50711b5c
+t seq 1a 1a
+t seq 5f 5f
+t seq 1b5b3230317e 1b5b3230317e
+t seq 5f 5f
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held .
+feed 1b1a1b1b5b3230317ee450241b
+t seq 1b1a 1b1a
+t seq 1b1b5b3230317e 1b1b5b3230317e
+t seq e4 efbfbd
+t seq 50 50
+t seq 24 24
+held 1b
+tick 41
+t lone-esc 1b 1b
+held .
+feed e42d2d5c300732241b5b3c36343b2d323b2d396d07
+t seq e4 efbfbd
+t seq 2d 2d
+t seq 2d 2d
+t seq 5c 5c
+t seq 30 30
+t seq 07 07
+t seq 32 32
+t seq 24 24
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 07 07
+held .
+case
+feed 1b1b5b421b5b3132323b35757e4d1b5b3230307e1b1b5b3230317ee45b321b5b3132323b3575b8
+t seq 1b1b5b42 1b1b5b42
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 7e 7e
+t seq 4d 4d
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b 1b
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq e4 efbfbd
+t seq 5b 5b
+t seq 32 32
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq b8 efbfbd
+held .
+tick 1
+held .
+close
+held .
+feed 1b5b3230307e1b1a1b5b4d202121e4074d355d2003
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b1a1b5b4d202121e4074d355d2003 1b1a1b5b4d202121efbfbd074d355d2003
+held .
+feed 1b1a3c
+t paste-data 1b1a3c 1b1a3c
+held .
+tick 41
+held .
+feed 4d35322d5b2d1b1b5b4207
+t paste-data 4d35322d5b2d1b1b5b4207 4d35322d5b2d1b1b5b4207
+held .
+feed 1b5b3c303b2d353b334d1b
+t paste-data 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held 1b
+case
+feed 1b5b3230307e24adb81b5b3c303b2d353b334d1b5b3c36343b2d323b2d396d1b5d5f
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 24adb81b5b3c303b2d353b334d1b5b3c36343b2d323b2d396d1b5d5f 24efbfbdefbfbd1b5b3c303b2d353b334d1b5b3c36343b2d323b2d396d1b5d5f
+held .
+tick 1499
+held .
+close
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+feed 1bad077ee4b8
+t seq 1bad 1befbfbd
+t seq 07 07
+t seq 7e 7e
+held e4b8
+feed 1b1bad1bb85b074f1b5b3c36343b2d323b2d396d
+t seq e4 efbfbd
+t seq b8 efbfbd
+t seq 1b1b 1b1b
+t seq ad efbfbd
+t seq 1bb8 1befbfbd
+t seq 5b 5b
+t seq 07 07
+t seq 4f 4f
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+held .
+feed 4d
+t seq 4d 4d
+held .
+case
+tick 1500
+held .
+case
+feed 5f32321b5b3c303b2d353b334d1b5b3132323b3575b81a1b5061
+t seq 5f 5f
+t seq 32 32
+t seq 32 32
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq b8 efbfbd
+t seq 1a 1a
+held 1b5061
+feed 1b5b3230307e6161201b5b3230317e7e3b
+held 1b50611b5b3230307e6161201b5b3230317e7e3b
+feed 756120752d1b1b4f1b5d303b7807e4321b1b1b5b3c303b2d353b334d
+held 1b50611b5b3230307e6161201b5b3230317e7e3b756120752d1b1b4f1b5d303b7807e4321b1b1b5b3c303b2d353b334d
+feed 303cb81b
+held 1b50611b5b3230307e6161201b5b3230317e7e3b756120752d1b1b4f1b5d303b7807e4321b1b1b5b3c303b2d353b334d303cb81b
+feed 035cf0035c1a1b5d303b7807
+held 1b50611b5b3230307e6161201b5b3230317e7e3b756120752d1b1b4f1b5d303b7807e4321b1b1b5b3c303b2d353b334d303cb81b035cf0035c1a1b5d303b7807
+feed 1b5b3230317e9f3c301b50711b5c3c
+t seq 1b50611b5b3230307e6161201b5b3230317e7e3b756120752d1b1b4f1b5d303b7807e4321b1b1b5b3c303b2d353b334d303cb81b035cf0035c1a1b5d303b78071b5b3230317e9f3c301b50711b5c 1b50611b5b3230307e6161201b5b3230317e7e3b756120752d1b1b4f1b5d303b7807efbfbd321b1b1b5b3c303b2d353b334d303cefbfbd1b035cefbfbd035c1a1b5d303b78071b5b3230317eefbfbd3c301b50711b5c
+t seq 3c 3c
+held .
+tick 39
+held .
+close
+held .
+case
+tick 39
+held .
+feed 1b5b3230317e1b5b3132323b35751b5d303b78075f
+t seq 1b5b3230317e 1b5b3230317e
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b5d303b7807 1b5d303b7807
+t seq 5f 5f
+held .
+feed b8204f1a5c1a615f037e
+t seq b8 efbfbd
+t seq 20 20
+t seq 4f 4f
+t seq 1a 1a
+t seq 5c 5c
+t seq 1a 1a
+t seq 61 61
+t seq 5f 5f
+t seq 03 03
+t seq 7e 7e
+held .
+tick 1500
+held .
+feed 5c501a1b50711b5c1b311a4d5c24
+t seq 5c 5c
+t seq 50 50
+t seq 1a 1a
+t seq 1b50711b5c 1b50711b5c
+t seq 1b31 1b31
+t seq 1a 1a
+t seq 4d 4d
+t seq 5c 5c
+t seq 24 24
+held .
+case
+feed 03034d
+t seq 03 03
+t seq 03 03
+t seq 4d 4d
+held .
+tick 41
+held .
+feed 1b5b32304f5d321b5b3230317e1b1b5b3c36343b2d323b2d396d5c0761
+t seq 1b5b32304f 1b5b32304f
+t seq 5d 5d
+t seq 32 32
+t seq 1b5b3230317e 1b5b3230317e
+t seq 1b1b5b3c36343b2d323b2d396d 1b1b5b3c36343b2d323b2d396d
+t seq 5c 5c
+t seq 07 07
+t seq 61 61
+held .
+close
+held .
+case
+close
+held .
+feed e41b5b32304d4d3b241b5b3230307e5b310750
+t seq e4 efbfbd
+t seq 1b5b32304d 1b5b32304d
+t seq 4d 4d
+t seq 3b 3b
+t seq 24 24
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 5b310750 5b310750
+held .
+feed b81b5b3132323b357524611b1b24
+t paste-data b81b5b3132323b357524611b1b24 efbfbd1b5b3132323b357524611b1b24
+held .
+tick 40
+held .
+close
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+feed 50ad50075f1b5b4d202121
+t seq 50 50
+t seq ad efbfbd
+t seq 50 50
+t seq 07 07
+t seq 5f 5f
+t seq 1b5b4d202121 1b5b4d202121
+held .
+case
+tick 41
+held .
+feed 7e50505fb850ade403f0
+t seq 7e 7e
+t seq 50 50
+t seq 50 50
+t seq 5f 5f
+t seq b8 efbfbd
+t seq 50 50
+t seq ad efbfbd
+t seq e4 efbfbd
+t seq 03 03
+held f0
+feed b820e41a309f2d31302475
+t seq f0 efbfbd
+t seq b8 efbfbd
+t seq 20 20
+t seq e4 efbfbd
+t seq 1a 1a
+t seq 30 30
+t seq 9f efbfbd
+t seq 2d 2d
+t seq 31 31
+t seq 30 30
+t seq 24 24
+t seq 75 75
+held .
+tick 39
+held .
+tick 2000
+held .
+case
+feed 3175034f5d5b1b5b3c303b2d353b334d1b5b32301b5d303b7807031b5b3c303b2d353b334d
+t seq 31 31
+t seq 75 75
+t seq 03 03
+t seq 4f 4f
+t seq 5d 5d
+t seq 5b 5b
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 1b5b3230 1b5b3230
+t seq 1b5d303b7807 1b5d303b7807
+t seq 03 03
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+close
+held .
+feed f01b1b03
+t seq f0 efbfbd
+t seq 1b1b 1b1b
+t seq 03 03
+held .
+feed 5d1b2dad
+t seq 5d 5d
+t seq 1b2d 1b2d
+t seq ad efbfbd
+held .
+feed e435501b5b3230307e752d
+t seq e4 efbfbd
+t seq 35 35
+t seq 50 50
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 752d 752d
+held .
+close
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+tick 2000
+held .
+feed 3c031b1b5b32304f1b5b3132323b3575
+t seq 3c 3c
+t seq 03 03
+t seq 1b1b5b32304f 1b1b5b32304f
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held .
+case
+feed 4f31
+t seq 4f 4f
+t seq 31 31
+held .
+tick 1499
+held .
+feed 7e
+t seq 7e 7e
+held .
+case
+close
+held .
+close
+held .
+feed 1b5b3c36343b2d323b2d396d1b5b3132323b35751b
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held 1b
+tick 40
+t lone-esc 1b 1b
+held .
+feed 1b5b3c303b2d353b334d1b4f1b1b1b50711b5c1b1b5d303b7807
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 1b4f 1b4f
+t seq 1b1b 1b1b
+t seq 1b50711b5c 1b50711b5c
+t seq 1b1b 1b1b
+t seq 5d 5d
+t seq 30 30
+t seq 3b 3b
+t seq 78 78
+t seq 07 07
+held .
+case
+feed 1b1b3c
+t seq 1b1b 1b1b
+t seq 3c 3c
+held .
+feed f01b50711b5c074f4d
+t seq f0 efbfbd
+t seq 1b50711b5c 1b50711b5c
+t seq 07 07
+t seq 4f 4f
+t seq 4d 4d
+held .
+feed 5b757eb81b5b3c303b2d353b334d1b5b3c303b2d353b334d1b1b5b427531
+t seq 5b 5b
+t seq 75 75
+t seq 7e 7e
+t seq b8 efbfbd
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 1b1b5b42 1b1b5b42
+t seq 75 75
+t seq 31 31
+held .
+case
+tick 10
+held .
+feed 611b1b75351b5b32301b1b5b3c36343b2d323b2d396d1b5d303b78071b1b5b42b861
+t seq 61 61
+t seq 1b1b 1b1b
+t seq 75 75
+t seq 35 35
+t seq 1b5b3230 1b5b3230
+t seq 1b1b5b3c36343b2d323b2d396d 1b1b5b3c36343b2d323b2d396d
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b1b5b42 1b1b5b42
+t seq b8 efbfbd
+t seq 61 61
+held .
+feed 4d1bad1b501b
+t seq 4d 4d
+t seq 1bad 1befbfbd
+held 1b501b
+case
+feed 1b755031
+t seq 1b75 1b75
+t seq 50 50
+t seq 31 31
+held .
+feed 1b5b3230317e7e1b5b3c36343b2d323b2d396dad753b
+t seq 1b5b3230317e 1b5b3230317e
+t seq 7e 7e
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq ad efbfbd
+t seq 75 75
+t seq 3b 3b
+held .
+tick 1499
+held .
+feed 1b1b4d30
+t seq 1b1b 1b1b
+t seq 4d 4d
+t seq 30 30
+held .
+feed f0201b1b5b3c303b2d353b334d1b1b5b42031b5b3c303b2d353b334d304d5b50
+t seq f0 efbfbd
+t seq 20 20
+t seq 1b1b5b3c303b2d353b334d 1b1b5b3c303b2d353b334d
+t seq 1b1b5b42 1b1b5b42
+t seq 03 03
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 30 30
+t seq 4d 4d
+t seq 5b 5b
+t seq 50 50
+held .
+tick 10
+held .
+tick 10
+held .
+feed 2df03c07321b5b4d2021215d1b5b3230307e5b
+t seq 2d 2d
+t seq f0 efbfbd
+t seq 3c 3c
+t seq 07 07
+t seq 32 32
+t seq 1b5b4d202121 1b5b4d202121
+t seq 5d 5d
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 5b 5b
+held .
+case
+feed 31501a203b03
+t seq 31 31
+t seq 50 50
+t seq 1a 1a
+t seq 20 20
+t seq 3b 3b
+t seq 03 03
+held .
+feed 7e3c1b50711b5cf01b5b3230307eb831
+t seq 7e 7e
+t seq 3c 3c
+t seq 1b50711b5c 1b50711b5c
+t seq f0 efbfbd
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data b831 efbfbd31
+held .
+feed 1a032d5f7e1be45b1a031a
+t paste-data 1a032d5f7e1be45b1a031a 1a032d5f7e1befbfbd5b1a031a
+held .
+tick 2000
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+case
+close
+held .
+tick 1500
+held .
+tick 41
+held .
+close
+held .
+case
+tick 2000
+held .
+feed 5f
+t seq 5f 5f
+held .
+feed 4d20073c5f4dad1b1bb875
+t seq 4d 4d
+t seq 20 20
+t seq 07 07
+t seq 3c 3c
+t seq 5f 5f
+t seq 4d 4d
+t seq ad efbfbd
+t seq 1b1b 1b1b
+t seq b8 efbfbd
+t seq 75 75
+held .
+feed 9f072d
+t seq 9f efbfbd
+t seq 07 07
+t seq 2d 2d
+held .
+tick 2000
+held .
+tick 1
+held .
+feed 5b1b1b5b4224e45c1a1b5d
+t seq 5b 5b
+t seq 1b1b5b42 1b1b5b42
+t seq 24 24
+t seq e4 efbfbd
+t seq 5c 5c
+t seq 1a 1a
+held 1b5d
+tick 2000
+held 1b5d
+case
+close
+held .
+feed 1b5b3230317e
+t seq 1b5b3230317e 1b5b3230317e
+held .
+tick 1500
+held .
+tick 41
+held .
+case
+feed 1aad
+t seq 1a 1a
+t seq ad efbfbd
+held .
+feed 1b1bad1a9f1bb875301b5b3230307e1ab8
+t seq 1b1b 1b1b
+t seq ad efbfbd
+t seq 1a 1a
+t seq 9f efbfbd
+t seq 1bb8 1befbfbd
+t seq 75 75
+t seq 30 30
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1ab8 1aefbfbd
+held .
+feed 2d1b1b4d
+t paste-data 2d1b1b4d 2d1b1b4d
+held .
+case
+feed 1b3b1b50711b5cb83cb861314f1b5b3c303b2d353b334d
+t seq 1b3b 1b3b
+t seq 1b50711b5c 1b50711b5c
+t seq b8 efbfbd
+t seq 3c 3c
+t seq b8 efbfbd
+t seq 61 61
+t seq 31 31
+t seq 4f 4f
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+feed b8501b5b3c36343b2d323b2d396d1b5b32301b5d303b78075b242d1b1b3231
+t seq b8 efbfbd
+t seq 50 50
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b5b3230 1b5b3230
+t seq 1b5d303b7807 1b5d303b7807
+t seq 5b 5b
+t seq 24 24
+t seq 2d 2d
+t seq 1b1b 1b1b
+t seq 32 32
+t seq 31 31
+held .
+feed 1b1b5b42
+t seq 1b1b5b42 1b1b5b42
+held .
+feed 9f3003351b5d303b78071b5d303b7807
+t seq 9f efbfbd
+t seq 30 30
+t seq 03 03
+t seq 35 35
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b5d303b7807 1b5d303b7807
+held .
+case
+feed e4324f1b50711b5c3c1bf0b81b5b3c36343b2d323b2d396d1b
+t seq e4 efbfbd
+t seq 32 32
+t seq 4f 4f
+t seq 1b50711b5c 1b50711b5c
+t seq 3c 3c
+t seq 1bf0 1befbfbd
+t seq b8 efbfbd
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+held 1b
+case
+feed 3b
+t seq 3b 3b
+held .
+case
+feed 4f5ce4315c75
+t seq 4f 4f
+t seq 5c 5c
+t seq e4 efbfbd
+t seq 31 31
+t seq 5c 5c
+t seq 75 75
+held .
+close
+held .
+close
+held .
+tick 1500
+held .
+feed 1b1b5b3c303b2d353b334d1b50711b5c1b5b3230317e611b5b32301b5d303b78071b5b3230
+t seq 1b1b5b3c303b2d353b334d 1b1b5b3c303b2d353b334d
+t seq 1b50711b5c 1b50711b5c
+t seq 1b5b3230317e 1b5b3230317e
+t seq 61 61
+t seq 1b5b3230 1b5b3230
+t seq 1b5d303b7807 1b5d303b7807
+held 1b5b3230
+feed 20301b35
+t seq 1b5b323020 1b5b323020
+t seq 30 30
+t seq 1b35 1b35
+held .
+feed 3c1b1b5b42
+t seq 3c 3c
+t seq 1b1b5b42 1b1b5b42
+held .
+case
+feed 3b5d1b5b3230307e1b1b321b1b1b5b3230307e1b5b3230317e
+t seq 3b 3b
+t seq 5d 5d
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b1b321b1b1b5b3230307e 1b1b321b1b1b5b3230307e
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+close
+held .
+close
+held .
+feed 2430353c
+t seq 24 24
+t seq 30 30
+t seq 35 35
+t seq 3c 3c
+held .
+feed b8ad1b5b3c303b2d353b334d1b1b5b1b5b3230307e4f
+t seq b8 efbfbd
+t seq ad efbfbd
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 1b1b5b 1b1b5b
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 4f 4f
+held .
+feed 5d3b071b5d303b780707
+t paste-data 5d3b071b5d303b780707 5d3b071b5d303b780707
+held .
+feed 32ad
+t paste-data 32ad 32efbfbd
+held .
+case
+feed 1b5d303b7807e4
+t seq 1b5d303b7807 1b5d303b7807
+held e4
+feed 5bb8
+t seq e4 efbfbd
+t seq 5b 5b
+t seq b8 efbfbd
+held .
+feed 07305b4df05f5f755024adad
+t seq 07 07
+t seq 30 30
+t seq 5b 5b
+t seq 4d 4d
+t seq f0 efbfbd
+t seq 5f 5f
+t seq 5f 5f
+t seq 75 75
+t seq 50 50
+t seq 24 24
+t seq ad efbfbd
+t seq ad efbfbd
+held .
+feed 1b5b32305f35353131b81b5b3230307e61
+t seq 1b5b32305f 1b5b32305f
+t seq 35 35
+t seq 35 35
+t seq 31 31
+t seq 31 31
+t seq b8 efbfbd
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 61 61
+held .
+feed 1b5d303b780724
+t paste-data 1b5d303b780724 1b5d303b780724
+held .
+feed 1b5b4d2021211b5b3230307e3575
+t paste-data 1b5b4d2021211b5b3230307e3575 1b5b4d2021211b5b3230307e3575
+held .
+case
+feed 1b5d303b78075f31321b5b3c303b2d353b334d241b5b3132323b357503
+t seq 1b5d303b7807 1b5d303b7807
+t seq 5f 5f
+t seq 31 31
+t seq 32 32
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 24 24
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 03 03
+held .
+feed 4f305d1b5b3132323b35757e751b5f
+t seq 4f 4f
+t seq 30 30
+t seq 5d 5d
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 7e 7e
+t seq 75 75
+held 1b5f
+feed 07
+held 1b5f07
+case
+tick 41
+held .
+feed 1b5b32304f
+t seq 1b5b32304f 1b5b32304f
+held .
+feed 03
+t seq 03 03
+held .
+feed 5c
+t seq 5c 5c
+held .
+tick 40
+held .
+feed 1b753024321b
+t seq 1b75 1b75
+t seq 30 30
+t seq 24 24
+t seq 32 32
+held 1b
+feed 0375031b5b3230307e1b5b3c36343b2d323b2d396d3c4d5d3c7532
+t seq 1b03 1b03
+t seq 75 75
+t seq 03 03
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b5b3c36343b2d323b2d396d3c4d5d3c7532 1b5b3c36343b2d323b2d396d3c4d5d3c7532
+held .
+feed 1a
+t paste-data 1a 1a
+held .
+case
+feed ad324d
+t seq ad efbfbd
+t seq 32 32
+t seq 4d 4d
+held .
+feed 4f501b5b4d202121201a3031
+t seq 4f 4f
+t seq 50 50
+t seq 1b5b4d202121 1b5b4d202121
+t seq 20 20
+t seq 1a 1a
+t seq 30 30
+t seq 31 31
+held .
+feed 1a1b5b32303c2d5c1b5b3132323b35755d1b5b3c303b2d353b334d1b1a
+t seq 1a 1a
+t seq 1b5b32303c2d5c 1b5b32303c2d5c
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 5d 5d
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 1b1a 1b1a
+held .
+close
+held .
+tick 39
+held .
+case
+feed 2d
+t seq 2d 2d
+held .
+tick 2000
+held .
+tick 1499
+held .
+feed 1b5b3c303b2d353b334d1b5b3132323b35751b5b32304f039f201b50711b5c5d301b
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b5b32304f 1b5b32304f
+t seq 03 03
+t seq 9f efbfbd
+t seq 20 20
+t seq 1b50711b5c 1b50711b5c
+t seq 5d 5d
+t seq 30 30
+held 1b
+feed e4
+held 1be4
+feed 1b5b3230307e75
+t seq 1be4 1befbfbd
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 75 75
+held .
+feed 4d9f
+t paste-data 4d9f 4defbfbd
+held .
+feed 1b50711b5c1b5d303b7807
+t paste-data 1b50711b5c1b5d303b7807 1b50711b5c1b5d303b7807
+held .
+case
+tick 39
+held .
+feed 32ad61e4037e31
+t seq 32 32
+t seq ad efbfbd
+t seq 61 61
+t seq e4 efbfbd
+t seq 03 03
+t seq 7e 7e
+t seq 31 31
+held .
+feed 7e1b1b2d1b
+t seq 7e 7e
+t seq 1b1b 1b1b
+t seq 2d 2d
+held 1b
+close
+held .
+case
+tick 39
+held .
+feed 1b5b3230307e1b5b3c303b2d353b334d31ad
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b5b3c303b2d353b334d31ad 1b5b3c303b2d353b334d31efbfbd
+held .
+feed 1b5b3230317e4f1b5b3230751b5b3230307e241b50711b5c3107204d
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq 4f 4f
+t seq 1b5b323075 1b5b323075
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 241b50711b5c3107204d 241b50711b5c3107204d
+held .
+tick 2000
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+feed f0e45d35611b1b5b425c071b5b3230317e3030
+t seq f0 efbfbd
+t seq e4 efbfbd
+t seq 5d 5d
+t seq 35 35
+t seq 61 61
+t seq 1b1b5b42 1b1b5b42
+t seq 5c 5c
+t seq 07 07
+t seq 1b5b3230317e 1b5b3230317e
+t seq 30 30
+t seq 30 30
+held .
+close
+held .
+feed b8321b5b3132323b3575753b1b5d303b7807
+t seq b8 efbfbd
+t seq 32 32
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 75 75
+t seq 3b 3b
+t seq 1b5d303b7807 1b5d303b7807
+held .
+case
+feed 1b5b3c303b2d353b334d325c
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 32 32
+t seq 5c 5c
+held .
+tick 10
+held .
+tick 10
+held .
+case
+feed 241b1b5b42f0203bb81b5d303b78072d1b5b3c303b2d353b334d
+t seq 24 24
+t seq 1b1b5b42 1b1b5b42
+t seq f0 efbfbd
+t seq 20 20
+t seq 3b 3b
+t seq b8 efbfbd
+t seq 1b5d303b7807 1b5d303b7807
+t seq 2d 2d
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+feed 4f0330
+t seq 4f 4f
+t seq 03 03
+t seq 30 30
+held .
+feed 4d
+t seq 4d 4d
+held .
+feed 505c1b5b3230307e2d1a1b5b3230317e1b5b4d202121
+t seq 50 50
+t seq 5c 5c
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 2d1a 2d1a
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq 1b5b4d202121 1b5b4d202121
+held .
+case
+close
+held .
+case
+feed e4351b5b3230307e1b5b3230adf024
+t seq e4 efbfbd
+t seq 35 35
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b5b3230adf024 1b5b3230efbfbdefbfbd24
+held .
+feed 1b1b5b3132323b35751a3c7e1b5b323061
+t paste-data 1b1b5b3132323b35751a3c7e1b5b323061 1b1b5b3132323b35751a3c7e1b5b323061
+held .
+feed 3b5d5c
+t paste-data 3b5d5c 3b5d5c
+held .
+feed 5c1b1b
+t paste-data 5c1b 5c1b
+held 1b
+tick 10
+held 1b
+feed 3c4f3c1b5b3c36343b2d323b2d396d1b5b3c36343b2d323b2d396d3b324d32
+t paste-data 1b3c4f3c1b5b3c36343b2d323b2d396d1b5b3c36343b2d323b2d396d3b324d32 1b3c4f3c1b5b3c36343b2d323b2d396d1b5b3c36343b2d323b2d396d3b324d32
+held .
+case
+feed 1b1b5b4207359f4f
+t seq 1b1b5b42 1b1b5b42
+t seq 07 07
+t seq 35 35
+t seq 9f efbfbd
+t seq 4f 4f
+held .
+case
+close
+held .
+feed 5b1b5b3c36343b2d323b2d396dad31311b5b3c36343b2d323b2d396d24245cad03
+t seq 5b 5b
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq ad efbfbd
+t seq 31 31
+t seq 31 31
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 24 24
+t seq 24 24
+t seq 5c 5c
+t seq ad efbfbd
+t seq 03 03
+held .
+feed 6161311b1b031b321b5b1a751b5b3c303b2d353b334d
+t seq 61 61
+t seq 61 61
+t seq 31 31
+t seq 1b1b 1b1b
+t seq 03 03
+t seq 1b32 1b32
+t seq 1b5b 1b5b
+t seq 1a 1a
+t seq 75 75
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+feed 1b325f032d1a
+t seq 1b32 1b32
+t seq 5f 5f
+t seq 03 03
+t seq 2d 2d
+t seq 1a 1a
+held .
+tick 40
+held .
+tick 1499
+held .
+case
+feed 1b
+held 1b
+tick 41
+t lone-esc 1b 1b
+held .
+feed 24ade41b50711b5c5d4ff0e4
+t seq 24 24
+t seq ad efbfbd
+t seq e4 efbfbd
+t seq 1b50711b5c 1b50711b5c
+t seq 5d 5d
+t seq 4f 4f
+t seq f0 efbfbd
+held e4
+case
+feed 9f035f4f1b5b3230307ead1b50711b5c5b1b5b3132323b3575315f
+t seq 9f efbfbd
+t seq 03 03
+t seq 5f 5f
+t seq 4f 4f
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data ad1b50711b5c5b1b5b3132323b3575315f efbfbd1b50711b5c5b1b5b3132323b3575315f
+held .
+feed 1b7e4f1bf0
+t paste-data 1b7e4f1bf0 1b7e4f1befbfbd
+held .
+feed 2061
+t paste-data 2061 2061
+held .
+close
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+feed 321b5b3230619f245d
+t seq 32 32
+t seq 1b5b323061 1b5b323061
+t seq 9f efbfbd
+t seq 24 24
+t seq 5d 5d
+held .
+tick 2000
+held .
+feed 1b5d303b7807241b5b3230031ae4
+t seq 1b5d303b7807 1b5d303b7807
+t seq 24 24
+t seq 1b5b3230 1b5b3230
+t seq 03 03
+t seq 1a 1a
+held e4
+feed 75b824
+t seq e4 efbfbd
+t seq 75 75
+t seq b8 efbfbd
+t seq 24 24
+held .
+case
+feed 611b5b3230307e4f1b5b3c303b2d353b334d1b1b5b424d
+t seq 61 61
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 4f1b5b3c303b2d353b334d1b1b5b424d 4f1b5b3c303b2d353b334d1b1b5b424d
+held .
+feed 5f072475301b5b3132323b3575
+t paste-data 5f072475301b5b3132323b3575 5f072475301b5b3132323b3575
+held .
+tick 1499
+held .
+case
+tick 2000
+held .
+feed 75755b325c1b1b
+t seq 75 75
+t seq 75 75
+t seq 5b 5b
+t seq 32 32
+t seq 5c 5c
+held 1b1b
+feed e43b1a1b5d303b78071b5b3230307e1b5b3230317e5b079f50
+t seq 1b1b 1b1b
+t seq e4 efbfbd
+t seq 3b 3b
+t seq 1a 1a
+t seq 1b5d303b7807 1b5d303b7807
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq 5b 5b
+t seq 07 07
+t seq 9f efbfbd
+t seq 50 50
+held .
+feed 1b50711b5c4d1b5b3230307e3032
+t seq 1b50711b5c 1b50711b5c
+t seq 4d 4d
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 3032 3032
+held .
+feed 031b5b3230307e3be41b5b3c303b2d353b334d
+t paste-data 031b5b3230307e3be41b5b3c303b2d353b334d 031b5b3230307e3befbfbd1b5b3c303b2d353b334d
+held .
+close
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+feed 1bb87e9f1b5b3230307e241b5b3c303b2d353b334d
+t seq 1bb8 1befbfbd
+t seq 7e 7e
+t seq 9f efbfbd
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 241b5b3c303b2d353b334d 241b5b3c303b2d353b334d
+held .
+close
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+case
+close
+held .
+feed 5d1b2d751b1b1b5b4d202121245c3261
+t seq 5d 5d
+t seq 1b2d 1b2d
+t seq 75 75
+t seq 1b1b 1b1b
+t seq 1b5b4d202121 1b5b4d202121
+t seq 24 24
+t seq 5c 5c
+t seq 32 32
+t seq 61 61
+held .
+feed 4f1b1b5d303b7807ad9f1b3175b82dad
+t seq 4f 4f
+t seq 1b1b 1b1b
+t seq 5d 5d
+t seq 30 30
+t seq 3b 3b
+t seq 78 78
+t seq 07 07
+t seq ad efbfbd
+t seq 9f efbfbd
+t seq 1b31 1b31
+t seq 75 75
+t seq b8 efbfbd
+t seq 2d 2d
+t seq ad efbfbd
+held .
+case
+feed 1b3b321b50711b5c1b
+t seq 1b3b 1b3b
+t seq 32 32
+t seq 1b50711b5c 1b50711b5c
+held 1b
+feed 071b1b5b3c36343b2d323b2d396d5c1b1b1b
+t seq 1b07 1b07
+t seq 1b1b5b3c36343b2d323b2d396d 1b1b5b3c36343b2d323b2d396d
+t seq 5c 5c
+t seq 1b1b 1b1b
+held 1b
+feed 201b50
+t seq 1b20 1b20
+held 1b50
+case
+tick 1
+held .
+feed 2d1b1b5b42
+t seq 2d 2d
+t seq 1b1b5b42 1b1b5b42
+held .
+feed 4d1b5b4d202121751b5b32
+t seq 4d 4d
+t seq 1b5b4d202121 1b5b4d202121
+t seq 75 75
+held 1b5b32
+close
+held .
+case
+feed 5b3b
+t seq 5b 5b
+t seq 3b 3b
+held .
+feed 351b50711b5c24039f311b50711b5c1b5b3c36343b2d323b2d396d
+t seq 35 35
+t seq 1b50711b5c 1b50711b5c
+t seq 24 24
+t seq 03 03
+t seq 9f efbfbd
+t seq 31 31
+t seq 1b50711b5c 1b50711b5c
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+held .
+feed 1b5b3230307e61311b5b32301b5b4d2021211b7e
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 61311b5b32301b5b4d2021211b7e 61311b5b32301b5b4d2021211b7e
+held .
+case
+tick 40
+held .
+feed 3c1b5b3c303b2d353b334d
+t seq 3c 3c
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+feed 311b5b3230307e30751b1b5b3132323b35753c
+t seq 31 31
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 30751b1b5b3132323b35753c 30751b1b5b3132323b35753c
+held .
+tick 39
+held .
+feed e4034f7e
+t paste-data e4034f7e efbfbd034f7e
+held .
+feed f007e41a505b501b50711b5c
+t paste-data f007e41a505b501b50711b5c efbfbd07efbfbd1a505b501b50711b5c
+held .
+tick 10
+held .
+case
+feed 7e1b5b3c36343b2d323b2d396d1b5b4d20212150201b5b4d2021214f2d
+t seq 7e 7e
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b5b4d202121 1b5b4d202121
+t seq 50 50
+t seq 20 20
+t seq 1b5b4d202121 1b5b4d202121
+t seq 4f 4f
+t seq 2d 2d
+held .
+feed 2032b85d1b1be4e4
+t seq 20 20
+t seq 32 32
+t seq b8 efbfbd
+t seq 5d 5d
+t seq 1b1b 1b1b
+t seq e4 efbfbd
+held e4
+case
+close
+held .
+feed 5ce41b5b3132323b35759f1b5b3230
+t seq 5c 5c
+t seq e4 efbfbd
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 9f efbfbd
+held 1b5b3230
+feed 5f5f1b1b5b427e501b61
+t seq 1b5b32305f 1b5b32305f
+t seq 5f 5f
+t seq 1b1b5b42 1b1b5b42
+t seq 7e 7e
+t seq 50 50
+t seq 1b61 1b61
+held .
+feed 5b5f301b
+t seq 5b 5b
+t seq 5f 5f
+t seq 30 30
+held 1b
+feed 1b3b1b3b7e
+t seq 1b1b 1b1b
+t seq 3b 3b
+t seq 1b3b 1b3b
+t seq 7e 7e
+held .
+feed 1b031b5b32307e1b5d303b7807
+t seq 1b03 1b03
+t seq 1b5b32307e 1b5b32307e
+t seq 1b5d303b7807 1b5d303b7807
+held .
+case
+tick 39
+held .
+feed 1b5b4d202121321b5b4d2021211b5d303b78074d1b1b5b4230241b50711b5c
+t seq 1b5b4d202121 1b5b4d202121
+t seq 32 32
+t seq 1b5b4d202121 1b5b4d202121
+t seq 1b5d303b7807 1b5d303b7807
+t seq 4d 4d
+t seq 1b1b5b42 1b1b5b42
+t seq 30 30
+t seq 24 24
+t seq 1b50711b5c 1b50711b5c
+held .
+tick 1499
+held .
+feed 611b1b5b421b5b4d2021211b1b50f03b
+t seq 61 61
+t seq 1b1b5b42 1b1b5b42
+t seq 1b5b4d202121 1b5b4d202121
+t seq 1b1b 1b1b
+t seq 50 50
+t seq f0 efbfbd
+t seq 3b 3b
+held .
+feed 61354f1b5d303b78079f1b2d1b
+t seq 61 61
+t seq 35 35
+t seq 4f 4f
+t seq 1b5d303b7807 1b5d303b7807
+t seq 9f efbfbd
+t seq 1b2d 1b2d
+held 1b
+tick 40
+t lone-esc 1b 1b
+held .
+feed 2432071b1aad301a071b5b3230307e
+t seq 24 24
+t seq 32 32
+t seq 07 07
+t seq 1b1a 1b1a
+t seq ad efbfbd
+t seq 30 30
+t seq 1a 1a
+t seq 07 07
+t paste-start 1b5b3230307e 1b5b3230307e
+held .
+feed 61
+t paste-data 61 61
+held .
+case
+feed 1b5d303b78071b1b5b3c303b2d353b334d1b5b4d202121ade41b50711b5c1b
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b1b5b3c303b2d353b334d 1b1b5b3c303b2d353b334d
+t seq 1b5b4d202121 1b5b4d202121
+t seq ad efbfbd
+t seq e4 efbfbd
+t seq 1b50711b5c 1b50711b5c
+held 1b
+feed e41b314f03321b5d303b78073ce4b81b1b5b423b
+t seq 1be4 1befbfbd
+t seq 1b31 1b31
+t seq 4f 4f
+t seq 03 03
+t seq 32 32
+t seq 1b5d303b7807 1b5d303b7807
+t seq 3c 3c
+t seq e4 efbfbd
+t seq b8 efbfbd
+t seq 1b1b5b42 1b1b5b42
+t seq 3b 3b
+held .
+tick 1
+held .
+tick 40
+held .
+case
+tick 1500
+held .
+feed 1b5d9f
+held 1b5d9f
+tick 39
+held 1b5d9f
+feed 9f1b5b4d202121201b5b3132323b35751b5b32301b5b4d2021217575304f03
+held 1b5d9f9f1b5b4d202121201b5b3132323b35751b5b32301b5b4d2021217575304f03
+tick 1
+held 1b5d9f9f1b5b4d202121201b5b3132323b35751b5b32301b5b4d2021217575304f03
+feed 4f1b5d303b78071b5b3c303b2d353b334d1b
+t seq 1b5d9f9f1b5b4d202121201b5b3132323b35751b5b32301b5b4d2021217575304f034f1b5d303b7807 1b5defbfbdefbfbd1b5b4d202121201b5b3132323b35751b5b32301b5b4d2021217575304f034f1b5d303b7807
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held 1b
+feed 315f1b5b32304d1a3003611b5b3230307e30
+t seq 1b31 1b31
+t seq 5f 5f
+t seq 1b5b32304d 1b5b32304d
+t seq 1a 1a
+t seq 30 30
+t seq 03 03
+t seq 61 61
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 30 30
+held .
+case
+feed 4f5c301b1b
+t seq 4f 4f
+t seq 5c 5c
+t seq 30 30
+held 1b1b
+tick 1
+held 1b1b
+feed 1b5b323031ad
+t seq 1b1b 1b1b
+t seq 1b5b323031 1b5b323031
+t seq ad efbfbd
+held .
+feed 9f
+t seq 9f efbfbd
+held .
+feed 4d9f5c50
+t seq 4d 4d
+t seq 9f efbfbd
+t seq 5c 5c
+t seq 50 50
+held .
+feed 1b1b3b5f
+t seq 1b1b 1b1b
+t seq 3b 3b
+t seq 5f 5f
+held .
+close
+held .
+feed 1b1b5d1b5b3132323b3575611b5b4d2021211b1b30241b611b
+t seq 1b1b 1b1b
+t seq 5d 5d
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 61 61
+t seq 1b5b4d202121 1b5b4d202121
+t seq 1b1b 1b1b
+t seq 30 30
+t seq 24 24
+t seq 1b61 1b61
+held 1b
+case
+feed 1b5b3c303b2d353b334d
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+case
+tick 2000
+held .
+feed 1b1b5b42201b5b32304d03501a7e4d7531
+t seq 1b1b5b42 1b1b5b42
+t seq 20 20
+t seq 1b5b32304d 1b5b32304d
+t seq 03 03
+t seq 50 50
+t seq 1a 1a
+t seq 7e 7e
+t seq 4d 4d
+t seq 75 75
+t seq 31 31
+held .
+tick 40
+held .
+feed 24317e6120031a
+t seq 24 24
+t seq 31 31
+t seq 7e 7e
+t seq 61 61
+t seq 20 20
+t seq 03 03
+t seq 1a 1a
+held .
+close
+held .
+case
+feed 1b1b5b3132323b35759f3b311b5d303b78074d3b
+t seq 1b1b5b3132323b3575 1b1b5b3132323b3575
+t seq 9f efbfbd
+t seq 3b 3b
+t seq 31 31
+t seq 1b5d303b7807 1b5d303b7807
+t seq 4d 4d
+t seq 3b 3b
+held .
+tick 10
+held .
+feed 5f
+t seq 5f 5f
+held .
+case
+feed 75b85c359f751b1bf0
+t seq 75 75
+t seq b8 efbfbd
+t seq 5c 5c
+t seq 35 35
+t seq 9f efbfbd
+t seq 75 75
+t seq 1b1b 1b1b
+held f0
+feed 3c24611b5b3c36343b2d323b2d396d1b5d303b78075f
+t seq f0 efbfbd
+t seq 3c 3c
+t seq 24 24
+t seq 61 61
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b5d303b7807 1b5d303b7807
+t seq 5f 5f
+held .
+feed 4f031b5b3c36343b2d323b2d396d1b1b5b42ad5030
+t seq 4f 4f
+t seq 03 03
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b1b5b42 1b1b5b42
+t seq ad efbfbd
+t seq 50 50
+t seq 30 30
+held .
+case
+feed 1b5b3230307e357e07501b1b1b5b3230352d324d3b
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 357e07501b1b1b5b3230352d324d3b 357e07501b1b1b5b3230352d324d3b
+held .
+feed 1b5b32303c1b1b301a07ad1b5b3132323b3575301b1b5b421b5d303b78079f
+t paste-data 1b5b32303c1b1b301a07ad1b5b3132323b3575301b1b5b421b5d303b78079f 1b5b32303c1b1b301a07efbfbd1b5b3132323b3575301b1b5b421b5d303b7807efbfbd
+held .
+tick 1
+held .
+case
+feed 031b5b3132323b3575311b5d303b7807e49f
+t seq 03 03
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 31 31
+t seq 1b5d303b7807 1b5d303b7807
+held e49f
+case
+feed 7e1b
+t seq 7e 7e
+held 1b
+feed 1b1b5b421b5b3230
+t seq 1b1b 1b1b
+t seq 1b5b42 1b5b42
+held 1b5b3230
+case
+feed 1b5b3230317e2d1b3b240731
+t seq 1b5b3230317e 1b5b3230317e
+t seq 2d 2d
+t seq 1b3b 1b3b
+t seq 24 24
+t seq 07 07
+t seq 31 31
+held .
+close
+held .
+feed 1a1b1b5b42077e1a
+t seq 1a 1a
+t seq 1b1b5b42 1b1b5b42
+t seq 07 07
+t seq 7e 7e
+t seq 1a 1a
+held .
+feed 3c5b5b4d1b50711b5c1b5b3230245f
+t seq 3c 3c
+t seq 5b 5b
+t seq 5b 5b
+t seq 4d 4d
+t seq 1b50711b5c 1b50711b5c
+t seq 1b5b3230245f 1b5b3230245f
+held .
+feed 3b50504d311a1b031b4f1b5b3230317e1b5d303b7807
+t seq 3b 3b
+t seq 50 50
+t seq 50 50
+t seq 4d 4d
+t seq 31 31
+t seq 1a 1a
+t seq 1b03 1b03
+t seq 1b4f 1b4f
+t seq 1b5b3230317e 1b5b3230317e
+t seq 1b5d303b7807 1b5d303b7807
+held .
+feed 1b5b3230317e1b
+t seq 1b5b3230317e 1b5b3230317e
+held 1b
+feed 754f03
+t seq 1b75 1b75
+t seq 4f 4f
+t seq 03 03
+held .
+tick 40
+held .
+case
+feed 5b1b5b32301b5b3230307e
+t seq 5b 5b
+t seq 1b5b3230 1b5b3230
+t paste-start 1b5b3230307e 1b5b3230307e
+held .
+feed 1b
+held 1b
+feed 504f1b5b3132323b35755b
+t paste-data 1b504f1b5b3132323b35755b 1b504f1b5b3132323b35755b
+held .
+feed 1b321b5b4d2021214f
+t paste-data 1b321b5b4d2021214f 1b321b5b4d2021214f
+held .
+feed 5f3b
+t paste-data 5f3b 5f3b
+held .
+feed ad31611b5b3230317e1b071b5d303b78079f5c
+t paste-data ad3161 efbfbd3161
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq 1b07 1b07
+t seq 1b5d303b7807 1b5d303b7807
+t seq 9f efbfbd
+t seq 5c 5c
+held .
+feed 611b50711b5c1b1b1b5b3230307e1b5b4d202121
+t seq 61 61
+t seq 1b50711b5c 1b50711b5c
+t seq 1b1b 1b1b
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b5b4d202121 1b5b4d202121
+held .
+tick 10
+held .
+case
+feed 1b5b3230307e31304d1b50711b5c5d5f5b754d35f0
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 31304d1b50711b5c5d5f5b754d35f0 31304d1b50711b5c5d5f5b754d35efbfbd
+held .
+feed 355c5d1b1b5b425b7e
+t paste-data 355c5d1b1b5b425b7e 355c5d1b1b5b425b7e
+held .
+feed 241b50711b5c5d1b5b3c36343b2d323b2d396d1b5b323003
+t paste-data 241b50711b5c5d1b5b3c36343b2d323b2d396d1b5b323003 241b50711b5c5d1b5b3c36343b2d323b2d396d1b5b323003
+held .
+close
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+feed 1b5b3132323b35755f1b5b3c303b2d353b334d1b5b32301b5b3230317e
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 5f 5f
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 1b5b3230 1b5b3230
+t seq 1b5b3230317e 1b5b3230317e
+held .
+feed 3c325f2d24
+t seq 3c 3c
+t seq 32 32
+t seq 5f 5f
+t seq 2d 2d
+t seq 24 24
+held .
+feed 1b5b3c36343b2d323b2d396d1b50711b5cad
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b50711b5c 1b50711b5c
+t seq ad efbfbd
+held .
+case
+tick 41
+held .
+tick 10
+held .
+feed 1b5b4d2021214f5c
+t seq 1b5b4d202121 1b5b4d202121
+t seq 4f 4f
+t seq 5c 5c
+held .
+feed 4f20
+t seq 4f 4f
+t seq 20 20
+held .
+feed 034f1b5b3230307e3b1a1b5b32301b5b4d2021215c7e031b1b5b42
+t seq 03 03
+t seq 4f 4f
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 3b1a1b5b32301b5b4d2021215c7e031b1b5b42 3b1a1b5b32301b5b4d2021215c7e031b1b5b42
+held .
+case
+feed 1b1b1b5b3c303b2d353b334d
+t seq 1b1b 1b1b
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+feed 1b50711b5c1b50711b5c5c1b5b3c303b2d353b334d
+t seq 1b50711b5c 1b50711b5c
+t seq 1b50711b5c 1b50711b5c
+t seq 5c 5c
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+tick 1500
+held .
+feed 1b1b5b424de45f
+t seq 1b1b5b42 1b1b5b42
+t seq 4d 4d
+t seq e4 efbfbd
+t seq 5f 5f
+held .
+case
+feed 30752d75f031f05c1b50711b5c
+t seq 30 30
+t seq 75 75
+t seq 2d 2d
+t seq 75 75
+t seq f0 efbfbd
+t seq 31 31
+t seq f0 efbfbd
+t seq 5c 5c
+t seq 1b50711b5c 1b50711b5c
+held .
+feed 751b50711b5c1b3b4d1b5b3c36343b2d323b2d396d1b5b3230307e
+t seq 75 75
+t seq 1b50711b5c 1b50711b5c
+t seq 1b3b 1b3b
+t seq 4d 4d
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t paste-start 1b5b3230307e 1b5b3230307e
+held .
+feed 03b85d1b5b3132323b35751b5b3230307e1b5b3c36343b2d323b2d396d2d32
+t paste-data 03b85d1b5b3132323b35751b5b3230307e1b5b3c36343b2d323b2d396d2d32 03efbfbd5d1b5b3132323b35751b5b3230307e1b5b3c36343b2d323b2d396d2d32
+held .
+feed 611b30f01b5b3c36343b2d323b2d396d4d1b5b3c36343b2d323b2d396d1b5b3132323b3575f0f061
+t paste-data 611b30f01b5b3c36343b2d323b2d396d4d1b5b3c36343b2d323b2d396d1b5b3132323b3575f0f061 611b30efbfbd1b5b3c36343b2d323b2d396d4d1b5b3c36343b2d323b2d396d1b5b3132323b3575efbfbdefbfbd61
+held .
+feed 1b5b3c36343b2d323b2d396d5de4755c1b5b3c36343b2d323b2d396d1b
+t paste-data 1b5b3c36343b2d323b2d396d5de4755c1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d5defbfbd755c1b5b3c36343b2d323b2d396d
+held 1b
+feed 5d35
+t paste-data 1b5d35 1b5d35
+held .
+feed 321b1b5b421b5d303b78073031e4617561
+t paste-data 321b1b5b421b5d303b78073031e4617561 321b1b5b421b5d303b78073031efbfbd617561
+held .
+case
+tick 39
+held .
+feed 1b1b1b5b3230307e1b1b5b421b50711b5c5f1b5b3c303b2d353b334d
+t seq 1b1b 1b1b
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b1b5b421b50711b5c5f1b5b3c303b2d353b334d 1b1b5b421b50711b5c5f1b5b3c303b2d353b334d
+held .
+tick 41
+held .
+tick 1
+held .
+feed 24311b5b3c303b2d353b334d32075d3b037e
+t paste-data 24311b5b3c303b2d353b334d32075d3b037e 24311b5b3c303b2d353b334d32075d3b037e
+held .
+feed 31b87ef04f2d5b1b5d303b7807
+t paste-data 31b87ef04f2d5b1b5d303b7807 31efbfbd7eefbfbd4f2d5b1b5d303b7807
+held .
+case
+feed f01b4d5b1b5b3230307e1b50711b5c5fe435ad
+t seq f0 efbfbd
+t seq 1b4d 1b4d
+t seq 5b 5b
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b50711b5c5fe435ad 1b50711b5c5fefbfbd35efbfbd
+held .
+feed 4d033c1b5b32309fb83c1b5b3132323b3575
+t paste-data 4d033c1b5b32309fb83c1b5b3132323b3575 4d033c1b5b3230efbfbdefbfbd3c1b5b3132323b3575
+held .
+feed 031b5b3230317e35
+t paste-data 03 03
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq 35 35
+held .
+case
+feed 6131501a324d1a24b8031b1b5b3c36343b2d323b2d396d
+t seq 61 61
+t seq 31 31
+t seq 50 50
+t seq 1a 1a
+t seq 32 32
+t seq 4d 4d
+t seq 1a 1a
+t seq 24 24
+t seq b8 efbfbd
+t seq 03 03
+t seq 1b1b5b3c36343b2d323b2d396d 1b1b5b3c36343b2d323b2d396d
+held .
+feed ad611b5b3132323b35755df01b4f2d24
+t seq ad efbfbd
+t seq 61 61
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 5d 5d
+t seq f0 efbfbd
+t seq 1b4f2d 1b4f2d
+t seq 24 24
+held .
+case
+tick 40
+held .
+case
+tick 10
+held .
+case
+feed 2de43c1a355c243c35
+t seq 2d 2d
+t seq e4 efbfbd
+t seq 3c 3c
+t seq 1a 1a
+t seq 35 35
+t seq 5c 5c
+t seq 24 24
+t seq 3c 3c
+t seq 35 35
+held .
+feed 031b50711b5c5f
+t seq 03 03
+t seq 1b50711b5c 1b50711b5c
+t seq 5f 5f
+held .
+feed 305c5c
+t seq 30 30
+t seq 5c 5c
+t seq 5c 5c
+held .
+feed 1b5d303b7807315f1b5b3132323b3575
+t seq 1b5d303b7807 1b5d303b7807
+t seq 31 31
+t seq 5f 5f
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held .
+close
+held .
+feed 1b5b3c4f611b5b3230317e1a75031b5b3230317e
+t seq 1b5b3c4f 1b5b3c4f
+t seq 61 61
+t seq 1b5b3230317e 1b5b3230317e
+t seq 1a 1a
+t seq 75 75
+t seq 03 03
+t seq 1b5b3230317e 1b5b3230317e
+held .
+feed 1b20ad1a1bf01b5b32305f1b1b5b422d075f
+t seq 1b20 1b20
+t seq ad efbfbd
+t seq 1a 1a
+t seq 1bf0 1befbfbd
+t seq 1b5b32305f 1b5b32305f
+t seq 1b1b5b42 1b1b5b42
+t seq 2d 2d
+t seq 07 07
+t seq 5f 5f
+held .
+feed 2d504d1b1b5b42ad1b1b5b42505f615f5b
+t seq 2d 2d
+t seq 50 50
+t seq 4d 4d
+t seq 1b1b5b42 1b1b5b42
+t seq ad efbfbd
+t seq 1b1b5b42 1b1b5b42
+t seq 50 50
+t seq 5f 5f
+t seq 61 61
+t seq 5f 5f
+t seq 5b 5b
+held .
+case
+feed 301b5f1b5b4d202121ad
+t seq 30 30
+held 1b5f1b5b4d202121ad
+close
+held .
+close
+held .
+feed 1a1a
+t seq 1a 1a
+t seq 1a 1a
+held .
+feed 505f3c9f5ff01b1b5b42
+t seq 50 50
+t seq 5f 5f
+t seq 3c 3c
+t seq 9f efbfbd
+t seq 5f 5f
+t seq f0 efbfbd
+t seq 1b1b5b42 1b1b5b42
+held .
+feed f061f01b1b1b5b3132323b3575
+t seq f0 efbfbd
+t seq 61 61
+t seq f0 efbfbd
+t seq 1b1b 1b1b
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held .
+feed 3220f09f35311b5b3230317e311b
+t seq 32 32
+t seq 20 20
+t seq f0 efbfbd
+t seq 9f efbfbd
+t seq 35 35
+t seq 31 31
+t seq 1b5b3230317e 1b5b3230317e
+t seq 31 31
+held 1b
+case
+feed 1b5b4d2021211b5b32304f4d1a1b5b3230503c1b5b4d202121
+t seq 1b5b4d202121 1b5b4d202121
+t seq 1b5b32304f 1b5b32304f
+t seq 4d 4d
+t seq 1a 1a
+t seq 1b5b323050 1b5b323050
+t seq 3c 3c
+t seq 1b5b4d202121 1b5b4d202121
+held .
+feed 1b5b4d2021217e4f5f5d03751b5b4d202121
+t seq 1b5b4d202121 1b5b4d202121
+t seq 7e 7e
+t seq 4f 4f
+t seq 5f 5f
+t seq 5d 5d
+t seq 03 03
+t seq 75 75
+t seq 1b5b4d202121 1b5b4d202121
+held .
+feed 5b75
+t seq 5b 5b
+t seq 75 75
+held .
+feed 1b1b5b42ad5d751b1a071b
+t seq 1b1b5b42 1b1b5b42
+t seq ad efbfbd
+t seq 5d 5d
+t seq 75 75
+t seq 1b1a 1b1a
+t seq 07 07
+held 1b
+feed 4d1b5b4d202121
+t seq 1b4d 1b4d
+t seq 1b5b4d202121 1b5b4d202121
+held .
+feed ad24e41a5f2d1b1b5b3230317e9fe4ad
+t seq ad efbfbd
+t seq 24 24
+t seq e4 efbfbd
+t seq 1a 1a
+t seq 5f 5f
+t seq 2d 2d
+t seq 1b1b5b3230317e 1b1b5b3230317e
+t seq 9f efbfbd
+held e4ad
+close
+held .
+close
+held .
+case
+tick 40
+held .
+feed 1b1b351b5b3230307e1bad1be40761
+t seq 1b1b 1b1b
+t seq 35 35
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1bad1be40761 1befbfbd1befbfbd0761
+held .
+feed 3b1b5d303b7807241b2d1b5b3c36343b2d323b2d396d3ce407
+t paste-data 3b1b5d303b7807241b2d1b5b3c36343b2d323b2d396d3ce407 3b1b5d303b7807241b2d1b5b3c36343b2d323b2d396d3cefbfbd07
+held .
+feed 5ff0
+t paste-data 5ff0 5fefbfbd
+held .
+feed 3c1b4ff0
+t paste-data 3c1b4ff0 3c1b4fefbfbd
+held .
+case
+feed ad241b5b3132323b35755f1b031b5b32301b5b3132323b35751b5b32301b5b3c303b2d353b334d
+t seq ad efbfbd
+t seq 24 24
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 5f 5f
+t seq 1b03 1b03
+t seq 1b5b3230 1b5b3230
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b5b3230 1b5b3230
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+feed 30
+t seq 30 30
+held .
+feed 509f1b1b1b5b421b50711b5c03
+t seq 50 50
+t seq 9f efbfbd
+t seq 1b1b 1b1b
+t seq 1b5b42 1b5b42
+t seq 1b50711b5c 1b50711b5c
+t seq 03 03
+held .
+tick 40
+held .
+feed 7e3c
+t seq 7e 7e
+t seq 3c 3c
+held .
+feed ad201b5b3230317e5d07
+t seq ad efbfbd
+t seq 20 20
+t seq 1b5b3230317e 1b5b3230317e
+t seq 5d 5d
+t seq 07 07
+held .
+case
+feed 1b5b3132323b3575325df05c5f1b5b3c303b2d353b334d1b1b2d75e4
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 32 32
+t seq 5d 5d
+t seq f0 efbfbd
+t seq 5c 5c
+t seq 5f 5f
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 1b1b 1b1b
+t seq 2d 2d
+t seq 75 75
+held e4
+close
+held .
+feed 241b5b3c36343b2d323b2d396d321b5b3c36343b2d323b2d396d20305cb85f353b32
+t seq 24 24
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 32 32
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 20 20
+t seq 30 30
+t seq 5c 5c
+t seq b8 efbfbd
+t seq 5f 5f
+t seq 35 35
+t seq 3b 3b
+t seq 32 32
+held .
+feed 1b
+held 1b
+feed 1b5b3230317e1b5f
+t seq 1b1b5b3230317e 1b1b5b3230317e
+held 1b5f
+tick 41
+held 1b5f
+feed 031b5d303b7807502d32
+held 1b5f031b5d303b7807502d32
+feed 5f1ab8b81b5b3c303b2d353b334d245b2d24323c1b5b3230
+held 1b5f031b5d303b7807502d325f1ab8b81b5b3c303b2d353b334d245b2d24323c1b5b3230
+case
+tick 10
+held .
+feed 7e1b5b3c303b2d353b334d3c61b8
+t seq 7e 7e
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 3c 3c
+t seq 61 61
+t seq b8 efbfbd
+held .
+tick 2000
+held .
+feed 3c9fe41b5b3132323b3575313bb81b
+t seq 3c 3c
+t seq 9f efbfbd
+t seq e4 efbfbd
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 31 31
+t seq 3b 3b
+t seq b8 efbfbd
+held 1b
+case
+feed 1b5b32300335301b5b4d2021211b5b32301b1b75751b5b3230307e5b5f
+t seq 1b5b3230 1b5b3230
+t seq 03 03
+t seq 35 35
+t seq 30 30
+t seq 1b5b4d202121 1b5b4d202121
+t seq 1b5b3230 1b5b3230
+t seq 1b1b 1b1b
+t seq 75 75
+t seq 75 75
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 5b5f 5b5f
+held .
+feed 1b1be4
+t paste-data 1b1be4 1b1befbfbd
+held .
+close
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+tick 1
+held .
+feed 1b1b5b42324f
+t seq 1b1b5b42 1b1b5b42
+t seq 32 32
+t seq 4f 4f
+held .
+feed 2d1b5b3230
+t seq 2d 2d
+held 1b5b3230
+feed 32754d1b5b4d202121
+t seq 1b5b32303275 1b5b32303275
+t seq 4d 4d
+t seq 1b5b4d202121 1b5b4d202121
+held .
+feed 1b5b3c36343b2d323b2d396d1b5b3230307e615f1b5b3c36343b2d323b2d396d1b5b3230317e612d7e07
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 615f1b5b3c36343b2d323b2d396d 615f1b5b3c36343b2d323b2d396d
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq 61 61
+t seq 2d 2d
+t seq 7e 7e
+t seq 07 07
+held .
+case
+feed 07
+t seq 07 07
+held .
+tick 40
+held .
+feed 4fe47524
+t seq 4f 4f
+t seq e4 efbfbd
+t seq 75 75
+t seq 24 24
+held .
+case
+feed 31
+t seq 31 31
+held .
+feed f01b5b3230307e4d
+t seq f0 efbfbd
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 4d 4d
+held .
+case
+feed 3b6120
+t seq 3b 3b
+t seq 61 61
+t seq 20 20
+held .
+feed 1b1b35
+t seq 1b1b 1b1b
+t seq 35 35
+held .
+feed 20f031241a5b033c501b5b3132323b35753c1b1b
+t seq 20 20
+t seq f0 efbfbd
+t seq 31 31
+t seq 24 24
+t seq 1a 1a
+t seq 5b 5b
+t seq 03 03
+t seq 3c 3c
+t seq 50 50
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 3c 3c
+held 1b1b
+case
+close
+held .
+feed 5b4f5dad9f4f1b5b3c303b2d353b334d75614d
+t seq 5b 5b
+t seq 4f 4f
+t seq 5d 5d
+t seq ad efbfbd
+t seq 9f efbfbd
+t seq 4f 4f
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 75 75
+t seq 61 61
+t seq 4d 4d
+held .
+feed 2d5d201b1b2d5c1b5b4d202121242d351b1b
+t seq 2d 2d
+t seq 5d 5d
+t seq 20 20
+t seq 1b1b 1b1b
+t seq 2d 2d
+t seq 5c 5c
+t seq 1b5b4d202121 1b5b4d202121
+t seq 24 24
+t seq 2d 2d
+t seq 35 35
+held 1b1b
+tick 40
+t lone-esc 1b1b 1b1b
+held .
+tick 40
+held .
+case
+feed 1a071b1b1b2d317e
+t seq 1a 1a
+t seq 07 07
+t seq 1b1b 1b1b
+t seq 1b2d 1b2d
+t seq 31 31
+t seq 7e 7e
+held .
+case
+feed 3b5c32751b1b5b429f5c3b9f1b
+t seq 3b 3b
+t seq 5c 5c
+t seq 32 32
+t seq 75 75
+t seq 1b1b5b42 1b1b5b42
+t seq 9f efbfbd
+t seq 5c 5c
+t seq 3b 3b
+t seq 9f efbfbd
+held 1b
+feed 75e41b5b3c36343b2d323b2d396d351b50711b5c5f5bad1b1b3b30
+t seq 1b75 1b75
+t seq e4 efbfbd
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 35 35
+t seq 1b50711b5c 1b50711b5c
+t seq 5f 5f
+t seq 5b 5b
+t seq ad efbfbd
+t seq 1b1b 1b1b
+t seq 3b 3b
+t seq 30 30
+held .
+case
+feed 3c5c3cf01b5b3230317e1b5b3c303b2d353b334d50ad1be420
+t seq 3c 3c
+t seq 5c 5c
+t seq 3c 3c
+t seq f0 efbfbd
+t seq 1b5b3230317e 1b5b3230317e
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 50 50
+t seq ad efbfbd
+t seq 1be4 1befbfbd
+t seq 20 20
+held .
+feed 5c031b323b321b611b5b3132323b3575e41b5b3230
+t seq 5c 5c
+t seq 03 03
+t seq 1b32 1b32
+t seq 3b 3b
+t seq 32 32
+t seq 1b61 1b61
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq e4 efbfbd
+held 1b5b3230
+feed e4b8759f5d1b
+t seq 1b5b3230 1b5b3230
+t seq e4 efbfbd
+t seq b8 efbfbd
+t seq 75 75
+t seq 9f efbfbd
+t seq 5d 5d
+held 1b
+case
+feed 7e
+t seq 7e 7e
+held .
+feed 5c5b1b
+t seq 5c 5c
+t seq 5b 5b
+held 1b
+case
+feed 3b2d5c
+t seq 3b 3b
+t seq 2d 2d
+t seq 5c 5c
+held .
+feed 4d
+t seq 4d 4d
+held .
+feed 7e1b5b3230307e5ce41a3c
+t seq 7e 7e
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 5ce41a3c 5cefbfbd1a3c
+held .
+feed e45f20adb8
+t paste-data e45f20adb8 efbfbd5f20efbfbdefbfbd
+held .
+feed 1b5b3230317e5c24031b3b1b1b301b071b5d303b7807
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq 5c 5c
+t seq 24 24
+t seq 03 03
+t seq 1b3b 1b3b
+t seq 1b1b 1b1b
+t seq 30 30
+t seq 1b07 1b07
+t seq 1b5d303b7807 1b5d303b7807
+held .
+feed 031b5b32301b5b3132323b3575
+t seq 03 03
+t seq 1b5b3230 1b5b3230
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held .
+feed 241b353b1b5b3230307e61f0
+t seq 24 24
+t seq 1b35 1b35
+t seq 3b 3b
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 61f0 61efbfbd
+held .
+case
+tick 1499
+held .
+close
+held .
+case
+feed 313c031b5b3c36343b2d323b2d396d
+t seq 31 31
+t seq 3c 3c
+t seq 03 03
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+held .
+feed 1b5b3132323b35751b5b3c36343b2d323b2d396d1b5d303b78071b1b5b4d202121321b1b5b4d2021217e3c
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b1b5b4d202121 1b1b5b4d202121
+t seq 32 32
+t seq 1b1b5b4d202121 1b1b5b4d202121
+t seq 7e 7e
+t seq 3c 3c
+held .
+close
+held .
+feed 1b1b1b5b3132323b3575
+t seq 1b1b 1b1b
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held .
+feed 1a7e
+t seq 1a 1a
+t seq 7e 7e
+held .
+feed f0
+held f0
+feed 613b9f2d
+t seq f0 efbfbd
+t seq 61 61
+t seq 3b 3b
+t seq 9f efbfbd
+t seq 2d 2d
+held .
+case
+feed 751b5b4d202121610735611b1b0732e45c5f
+t seq 75 75
+t seq 1b5b4d202121 1b5b4d202121
+t seq 61 61
+t seq 07 07
+t seq 35 35
+t seq 61 61
+t seq 1b1b 1b1b
+t seq 07 07
+t seq 32 32
+t seq e4 efbfbd
+t seq 5c 5c
+t seq 5f 5f
+held .
+feed 351b5b3c36343b2d323b2d396d3031f01b5b3c36343b2d323b2d396d6130
+t seq 35 35
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 30 30
+t seq 31 31
+t seq f0 efbfbd
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 61 61
+t seq 30 30
+held .
+close
+held .
+feed 7e1b1b5b3c36343b2d323b2d396df035031b5b32302d35ad3c
+t seq 7e 7e
+t seq 1b1b5b3c36343b2d323b2d396d 1b1b5b3c36343b2d323b2d396d
+t seq f0 efbfbd
+t seq 35 35
+t seq 03 03
+t seq 1b5b32302d 1b5b32302d
+t seq 35 35
+t seq ad efbfbd
+t seq 3c 3c
+held .
+feed 751b5b32305d2d1b1b5b42315c07b8
+t seq 75 75
+t seq 1b5b32305d 1b5b32305d
+t seq 2d 2d
+t seq 1b1b5b42 1b1b5b42
+t seq 31 31
+t seq 5c 5c
+t seq 07 07
+t seq b8 efbfbd
+held .
+case
+feed 324f071b1b1b5b3230317e1b5b3230307e5b
+t seq 32 32
+t seq 4f 4f
+t seq 07 07
+t seq 1b1b 1b1b
+t seq 1b5b3230317e 1b5b3230317e
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 5b 5b
+held .
+feed 1b1b1a4d5f4f354f75ad1a
+t paste-data 1b1b1a4d5f4f354f75ad1a 1b1b1a4d5f4f354f75efbfbd1a
+held .
+case
+feed 1b5b3132323b3575241b503cad
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 24 24
+held 1b503cad
+case
+tick 41
+held .
+feed 611b1b5b4d20212175032d354d3161
+t seq 61 61
+t seq 1b1b5b4d202121 1b1b5b4d202121
+t seq 75 75
+t seq 03 03
+t seq 2d 2d
+t seq 35 35
+t seq 4d 4d
+t seq 31 31
+t seq 61 61
+held .
+feed 1b5b3230317e3c5c207530241b5b3230317e5c4ff0
+t seq 1b5b3230317e 1b5b3230317e
+t seq 3c 3c
+t seq 5c 5c
+t seq 20 20
+t seq 75 75
+t seq 30 30
+t seq 24 24
+t seq 1b5b3230317e 1b5b3230317e
+t seq 5c 5c
+t seq 4f 4f
+held f0
+feed 1b5b323061303b1b5b3c36343b2d323b2d396d5f
+t seq f0 efbfbd
+t seq 1b5b323061 1b5b323061
+t seq 30 30
+t seq 3b 3b
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 5f 5f
+held .
+tick 2000
+held .
+feed 311b5b3230307e201b5b3132323b357532
+t seq 31 31
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 201b5b3132323b357532 201b5b3132323b357532
+held .
+feed 5db8
+t paste-data 5db8 5defbfbd
+held .
+feed 3c619f2d501b1b3135
+t paste-data 3c619f2d501b1b3135 3c61efbfbd2d501b1b3135
+held .
+case
+tick 39
+held .
+case
+close
+held .
+tick 40
+held .
+tick 2000
+held .
+close
+held .
+feed 751b5b3c36343b2d323b2d396d2032
+t seq 75 75
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 20 20
+t seq 32 32
+held .
+case
+feed 7e1b5b32305c1b1b5b3c36343b2d323b2d396d4f301b1b5b421b50711b5c1b5b3230
+t seq 7e 7e
+t seq 1b5b32305c 1b5b32305c
+t seq 1b1b5b3c36343b2d323b2d396d 1b1b5b3c36343b2d323b2d396d
+t seq 4f 4f
+t seq 30 30
+t seq 1b1b5b42 1b1b5b42
+t seq 1b50711b5c 1b50711b5c
+held 1b5b3230
+feed 3c1b75b8f020f01b5b3230307e1b1b5b3230307e4f31
+t seq 1b5b32303c 1b5b32303c
+t seq 1b75 1b75
+t seq b8 efbfbd
+t seq f0 efbfbd
+t seq 20 20
+t seq f0 efbfbd
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b1b5b3230307e4f31 1b1b5b3230307e4f31
+held .
+close
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+case
+feed 31071b
+t seq 31 31
+t seq 07 07
+held 1b
+case
+tick 1499
+held .
+close
+held .
+feed 1b5b32303175311b5d303b78071b5b3c36343b2d323b2d396d
+t seq 1b5b32303175 1b5b32303175
+t seq 31 31
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+held .
+feed 5b1b03
+t seq 5b 5b
+t seq 1b03 1b03
+held .
+feed 1b5d303b780732
+t seq 1b5d303b7807 1b5d303b7807
+t seq 32 32
+held .
+tick 40
+held .
+feed 3c3507355b1b
+t seq 3c 3c
+t seq 35 35
+t seq 07 07
+t seq 35 35
+t seq 5b 5b
+held 1b
+feed 1b75035b1b351b5b1b4d0320
+t seq 1b1b 1b1b
+t seq 75 75
+t seq 03 03
+t seq 5b 5b
+t seq 1b35 1b35
+t seq 1b5b 1b5b
+t seq 1b4d 1b4d
+t seq 03 03
+t seq 20 20
+held .
+case
+feed 5f1b5b32301b50711b5c1b1b5b3230307e357e5f
+t seq 5f 5f
+t seq 1b5b3230 1b5b3230
+t seq 1b50711b5c 1b50711b5c
+t seq 1b1b5b3230307e 1b1b5b3230307e
+t seq 35 35
+t seq 7e 7e
+t seq 5f 5f
+held .
+feed 7e1b1b5b3c303b2d353b334d321b5b3230307e5020f01b1b5b3c303b2d353b334d354f
+t seq 7e 7e
+t seq 1b1b5b3c303b2d353b334d 1b1b5b3c303b2d353b334d
+t seq 32 32
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 5020f01b1b5b3c303b2d353b334d354f 5020efbfbd1b1b5b3c303b2d353b334d354f
+held .
+feed 5b1b1b5b4d2021211b5b3c303b2d353b334d61ad1b5b323030b81b1b
+t paste-data 5b1b1b5b4d2021211b5b3c303b2d353b334d61ad1b5b323030b81b 5b1b1b5b4d2021211b5b3c303b2d353b334d61efbfbd1b5b323030efbfbd1b
+held 1b
+feed 07303c4d
+t paste-data 1b07303c4d 1b07303c4d
+held .
+tick 10
+held .
+case
+feed 7e1b5d303b7807321b759f1b1b5b3c303b2d353b334d1b5b3230
+t seq 7e 7e
+t seq 1b5d303b7807 1b5d303b7807
+t seq 32 32
+t seq 1b75 1b75
+t seq 9f efbfbd
+t seq 1b1b5b3c303b2d353b334d 1b1b5b3c303b2d353b334d
+held 1b5b3230
+feed 034f243c1b5b3c303b2d353b334d
+t seq 1b5b3230 1b5b3230
+t seq 03 03
+t seq 4f 4f
+t seq 24 24
+t seq 3c 3c
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+feed 355f1b1b5b4230b81b5b4d202121f0303b07077e
+t seq 35 35
+t seq 5f 5f
+t seq 1b1b5b42 1b1b5b42
+t seq 30 30
+t seq b8 efbfbd
+t seq 1b5b4d202121 1b5b4d202121
+t seq f0 efbfbd
+t seq 30 30
+t seq 3b 3b
+t seq 07 07
+t seq 07 07
+t seq 7e 7e
+held .
+case
+feed 1b50711b5c
+t seq 1b50711b5c 1b50711b5c
+held .
+feed 5f0750755d1bf04d
+t seq 5f 5f
+t seq 07 07
+t seq 50 50
+t seq 75 75
+t seq 5d 5d
+t seq 1bf0 1befbfbd
+t seq 4d 4d
+held .
+tick 1500
+held .
+close
+held .
+feed 1b5b3230307e1b5d303b78074f351b5b3230317e2d5d3c35
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b5d303b78074f35 1b5d303b78074f35
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq 2d 2d
+t seq 5d 5d
+t seq 3c 3c
+t seq 35 35
+held .
+case
+feed 3b5d24e41b1b1b5b3230307e325fb807
+t seq 3b 3b
+t seq 5d 5d
+t seq 24 24
+t seq e4 efbfbd
+t seq 1b1b 1b1b
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 325fb807 325fefbfbd07
+held .
+feed 5b1b5b3230
+t paste-data 5b 5b
+held 1b5b3230
+feed 1b5d303b780724
+t paste-data 1b5b32301b5d303b780724 1b5b32301b5d303b780724
+held .
+tick 10
+held .
+tick 2000
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+case
+feed 1a1b50711b5c3b5c5c9f315d9f4f
+t seq 1a 1a
+t seq 1b50711b5c 1b50711b5c
+t seq 3b 3b
+t seq 5c 5c
+t seq 5c 5c
+t seq 9f efbfbd
+t seq 31 31
+t seq 5d 5d
+t seq 9f efbfbd
+t seq 4f 4f
+held .
+feed 1b1b5b4207071b5b3230317e321b5b4d202121
+t seq 1b1b5b42 1b1b5b42
+t seq 07 07
+t seq 07 07
+t seq 1b5b3230317e 1b5b3230317e
+t seq 32 32
+t seq 1b5b4d202121 1b5b4d202121
+held .
+feed 5c1b5d303b78075b4d5f1b5b3230317e75
+t seq 5c 5c
+t seq 1b5d303b7807 1b5d303b7807
+t seq 5b 5b
+t seq 4d 4d
+t seq 5f 5f
+t seq 1b5b3230317e 1b5b3230317e
+t seq 75 75
+held .
+tick 40
+held .
+tick 1499
+held .
+case
+tick 10
+held .
+feed 7e203b1b1b5b42
+t seq 7e 7e
+t seq 20 20
+t seq 3b 3b
+t seq 1b1b5b42 1b1b5b42
+held .
+case
+feed 4d1b50711b5c1b5d303b780707
+t seq 4d 4d
+t seq 1b50711b5c 1b50711b5c
+t seq 1b5d303b7807 1b5d303b7807
+t seq 07 07
+held .
+tick 39
+held .
+close
+held .
+feed 07
+t seq 07 07
+held .
+tick 39
+held .
+case
+tick 1500
+held .
+tick 1
+held .
+case
+feed 1b5f315f1b5d303b78071b5b3230adad
+held 1b5f315f1b5d303b78071b5b3230adad
+feed 9f5f20
+held 1b5f315f1b5d303b78071b5b3230adad9f5f20
+feed 321b5b3c303b2d353b334df007b81b321b5b4d202121
+held 1b5f315f1b5d303b78071b5b3230adad9f5f20321b5b3c303b2d353b334df007b81b321b5b4d202121
+feed 5f2d613c1b5b3230307e
+held 1b5f315f1b5d303b78071b5b3230adad9f5f20321b5b3c303b2d353b334df007b81b321b5b4d2021215f2d613c1b5b3230307e
+feed 4f1b5b3230307e32
+held 1b5f315f1b5d303b78071b5b3230adad9f5f20321b5b3c303b2d353b334df007b81b321b5b4d2021215f2d613c1b5b3230307e4f1b5b3230307e32
+close
+held .
+close
+held .
+case
+feed 204d9f2d9f1b5b3230307e
+t seq 20 20
+t seq 4d 4d
+t seq 9f efbfbd
+t seq 2d 2d
+t seq 9f efbfbd
+t paste-start 1b5b3230307e 1b5b3230307e
+held .
+case
+feed 5f1b5b3c303b2d353b334d3c
+t seq 5f 5f
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 3c 3c
+held .
+feed 3c50
+t seq 3c 3c
+t seq 50 50
+held .
+case
+feed 07ad305d325c2007b81b5b3230317e
+t seq 07 07
+t seq ad efbfbd
+t seq 30 30
+t seq 5d 5d
+t seq 32 32
+t seq 5c 5c
+t seq 20 20
+t seq 07 07
+t seq b8 efbfbd
+t seq 1b5b3230317e 1b5b3230317e
+held .
+case
+feed 301b1b1b5b3c36343b2d323b2d396d7e205b1b1b611b5b3230317eb8
+t seq 30 30
+t seq 1b1b 1b1b
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 7e 7e
+t seq 20 20
+t seq 5b 5b
+t seq 1b1b 1b1b
+t seq 61 61
+t seq 1b5b3230317e 1b5b3230317e
+t seq b8 efbfbd
+held .
+feed 1b5b3c36343b2d323b2d396d1b1a1b5b3230317e075c1b5b323020
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b1a 1b1a
+t seq 1b5b3230317e 1b5b3230317e
+t seq 07 07
+t seq 5c 5c
+held 1b5b323020
+tick 2000
+held 1b5b323020
+feed 9f
+t seq 1b5b323020 1b5b323020
+t seq 9f efbfbd
+held .
+feed 315b4f1b5b3c303b2d353b334d505d1a4fb831ad
+t seq 31 31
+t seq 5b 5b
+t seq 4f 4f
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 50 50
+t seq 5d 5d
+t seq 1a 1a
+t seq 4f 4f
+t seq b8 efbfbd
+t seq 31 31
+t seq ad efbfbd
+held .
+feed 5c50
+t seq 5c 5c
+t seq 50 50
+held .
+tick 41
+held .
+case
+tick 1499
+held .
+tick 1500
+held .
+case
+feed 1b5b3c36343b2d323b2d396d3b3b301b9fb84d03f0
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 3b 3b
+t seq 3b 3b
+t seq 30 30
+t seq 1b9f 1befbfbd
+t seq b8 efbfbd
+t seq 4d 4d
+t seq 03 03
+held f0
+tick 10
+held f0
+tick 40
+held f0
+tick 39
+held f0
+tick 2000
+held f0
+feed 1b1b5b3230307e5d9f1b5b4d202121321b5b3c303b2d353b334d
+t seq f0 efbfbd
+t seq 1b1b5b3230307e 1b1b5b3230307e
+t seq 5d 5d
+t seq 9f efbfbd
+t seq 1b5b4d202121 1b5b4d202121
+t seq 32 32
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held .
+case
+tick 1
+held .
+tick 2000
+held .
+feed 7e1b50711b5c5c1b5b3230307e4f3c1b03
+t seq 7e 7e
+t seq 1b50711b5c 1b50711b5c
+t seq 5c 5c
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 4f3c1b03 4f3c1b03
+held .
+feed 1b1b30315b033024
+t paste-data 1b1b30315b033024 1b1b30315b033024
+held .
+feed 303b1b1b031b5b3230307e3c
+t paste-data 303b1b1b031b5b3230307e3c 303b1b1b031b5b3230307e3c
+held .
+feed 312d755d61
+t paste-data 312d755d61 312d755d61
+held .
+feed 3b1b5b3230317e1b1b304f5b1b5b3132323b35751b1b5b4261
+t paste-data 3b 3b
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq 1b1b 1b1b
+t seq 30 30
+t seq 4f 4f
+t seq 5b 5b
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b1b5b42 1b1b5b42
+t seq 61 61
+held .
+case
+feed 5b1a1b1b5b42
+t seq 5b 5b
+t seq 1a 1a
+t seq 1b1b5b42 1b1b5b42
+held .
+feed 5c351b1b5b4230301b50711b5c751b50711b5c1b5b3c303b2d353b334df0
+t seq 5c 5c
+t seq 35 35
+t seq 1b1b5b42 1b1b5b42
+t seq 30 30
+t seq 30 30
+t seq 1b50711b5c 1b50711b5c
+t seq 75 75
+t seq 1b50711b5c 1b50711b5c
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+held f0
+close
+held .
+feed 3b039f1b5b4d20212135b81be41b5b4d202121b81b5b3c303b2d353b334d3b
+t seq 3b 3b
+t seq 03 03
+t seq 9f efbfbd
+t seq 1b5b4d202121 1b5b4d202121
+t seq 35 35
+t seq b8 efbfbd
+t seq 1be4 1befbfbd
+t seq 1b5b4d202121 1b5b4d202121
+t seq b8 efbfbd
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 3b 3b
+held .
+feed 30301b5b3c36343b2d323b2d396d4d1b5b4d2021211b3150e4
+t seq 30 30
+t seq 30 30
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 4d 4d
+t seq 1b5b4d202121 1b5b4d202121
+t seq 1b31 1b31
+t seq 50 50
+held e4
+tick 1499
+held e4
+feed 1b50711b5c325c5f1b5d303b7807
+t seq e4 efbfbd
+t seq 1b50711b5c 1b50711b5c
+t seq 32 32
+t seq 5c 5c
+t seq 5f 5f
+t seq 1b5d303b7807 1b5d303b7807
+held .
+case
+feed 751b1b5b42209f249f03077e
+t seq 75 75
+t seq 1b1b5b42 1b1b5b42
+t seq 20 20
+t seq 9f efbfbd
+t seq 24 24
+t seq 9f efbfbd
+t seq 03 03
+t seq 07 07
+t seq 7e 7e
+held .
+tick 1
+held .
+tick 41
+held .
+case
+feed 1b5b3230307e1b5b3c36343b2d323b2d396d1b75f0321b5b32303c
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 1b5b3c36343b2d323b2d396d1b75f0321b5b32303c 1b5b3c36343b2d323b2d396d1b75efbfbd321b5b32303c
+held .
+tick 10
+held .
+feed 3b1b5b3c303b2d353b334d1b50711b5c24b8ad309f
+t paste-data 3b1b5b3c303b2d353b334d1b50711b5c24b8ad309f 3b1b5b3c303b2d353b334d1b50711b5c24efbfbdefbfbd30efbfbd
+held .
+feed 751b1b1b5d303b78071b5b3230317e4d5f1b1b5b421b5d303b78071b35
+t paste-data 751b1b1b5d303b7807 751b1b1b5d303b7807
+t paste-end 1b5b3230317e 1b5b3230317e
+t seq 4d 4d
+t seq 5f 5f
+t seq 1b1b5b42 1b1b5b42
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b35 1b35
+held .
+tick 40
+held .
+tick 10
+held .
+case
+feed 301b5b3c36343b2d323b2d396d1b5d303b7807
+t seq 30 30
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b5d303b7807 1b5d303b7807
+held .
+feed 1b1b5b42b8753c209fad2d
+t seq 1b1b5b42 1b1b5b42
+t seq b8 efbfbd
+t seq 75 75
+t seq 3c 3c
+t seq 20 20
+t seq 9f efbfbd
+t seq ad efbfbd
+t seq 2d 2d
+held .
+case
+feed 4f4d1b50711b5c32
+t seq 4f 4f
+t seq 4d 4d
+t seq 1b50711b5c 1b50711b5c
+t seq 32 32
+held .
+case
+feed 2d24507503b803
+t seq 2d 2d
+t seq 24 24
+t seq 50 50
+t seq 75 75
+t seq 03 03
+t seq b8 efbfbd
+t seq 03 03
+held .
+feed 1b50711b5cf07e1b5b3c303b2d353b334d03201b5b3c36343b2d323b2d396d5d
+t seq 1b50711b5c 1b50711b5c
+t seq f0 efbfbd
+t seq 7e 7e
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 03 03
+t seq 20 20
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 5d 5d
+held .
+feed 1b50711b5c5f241b
+t seq 1b50711b5c 1b50711b5c
+t seq 5f 5f
+t seq 24 24
+held 1b
+feed 7e075d751b5b32301b3075b81b5b3230307eb8
+t seq 1b7e 1b7e
+t seq 07 07
+t seq 5d 5d
+t seq 75 75
+t seq 1b5b3230 1b5b3230
+t seq 1b30 1b30
+t seq 75 75
+t seq b8 efbfbd
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data b8 efbfbd
+held .
+tick 1499
+held .
+case
+tick 39
+held .
+feed 241b5b3c303b2d353b334d5c1b1b1b5b3132323b3575
+t seq 24 24
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 5c 5c
+t seq 1b1b 1b1b
+t seq 1b5b3132323b3575 1b5b3132323b3575
+held .
+feed f01a2d1b5b3c303b2d353b334d1b1b5d303b78075c
+t seq f0 efbfbd
+t seq 1a 1a
+t seq 2d 2d
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 1b1b 1b1b
+t seq 5d 5d
+t seq 30 30
+t seq 3b 3b
+t seq 78 78
+t seq 07 07
+t seq 5c 5c
+held .
+feed 031b5b3230754d1b5b3c36343b2d323b2d396d1b5b32302d1b5b3230317e751b5b3132323b35751a1b5b3c36343b2d323b2d396d
+t seq 03 03
+t seq 1b5b323075 1b5b323075
+t seq 4d 4d
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 1b5b32302d 1b5b32302d
+t seq 1b5b3230317e 1b5b3230317e
+t seq 75 75
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1a 1a
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+held .
+feed 1a75
+t seq 1a 1a
+t seq 75 75
+held .
+feed 1b5d303b78071b1b5d303b78071b1b50711b5c6132
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b1b 1b1b
+t seq 5d 5d
+t seq 30 30
+t seq 3b 3b
+t seq 78 78
+t seq 07 07
+t seq 1b1b 1b1b
+t seq 50 50
+t seq 71 71
+t seq 1b5c 1b5c
+t seq 61 61
+t seq 32 32
+held .
+feed 75
+t seq 75 75
+held .
+close
+held .
+case
+feed 074d
+t seq 07 07
+t seq 4d 4d
+held .
+feed 0324
+t seq 03 03
+t seq 24 24
+held .
+case
+feed 1b5b3c303b2d353b334d1b5b3230307e
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t paste-start 1b5b3230307e 1b5b3230307e
+held .
+feed 5d6120e49f2d241b5b3230759f1b1b5b424f
+t paste-data 5d6120e49f2d241b5b3230759f1b1b5b424f 5d6120efbfbd2d241b5b323075efbfbd1b1b5b424f
+held .
+tick 2000
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+close
+held .
+case
+close
+held .
+feed 5db8071b5b3230615f3b1b1b5b421a755f1b
+t seq 5d 5d
+t seq b8 efbfbd
+t seq 07 07
+t seq 1b5b323061 1b5b323061
+t seq 5f 5f
+t seq 3b 3b
+t seq 1b1b5b42 1b1b5b42
+t seq 1a 1a
+t seq 75 75
+t seq 5f 5f
+held 1b
+feed 1b5b3230317e1b5d303b78075b1b1b5b42035f1b5b3c36343b2d323b2d396d6135e41a
+t seq 1b1b5b3230317e 1b1b5b3230317e
+t seq 1b5d303b7807 1b5d303b7807
+t seq 5b 5b
+t seq 1b1b5b42 1b1b5b42
+t seq 03 03
+t seq 5f 5f
+t seq 1b5b3c36343b2d323b2d396d 1b5b3c36343b2d323b2d396d
+t seq 61 61
+t seq 35 35
+t seq e4 efbfbd
+t seq 1a 1a
+held .
+feed 1b1b
+held 1b1b
+case
+feed 5cad5c4d1b5b3132323b35751b5b3c303b2d353b334d5f20071b5b3132323b35751b5b3230307e31
+t seq 5c 5c
+t seq ad efbfbd
+t seq 5c 5c
+t seq 4d 4d
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 5f 5f
+t seq 20 20
+t seq 07 07
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 31 31
+held .
+feed 1a2d35ad1b5b3230307e2d3c1ae41b5b1b
+t paste-data 1a2d35ad1b5b3230307e2d3c1ae41b5b 1a2d35efbfbd1b5b3230307e2d3c1aefbfbd1b5b
+held 1b
+feed 1b5b3132323b35751b5d303b78077e329f1b5d303b78075f4d311b5b3132323b357524
+t paste-data 1b1b5b3132323b35751b5d303b78077e329f1b5d303b78075f4d311b5b3132323b357524 1b1b5b3132323b35751b5d303b78077e32efbfbd1b5d303b78075f4d311b5b3132323b357524
+held .
+feed 5fb8
+t paste-data 5fb8 5fefbfbd
+held .
+close
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+case
+feed 30
+t seq 30 30
+held .
+tick 41
+held .
+feed 07b81b5b3c303b2d353b334d1b5b3230317e2d3c327e31
+t seq 07 07
+t seq b8 efbfbd
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 1b5b3230317e 1b5b3230317e
+t seq 2d 2d
+t seq 3c 3c
+t seq 32 32
+t seq 7e 7e
+t seq 31 31
+held .
+feed 1b5b3230317e03611b50711b5c50
+t seq 1b5b3230317e 1b5b3230317e
+t seq 03 03
+t seq 61 61
+t seq 1b50711b5c 1b50711b5c
+t seq 50 50
+held .
+feed 1b5b3132323b35751b5d303b78071b1b5b429f5bb831312061
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 1b5d303b7807 1b5d303b7807
+t seq 1b1b5b42 1b1b5b42
+t seq 9f efbfbd
+t seq 5b 5b
+t seq b8 efbfbd
+t seq 31 31
+t seq 31 31
+t seq 20 20
+t seq 61 61
+held .
+case
+tick 39
+held .
+feed 5d4d1b1b4f7e
+t seq 5d 5d
+t seq 4d 4d
+t seq 1b1b4f7e 1b1b4f7e
+held .
+tick 1
+held .
+feed 5b3c07300331
+t seq 5b 5b
+t seq 3c 3c
+t seq 07 07
+t seq 30 30
+t seq 03 03
+t seq 31 31
+held .
+feed 614d204f1b5b3230317e4d1b5b3132323b35752d5d5f1b5b3230317e1b
+t seq 61 61
+t seq 4d 4d
+t seq 20 20
+t seq 4f 4f
+t seq 1b5b3230317e 1b5b3230317e
+t seq 4d 4d
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 2d 2d
+t seq 5d 5d
+t seq 5f 5f
+t seq 1b5b3230317e 1b5b3230317e
+held 1b
+feed 1b1a1b5b3c303b2d353b334d3b
+t seq 1b1b 1b1b
+t seq 1a 1a
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 3b 3b
+held .
+feed 1b5d303b7807313b
+t seq 1b5d303b7807 1b5d303b7807
+t seq 31 31
+t seq 3b 3b
+held .
+tick 40
+held .
+case
+tick 39
+held .
+close
+held .
+feed 75351b
+t seq 75 75
+t seq 35 35
+held 1b
+case
+close
+held .
+feed 5d
+t seq 5d 5d
+held .
+case
+feed 1b5b3230307ef075
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data f075 efbfbd75
+held .
+feed 352d5d0332031b
+t paste-data 352d5d033203 352d5d033203
+held 1b
+feed 1b5b4d202121035d
+t paste-data 1b1b5b4d202121035d 1b1b5b4d202121035d
+held .
+close
+t paste-end 1b5b3230317e 1b5b3230317e
+held .
+feed 301b5b3230307e311b3b031b50711b5c1b5b3230307ee4
+t seq 30 30
+t paste-start 1b5b3230307e 1b5b3230307e
+t paste-data 311b3b031b50711b5c1b5b3230307ee4 311b3b031b50711b5c1b5b3230307eefbfbd
+held .
+tick 40
+held .
+feed 2d1b5d303b7807031b50711b5c61f03b1b5b3132323b3575
+t paste-data 2d1b5d303b7807031b50711b5c61f03b1b5b3132323b3575 2d1b5d303b7807031b50711b5c61efbfbd3b1b5b3132323b3575
+held .
+case
+feed 1b5b3c303b2d353b334d4d1a
+t seq 1b5b3c303b2d353b334d 1b5b3c303b2d353b334d
+t seq 4d 4d
+t seq 1a 1a
+held .
+feed 1b5b3132323b3575321b1b75321b5b323075
+t seq 1b5b3132323b3575 1b5b3132323b3575
+t seq 32 32
+t seq 1b1b 1b1b
+t seq 75 75
+t seq 32 32
+t seq 1b5b323075 1b5b323075
+held .
+feed 1b50711b5c5d
+t seq 1b50711b5c 1b50711b5c
+t seq 5d 5d
+held .
+case
+feed 1b5d616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161
+t seq 1b5d616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161 1b5d616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+t seq 61 61
+held .
+close
+held .
+case
+feed 1b5b3131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131316d
+t seq 1b5b3131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131 1b5b3131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 31 31
+t seq 6d 6d
+held .
+close
+held .
+case
+feed 1b5b31313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131316d
+t seq 1b5b31313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131316d 1b5b31313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131316d
+held .
+close
+held .
+case
+feed 1b5b3131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131316d
+t seq 1b5b3131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131 1b5b3131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131
+t seq 31 31
+t seq 6d 6d
+held .
+close
+held .
+case
+feed 1b5b31313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131
+t seq 1b5b3131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131 1b5b3131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131
+t seq 31 31
+t seq 31 31
+held .
+close
+held .

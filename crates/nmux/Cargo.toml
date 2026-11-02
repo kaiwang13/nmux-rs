@@ -1,0 +1,16 @@
+[package]
+name = "nmux"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Terminal sessions that survive anything, with your terminal's own scrollback"
+
+[[bin]]
+name = "nmux"
+path = "src/main.rs"
+
+[dependencies]
+
+[lints]
+workspace = true

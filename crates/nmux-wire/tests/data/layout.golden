@@ -1,0 +1,122 @@
+{"fn":"sessionDir","args":["abc123"],"path":"/run/user/1000/nmux/s/abc123"}
+{"fn":"ctlSock","args":["abc123"],"path":"/run/user/1000/nmux/s/abc123/ctl.sock"}
+{"fn":"ptySock","args":["abc123"],"path":"/run/user/1000/nmux/s/abc123/pty.sock"}
+{"fn":"holderLock","args":["abc123"],"path":"/run/user/1000/nmux/s/abc123/holder.lock"}
+{"fn":"sessiondLock","args":["abc123"],"path":"/run/user/1000/nmux/s/abc123/sessiond.lock"}
+{"fn":"holderJson","args":["abc123"],"path":"/run/user/1000/nmux/s/abc123/holder.json"}
+{"fn":"agentLink","args":["abc123"],"path":"/run/user/1000/nmux/s/abc123/agent.sock"}
+{"fn":"sessionDir","args":["A"],"path":"/run/user/1000/nmux/s/A"}
+{"fn":"ctlSock","args":["A"],"path":"/run/user/1000/nmux/s/A/ctl.sock"}
+{"fn":"ptySock","args":["A"],"path":"/run/user/1000/nmux/s/A/pty.sock"}
+{"fn":"holderLock","args":["A"],"path":"/run/user/1000/nmux/s/A/holder.lock"}
+{"fn":"sessiondLock","args":["A"],"path":"/run/user/1000/nmux/s/A/sessiond.lock"}
+{"fn":"holderJson","args":["A"],"path":"/run/user/1000/nmux/s/A/holder.json"}
+{"fn":"agentLink","args":["A"],"path":"/run/user/1000/nmux/s/A/agent.sock"}
+{"fn":"sessionDir","args":["a.b_c-d"],"path":"/run/user/1000/nmux/s/a.b_c-d"}
+{"fn":"ctlSock","args":["a.b_c-d"],"path":"/run/user/1000/nmux/s/a.b_c-d/ctl.sock"}
+{"fn":"ptySock","args":["a.b_c-d"],"path":"/run/user/1000/nmux/s/a.b_c-d/pty.sock"}
+{"fn":"holderLock","args":["a.b_c-d"],"path":"/run/user/1000/nmux/s/a.b_c-d/holder.lock"}
+{"fn":"sessiondLock","args":["a.b_c-d"],"path":"/run/user/1000/nmux/s/a.b_c-d/sessiond.lock"}
+{"fn":"holderJson","args":["a.b_c-d"],"path":"/run/user/1000/nmux/s/a.b_c-d/holder.json"}
+{"fn":"agentLink","args":["a.b_c-d"],"path":"/run/user/1000/nmux/s/a.b_c-d/agent.sock"}
+{"fn":"sessionDir","args":["xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],"path":"/run/user/1000/nmux/s/xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"}
+{"fn":"ctlSock","args":["xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],"path":"/run/user/1000/nmux/s/xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy/ctl.sock"}
+{"fn":"ptySock","args":["xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],"path":"/run/user/1000/nmux/s/xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy/pty.sock"}
+{"fn":"holderLock","args":["xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],"path":"/run/user/1000/nmux/s/xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy/holder.lock"}
+{"fn":"sessiondLock","args":["xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],"path":"/run/user/1000/nmux/s/xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy/sessiond.lock"}
+{"fn":"holderJson","args":["xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],"path":"/run/user/1000/nmux/s/xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy/holder.json"}
+{"fn":"agentLink","args":["xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],"path":"/run/user/1000/nmux/s/xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy/agent.sock"}
+{"fn":"sessionDir","args":["xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],"error":"invalid session id: \"xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\""}
+{"fn":"ctlSock","args":["xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],"error":"invalid session id: \"xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\""}
+{"fn":"ptySock","args":["xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],"error":"invalid session id: \"xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\""}
+{"fn":"holderLock","args":["xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],"error":"invalid session id: \"xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\""}
+{"fn":"sessiondLock","args":["xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],"error":"invalid session id: \"xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\""}
+{"fn":"holderJson","args":["xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],"error":"invalid session id: \"xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\""}
+{"fn":"agentLink","args":["xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],"error":"invalid session id: \"xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\""}
+{"fn":"sessionDir","args":[""],"error":"invalid session id: \"\""}
+{"fn":"ctlSock","args":[""],"error":"invalid session id: \"\""}
+{"fn":"ptySock","args":[""],"error":"invalid session id: \"\""}
+{"fn":"holderLock","args":[""],"error":"invalid session id: \"\""}
+{"fn":"sessiondLock","args":[""],"error":"invalid session id: \"\""}
+{"fn":"holderJson","args":[""],"error":"invalid session id: \"\""}
+{"fn":"agentLink","args":[""],"error":"invalid session id: \"\""}
+{"fn":"sessionDir","args":[".hidden"],"error":"invalid session id: \".hidden\""}
+{"fn":"ctlSock","args":[".hidden"],"error":"invalid session id: \".hidden\""}
+{"fn":"ptySock","args":[".hidden"],"error":"invalid session id: \".hidden\""}
+{"fn":"holderLock","args":[".hidden"],"error":"invalid session id: \".hidden\""}
+{"fn":"sessiondLock","args":[".hidden"],"error":"invalid session id: \".hidden\""}
+{"fn":"holderJson","args":[".hidden"],"error":"invalid session id: \".hidden\""}
+{"fn":"agentLink","args":[".hidden"],"error":"invalid session id: \".hidden\""}
+{"fn":"sessionDir","args":["-x"],"error":"invalid session id: \"-x\""}
+{"fn":"ctlSock","args":["-x"],"error":"invalid session id: \"-x\""}
+{"fn":"ptySock","args":["-x"],"error":"invalid session id: \"-x\""}
+{"fn":"holderLock","args":["-x"],"error":"invalid session id: \"-x\""}
+{"fn":"sessiondLock","args":["-x"],"error":"invalid session id: \"-x\""}
+{"fn":"holderJson","args":["-x"],"error":"invalid session id: \"-x\""}
+{"fn":"agentLink","args":["-x"],"error":"invalid session id: \"-x\""}
+{"fn":"sessionDir","args":[".."],"error":"invalid session id: \"..\""}
+{"fn":"ctlSock","args":[".."],"error":"invalid session id: \"..\""}
+{"fn":"ptySock","args":[".."],"error":"invalid session id: \"..\""}
+{"fn":"holderLock","args":[".."],"error":"invalid session id: \"..\""}
+{"fn":"sessiondLock","args":[".."],"error":"invalid session id: \"..\""}
+{"fn":"holderJson","args":[".."],"error":"invalid session id: \"..\""}
+{"fn":"agentLink","args":[".."],"error":"invalid session id: \"..\""}
+{"fn":"sessionDir","args":["a/b"],"error":"invalid session id: \"a/b\""}
+{"fn":"ctlSock","args":["a/b"],"error":"invalid session id: \"a/b\""}
+{"fn":"ptySock","args":["a/b"],"error":"invalid session id: \"a/b\""}
+{"fn":"holderLock","args":["a/b"],"error":"invalid session id: \"a/b\""}
+{"fn":"sessiondLock","args":["a/b"],"error":"invalid session id: \"a/b\""}
+{"fn":"holderJson","args":["a/b"],"error":"invalid session id: \"a/b\""}
+{"fn":"agentLink","args":["a/b"],"error":"invalid session id: \"a/b\""}
+{"fn":"sessionDir","args":["a b"],"error":"invalid session id: \"a b\""}
+{"fn":"ctlSock","args":["a b"],"error":"invalid session id: \"a b\""}
+{"fn":"ptySock","args":["a b"],"error":"invalid session id: \"a b\""}
+{"fn":"holderLock","args":["a b"],"error":"invalid session id: \"a b\""}
+{"fn":"sessiondLock","args":["a b"],"error":"invalid session id: \"a b\""}
+{"fn":"holderJson","args":["a b"],"error":"invalid session id: \"a b\""}
+{"fn":"agentLink","args":["a b"],"error":"invalid session id: \"a b\""}
+{"fn":"sessionDir","args":["tab\t"],"error":"invalid session id: \"tab\\t\""}
+{"fn":"ctlSock","args":["tab\t"],"error":"invalid session id: \"tab\\t\""}
+{"fn":"ptySock","args":["tab\t"],"error":"invalid session id: \"tab\\t\""}
+{"fn":"holderLock","args":["tab\t"],"error":"invalid session id: \"tab\\t\""}
+{"fn":"sessiondLock","args":["tab\t"],"error":"invalid session id: \"tab\\t\""}
+{"fn":"holderJson","args":["tab\t"],"error":"invalid session id: \"tab\\t\""}
+{"fn":"agentLink","args":["tab\t"],"error":"invalid session id: \"tab\\t\""}
+{"fn":"sessionDir","args":["café"],"error":"invalid session id: \"café\""}
+{"fn":"ctlSock","args":["café"],"error":"invalid session id: \"café\""}
+{"fn":"ptySock","args":["café"],"error":"invalid session id: \"café\""}
+{"fn":"holderLock","args":["café"],"error":"invalid session id: \"café\""}
+{"fn":"sessiondLock","args":["café"],"error":"invalid session id: \"café\""}
+{"fn":"holderJson","args":["café"],"error":"invalid session id: \"café\""}
+{"fn":"agentLink","args":["café"],"error":"invalid session id: \"café\""}
+{"fn":"sessionDir","args":["a\n"],"error":"invalid session id: \"a\\n\""}
+{"fn":"ctlSock","args":["a\n"],"error":"invalid session id: \"a\\n\""}
+{"fn":"ptySock","args":["a\n"],"error":"invalid session id: \"a\\n\""}
+{"fn":"holderLock","args":["a\n"],"error":"invalid session id: \"a\\n\""}
+{"fn":"sessiondLock","args":["a\n"],"error":"invalid session id: \"a\\n\""}
+{"fn":"holderJson","args":["a\n"],"error":"invalid session id: \"a\\n\""}
+{"fn":"agentLink","args":["a\n"],"error":"invalid session id: \"a\\n\""}
+{"fn":"sessionDir","args":["\"q\""],"error":"invalid session id: \"\\\"q\\\"\""}
+{"fn":"ctlSock","args":["\"q\""],"error":"invalid session id: \"\\\"q\\\"\""}
+{"fn":"ptySock","args":["\"q\""],"error":"invalid session id: \"\\\"q\\\"\""}
+{"fn":"holderLock","args":["\"q\""],"error":"invalid session id: \"\\\"q\\\"\""}
+{"fn":"sessiondLock","args":["\"q\""],"error":"invalid session id: \"\\\"q\\\"\""}
+{"fn":"holderJson","args":["\"q\""],"error":"invalid session id: \"\\\"q\\\"\""}
+{"fn":"agentLink","args":["\"q\""],"error":"invalid session id: \"\\\"q\\\"\""}
+{"fn":"holderSpec","args":["abc123",0],"path":"/run/user/1000/nmux/s/abc123/holder-0.json"}
+{"fn":"holderSpec","args":["abc123",1],"path":"/run/user/1000/nmux/s/abc123/holder-1.json"}
+{"fn":"holderSpec","args":["abc123",42],"path":"/run/user/1000/nmux/s/abc123/holder-42.json"}
+{"fn":"holderSpec","args":["abc123",9007199254740991],"path":"/run/user/1000/nmux/s/abc123/holder-9007199254740991.json"}
+{"fn":"holderSpec","args":["abc123",9007199254740992],"error":"invalid holder gen: 9007199254740992"}
+{"fn":"holderSpec","args":["..",1],"error":"invalid session id: \"..\""}
+{"fn":"logFile","args":["abc123","holder"],"path":"/run/user/1000/nmux/log/abc123/holder.log"}
+{"fn":"logFile","args":["a/b","holder"],"error":"invalid session id: \"a/b\""}
+{"fn":"logFile","args":["abc123","sessiond"],"path":"/run/user/1000/nmux/log/abc123/sessiond.log"}
+{"fn":"logFile","args":["a/b","sessiond"],"error":"invalid session id: \"a/b\""}
+{"fn":"logFile","args":["abc123","a.b"],"path":"/run/user/1000/nmux/log/abc123/a.b.log"}
+{"fn":"logFile","args":["a/b","a.b"],"error":"invalid session id: \"a/b\""}
+{"fn":"logFile","args":["abc123",""],"error":"invalid component: \"\""}
+{"fn":"logFile","args":["a/b",""],"error":"invalid session id: \"a/b\""}
+{"fn":"logFile","args":["abc123","../x"],"error":"invalid component: \"../x\""}
+{"fn":"logFile","args":["a/b","../x"],"error":"invalid session id: \"a/b\""}
+{"fn":"logDir","args":[],"path":"/run/user/1000/nmux/log"}
