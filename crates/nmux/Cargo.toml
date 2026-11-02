@@ -12,6 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 nmux-holder.workspace = true
+nmux-server.workspace = true
 
 [dev-dependencies]
 nmux-io.workspace = true

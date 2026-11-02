@@ -252,6 +252,7 @@ impl Server {
     fn start_failed(&mut self, error: &str) {
         self.starting = false;
         self.started = true;
+        self.start_failed = true;
         self.log(Level::Error, "start.failed", &[("error", json!(error))]);
         self.end(false);
     }

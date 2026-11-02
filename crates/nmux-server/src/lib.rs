@@ -11,5 +11,6 @@ pub mod core;
 pub mod input;
 pub mod messages;
 pub mod output;
+pub mod run;
 pub mod session;
 pub mod spec;

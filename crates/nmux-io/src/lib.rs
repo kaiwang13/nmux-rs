@@ -14,6 +14,6 @@ pub use buf::{InBuf, OutBuf, ReadStatus};
 pub use conn::{Conn, FramedConn, Listener, ReadEnd};
 pub use mio::net::UnixStream;
 pub use mio::unix::SourceFd;
-pub use mio::{Interest, Registry, Token};
+pub use mio::{Interest, Registry, Token, Waker};
 pub use reactor::{Reactor, Ready, SIGNAL_TOKEN};
 pub use time::{Now, Time, TimerId, Timers};

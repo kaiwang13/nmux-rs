@@ -186,6 +186,7 @@ dependencies = [
  "nmux-holder",
  "nmux-io",
  "nmux-platform",
+ "nmux-server",
  "nmux-wire",
  "rustix",
  "serde_json",

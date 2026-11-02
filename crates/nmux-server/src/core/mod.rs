@@ -242,6 +242,7 @@ pub struct Server {
     disposed: bool,
     starting: bool,
     started: bool,
+    start_failed: bool,
     shell: Option<ShellTracker>,
     mark_token: Option<String>,
     spool: Option<Spool>,
@@ -380,6 +381,7 @@ impl Server {
             disposed: false,
             starting: false,
             started: false,
+            start_failed: false,
             mark_token,
             spool: o.spool,
             agent_lenders: Vec::new(),
@@ -418,6 +420,16 @@ impl Server {
     /// The session's id.
     pub fn id(&self) -> &str {
         &self.spec.id
+    }
+
+    /// Whether the session started, or would have had nothing gone wrong starting it.
+    pub fn started_ok(&self) -> bool {
+        !self.start_failed
+    }
+
+    /// How the child last ended, as the record says it.
+    pub fn last_exit(&self) -> Option<Value> {
+        serde_json::to_value(&self.machine.last_exit).ok()
     }
 
     /// When the next timer is due.

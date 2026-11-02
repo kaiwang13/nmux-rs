@@ -538,9 +538,9 @@ impl Server {
                     r.next_argv = Some(argv.clone());
                 }
                 if self.machine.exited {
-                    self.respawn_with(argv)
+                    self.respawn_with(argv);
                 } else {
-                    self.restart()
+                    self.restart();
                 }
                 ok(json!({}))
             }

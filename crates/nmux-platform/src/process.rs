@@ -264,3 +264,8 @@ fn stop(child: &mut Child) {
         std::thread::sleep(Duration::from_millis(5));
     }
 }
+
+/// This machine's host name, as `os.hostname()` gives it.
+pub fn hostname() -> String {
+    rustix::system::uname().nodename().to_string_lossy().into_owned()
+}
