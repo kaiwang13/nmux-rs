@@ -332,24 +332,64 @@ fn encode(row: &Row, attrs: &Attrs, out: &mut Vec<u8>) -> u32 {
         put_varint(out, text.len());
         out.extend_from_slice(text.as_bytes());
     }
-    for c in cells {
-        let content = c.content;
-        if (0x20 | (1 << WIDTH_SHIFT)..0x7f | (1 << WIDTH_SHIFT)).contains(&content) {
-            out.push(low_seven(content as usize));
-        } else if content == NULL_CONTENT {
-            out.push(NULL_BYTE);
-        } else if content == 0 {
-            out.push(HALF_BYTE);
-        } else if content & IS_COMBINED == 0 && plain(content) {
-            let mut buf = [0u8; 4];
-            let ch = char::from_u32(content & 0x1F_FFFF).unwrap_or('\u{FFFD}');
-            out.extend_from_slice(ch.encode_utf8(&mut buf).as_bytes());
+    // The cells go eight at a time, looked at together rather than with a branch for each: most rows are mostly
+    // printable ASCII, and the rest of most are empty cells, each a byte. A row's history push costs about half what it
+    // did a cell at a time.
+    out.reserve(cells.len());
+    let mut eights = cells.chunks_exact(8);
+    for eight in &mut eights {
+        if eight.iter().fold(true, |all, c| all & ascii(c.content)) {
+            out.extend(eight.iter().map(|c| low_seven(c.content as usize)));
+            continue;
+        }
+        let bytes: [u8; 8] = std::array::from_fn(|i| one_byte(eight[i].content));
+        if bytes.contains(&0) {
+            for c in eight {
+                encode_cell(c.content, out);
+            }
         } else {
-            out.push(RAW_BYTE);
-            out.extend_from_slice(&content.to_le_bytes());
+            out.extend_from_slice(&bytes);
         }
     }
+    for c in eights.remainder() {
+        encode_cell(c.content, out);
+    }
     u32::try_from(trimmed).unwrap_or(u32::MAX)
+}
+
+/// Whether a cell holding this word is a printable ASCII character of width 1, which is written as itself.
+#[inline]
+fn ascii(content: u32) -> bool {
+    content.wrapping_sub(0x20 | (1 << WIDTH_SHIFT)) < 0x7f - 0x20
+}
+
+/// The byte a cell is written as when it takes one, and 0 when it takes more.
+#[inline]
+fn one_byte(content: u32) -> u8 {
+    if ascii(content) {
+        low_seven(content as usize)
+    } else if content == NULL_CONTENT {
+        NULL_BYTE
+    } else if content == 0 {
+        HALF_BYTE
+    } else {
+        0
+    }
+}
+
+/// One cell.
+fn encode_cell(content: u32, out: &mut Vec<u8>) {
+    let byte = one_byte(content);
+    if byte != 0 {
+        out.push(byte);
+    } else if content & IS_COMBINED == 0 && plain(content) {
+        let mut buf = [0u8; 4];
+        let ch = char::from_u32(content & 0x1F_FFFF).unwrap_or('\u{FFFD}');
+        out.extend_from_slice(ch.encode_utf8(&mut buf).as_bytes());
+    } else {
+        out.push(RAW_BYTE);
+        out.extend_from_slice(&content.to_le_bytes());
+    }
 }
 
 fn header(bytes: &[u8]) -> (Header, usize, usize, usize) {
@@ -472,6 +512,9 @@ fn visit(bytes: &[u8], wrapped: bool, into: &mut crate::cells::LineBuf) {
 mod tests {
     use super::*;
 
+    /// Puts a kind of cell at a column.
+    type Put = fn(&mut Row, usize);
+
     fn row_of(i: usize, attrs: &mut Attrs) -> Row {
         let red = attrs.intern(Attr { fg: 0x0100_0001, bg: 0 });
         let mut row = Row::new(200, Cell::NULL, i % 3 == 0, i as u64);
@@ -535,5 +578,50 @@ mod tests {
         assert!(back.wrapped);
         assert_eq!(back.id, 7);
         assert!(history.is_empty());
+    }
+
+    #[test]
+    fn cells_written_eight_at_a_time_are_written_as_one_at_a_time_would_be() {
+        let mut attrs = Attrs::default();
+        let kinds: [(&str, Put); 6] = [
+            ("ascii", |r, x| r.set_codepoint(x, u32::from('q'), 1, 0)),
+            ("empty", |r, x| r.set_codepoint(x, 0, 1, 0)),
+            ("wide", |r, x| {
+                r.set_codepoint(x, u32::from('中'), 2, 0);
+                r.set_codepoint(x + 1, 0, 0, 0);
+            }),
+            ("other", |r, x| r.set_codepoint(x, u32::from('é'), 1, 0)),
+            ("raw", |r, x| r.set_codepoint(x, 0x301, 0, 0)),
+            ("combined", |r, x| {
+                r.set_codepoint(x, u32::from('e'), 1, 0);
+                r.add_codepoint(isize::try_from(x).unwrap(), 0x301, 1);
+            }),
+        ];
+        // printable ASCII throughout, and every other cell empty
+        let grounds: [fn(usize) -> u32; 2] = [|_| u32::from('a'), |x| if x % 2 == 0 { u32::from('a') } else { 0 }];
+        for ground in grounds {
+            for (name, put) in kinds {
+                for at in 0..17 {
+                    let mut row = Row::new(24, Cell::NULL, false, 1);
+                    for x in 0..20 {
+                        row.set_codepoint(x, ground(x), 1, 0);
+                    }
+                    put(&mut row, at);
+                    let mut packed = Vec::new();
+                    encode(&row, &attrs, &mut packed);
+                    let stored = row.cells.iter().rposition(|&c| c != Cell::NULL).map_or(0, |i| i + 1);
+                    let mut cells = Vec::new();
+                    for c in &row.cells[..stored] {
+                        encode_cell(c.content, &mut cells);
+                    }
+                    assert!(packed.ends_with(&cells), "{name} at {at}");
+                    let mut history = History::default();
+                    history.push(&row, &attrs);
+                    let mut back = Row::default();
+                    history.pop_back(&mut back, &mut attrs);
+                    assert_eq!((back.cells, back.combined), (row.cells, row.combined), "{name} at {at}");
+                }
+            }
+        }
     }
 }

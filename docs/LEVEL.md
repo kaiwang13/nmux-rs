@@ -11,7 +11,9 @@ with `NMUX_SERVER_BIN` and passes all of `test/conformance`, `test/integration/c
 - `test/integration/{plain-session,managed,flow,drained}.test.js` drive Node's `startSession` in the test's own process, which the
   Rust server is not.
 - Output is lexed twice: once by the pipeline, and again by the emulator from the chunk's bytes. One parse, as `docs/DESIGN.md`
-  has it, needs the chunk to carry its tokens.
+  has it, needs the chunk to carry its tokens, through the edits the emulator makes to them and the places it divides them.
+  The second lex is about a tenth of the emulator's time on plain lines and a quarter on coloured ones (0.3 and 1.4 ms of
+  CPU a MB, of 2.8 and 5.5).
 
 ## For the client and the command
 
