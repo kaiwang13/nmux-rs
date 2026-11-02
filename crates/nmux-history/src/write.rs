@@ -17,6 +17,8 @@ mod scan;
 mod writer;
 
 #[cfg(test)]
+mod differential;
+#[cfg(test)]
 mod tests;
 
 use std::collections::VecDeque;
