@@ -20,8 +20,9 @@ cargo build --release -p nmux          # target/release/nmux
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 TMPDIR=/tmp cargo test --workspace     # tests make unix sockets, whose paths must stay short
-sh tools/conformance.sh                # Node's conformance suite in ../nmux, against this binary
+sh tools/conformance.sh                # Node's suites in ../nmux that take another implementation, against this binary
 ```
 
-`tools/conformance.sh` passes its arguments on to `node --test`, so more of Node's suites can be run the same way, for example
-`../nmux/test/integration/cli.test.js`.
+`tools/conformance.sh` runs Node's conformance suite and the integration suites that start sessions through the SDK or run a
+holder of their own (`cli`, `history`, `managed`, `flow` and `plain-session`), with this binary as the command, the server and
+the holder. Its arguments go to `node --test`, for example `--test-name-pattern`.

@@ -281,3 +281,17 @@ fn forwarded_keys_make_the_last_line_with_the_session_byte_total() {
     let line = s.policy.c.remote.as_mut().unwrap().last_line.take(total).unwrap();
     assert_eq!((line.client.as_str(), line.text.as_str()), ("A", "/exit"));
 }
+
+#[test]
+fn a_client_that_leaves_with_a_lone_esc_held_takes_it_along_and_leaves_nothing_waiting() {
+    // `plain-session.test.js`: a control connection that typed something leaves nothing behind in the router. What it
+    // held goes with it, as Node's tokenizer's close() lets it go: only a paste it opened is closed.
+    let mut s = Setup::new(&[], false);
+    s.input("B", "\x1b");
+    assert!(s.r.deadline().is_some(), "the ESC is held");
+    s.remove("B");
+    assert_eq!(s.r.deadline(), None);
+    s.tick(1000);
+    s.input("A", "x");
+    assert_eq!(s.bytes(), "x");
+}

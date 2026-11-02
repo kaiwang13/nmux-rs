@@ -671,3 +671,89 @@ fn a_time_zone_the_c_library_takes_and_intl_does_not_is_no_reason_to_stop() {
     h.tick(QUIET_MS + 1000);
     assert_eq!(paints(&seen(&mut h, c, &mut term)).len(), 1);
 }
+
+// ---- pausing, and joins held open: the end of test/integration/plain-session.test.js --------------------------------
+
+/// A session with a floor, whose joins go out `chunk` bytes at a time: one is held open until its terminal is said to
+/// have read what was queued, as a slow terminal holds one.
+fn floored(chunk: usize) -> H {
+    let size =
+        json!({ "floorCols": 50, "hardMinCols": 40, "floorRows": 15, "shrinkDebounceMs": 10, "growDebounceMs": 10 });
+    let mut h = H::new(&json!({ "config": { "size": size, "snapshot": { "chunkBytes": chunk } } }), false);
+    h.start(&hello(1, (0, 0)));
+    h.data(0, "$ printf 'a line long enough that a join of it takes several pieces'\r\n");
+    h.holder_sent();
+    h
+}
+
+/// The phase of the one terminal, as `nmux clients` says it.
+fn phase(h: &mut H, k: ConnId) -> String {
+    let listed = res(&h.req(k, "CLIENTS", json!({}))).and_then(|r| r.data).unwrap_or_default();
+    listed["clients"][0]["phase"].as_str().unwrap_or_default().to_owned()
+}
+
+/// What a terminal is sent while it reads everything as it comes, until `done` says it has had enough.
+fn read_until(h: &mut H, c: ConnId, done: impl Fn(&mut H, &[Out]) -> bool) -> Vec<Out> {
+    let mut got = Vec::new();
+    for _ in 0..10_000 {
+        got.extend(h.sent(c));
+        if done(h, &got) {
+            break;
+        }
+        h.event(Event::Drained(c));
+        h.tick(1);
+    }
+    got
+}
+
+#[test]
+fn a_client_below_the_floor_stays_paused_whatever_it_asks_for() {
+    let mut h = floored(65_536);
+    let c = h.attach(80, 24, None, None);
+    let k = h.control();
+    h.sent(c);
+    h.say(c, &Control::Resize { cols: 30, rows: 10 });
+    assert_eq!(phase(&mut h, k), "PAUSED");
+    h.say(c, &Control::Resync { alt: None, skipped: None });
+    h.holder_control(&Control::Gap { from: 70, to: 170 });
+    h.tick(100);
+    assert_eq!(phase(&mut h, k), "PAUSED");
+    assert!(!controls(&h.sent(c)).iter().any(|m| matches!(m, Control::SnapshotBegin { .. })), "nothing was joined");
+    h.say(c, &Control::Resize { cols: 80, rows: 24 });
+    read_until(&mut h, c, |_, got| controls(got).iter().any(|m| matches!(m, Control::SnapshotEnd)));
+    assert_eq!(phase(&mut h, k), "LIVE", "growing back joins it again");
+}
+
+#[test]
+fn what_passes_while_a_client_is_paused_in_a_join_is_made_up_for_when_it_grows_back() {
+    let mut h = floored(16);
+    let c = h.attach(80, 24, None, None);
+    let k = h.control();
+    assert_eq!(phase(&mut h, k), "JOINING", "held open: its terminal has not read the first piece");
+    h.say(c, &Control::Resize { cols: 30, rows: 10 });
+    assert_eq!(phase(&mut h, k), "PAUSED");
+    h.data(70, "during-2\r\n");
+    h.say(c, &Control::Resize { cols: 80, rows: 24 });
+    assert_eq!(phase(&mut h, k), "JOINING", "the join is taken up again");
+    let got = read_until(&mut h, c, |h, got| text(got).contains("during-2") && phase(h, k) == "LIVE");
+    assert!(text(&got).contains("during-2"), "{:?}", text(&got));
+    assert_eq!(phase(&mut h, k), "LIVE");
+}
+
+#[test]
+fn a_client_that_grows_back_during_a_join_is_still_counted_for_the_size() {
+    let mut h = floored(16);
+    let c = h.attach(80, 24, None, None);
+    let k = h.control();
+    h.say(c, &Control::Resize { cols: 30, rows: 10 });
+    assert_eq!(phase(&mut h, k), "PAUSED");
+    h.holder_sent();
+    h.say(c, &Control::Resize { cols: 70, rows: 20 });
+    assert_eq!(phase(&mut h, k), "JOINING");
+    h.tick(100);
+    let sent = h.holder_sent();
+    assert!(
+        controls(&sent).iter().any(|m| matches!(m, Control::Resize { cols: 70, rows: 20 })),
+        "the pty follows: {sent:?}"
+    );
+}

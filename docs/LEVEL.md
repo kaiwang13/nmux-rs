@@ -1,15 +1,15 @@
 # What nmux has that nmux-rs does not yet
 
 The two move together. A change to `../nmux` that this repository has not caught up with is listed here, with where it lives
-there, and taken off when it is ported and the conformance suite passes against this binary. Level with nmux 0.4.2 in what is
-not listed: nmux-vt, nmux-wire, the holder, the emulator, the kept history's writer, and the server, which Node's command runs
-with `NMUX_SERVER_BIN` and passes all of `test/conformance`, `test/integration/cli.test.js` and
-`test/integration/history.test.js` with.
+there, and taken off when it is ported and what `tools/conformance.sh` runs passes against this binary. Level with nmux 0.4.2 in
+what is not listed: nmux-vt, nmux-wire, the holder, the emulator, the kept history's writer, and the server. All of them pass
+Node's conformance suite and its integration suites `cli`, `history`, `managed`, `flow` and `plain-session`, with this binary
+as the command, the server and the holder. What the end of `plain-session.test.js` checks inside Node's server is checked
+here in `crates/nmux-server/tests/core.rs` and `input.rs`; `drained.test.js` checks when Node's sockets say they have drained,
+which the run loop here says itself.
 
 ## For the server
 
-- `test/integration/{plain-session,managed,flow,drained}.test.js` drive Node's `startSession` in the test's own process, which the
-  Rust server is not.
 - Output is lexed twice: once by the pipeline, and again by the emulator from the chunk's bytes. One parse, as `docs/DESIGN.md`
   has it, needs the chunk to carry its tokens, through the edits the emulator makes to them and the places it divides them.
   The second lex is about a tenth of the emulator's time on plain lines and a quarter on coloured ones (0.3 and 1.4 ms of
