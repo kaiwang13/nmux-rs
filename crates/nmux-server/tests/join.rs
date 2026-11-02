@@ -415,3 +415,18 @@ fn origin_mode_with_no_margins_in_a_taller_client_has_nothing_to_count_from() {
     let (term, _) = join(&s, 20, 8);
     assert_eq!((term.active().cursor_y(), term.active().cursor_x()), (5, 2));
 }
+
+#[test]
+fn a_pending_wrap_on_an_alternate_screen_with_history_of_its_own_writes_back_its_own_last_cell() {
+    let mut s = open(10, 6);
+    s.resize(10, 4); // shrinks while the main screen shows: the alternate keeps room
+    let alt = (0..8).map(|i| format!("alt {i}")).collect::<Vec<_>>().join("\r\n");
+    s.feed(&format!("\x1b[?1049h{alt}\r\n0123456789"));
+    assert!(s.emulator.term().alternate().base_y() > 0, "the alternate buffer has history of its own");
+    let (mut term, _) = join(&s, 10, 4);
+    term.write(b"X");
+    s.feed("X");
+    let got = lines(&term.active());
+    let want = lines(&s.emulator.term().active());
+    assert_eq!(got[got.len() - 4..], want[want.len() - 4..]);
+}
