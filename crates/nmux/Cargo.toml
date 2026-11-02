@@ -11,7 +11,13 @@ name = "nmux"
 path = "src/main.rs"
 
 [dependencies]
+nmux-client.workspace = true
+nmux-history.workspace = true
 nmux-holder.workspace = true
+nmux-platform.workspace = true
+nmux-time.workspace = true
+nmux-wire.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
 nmux-io.workspace = true

@@ -190,6 +190,11 @@ pub fn iso(ms: i64) -> String {
     format!("{year}-{:02}-{:02}T{:02}:{:02}:{:02}.{millis:03}Z", t.month(), t.day(), t.hour(), t.minute(), t.second())
 }
 
+/// `Date.parse` for a time as [`iso`] writes it, and the other forms of RFC 3339: milliseconds since 1970, or none.
+pub fn parse_iso(text: &str) -> Option<i64> {
+    text.parse::<Timestamp>().ok().map(Timestamp::as_millisecond)
+}
+
 /// `2026-11-01 14:03:22`, on a clock in `zone`.
 pub fn stamp(ms: i64, zone: &Zone) -> String {
     let w = wall(ms, zone);

@@ -33,10 +33,17 @@ not listed: nmux-vt, nmux-wire, the holder, and the emulator.
 
 ## For the client and the command
 
-- `src/client/history.js`: a pager on a history (`nmux search`, `nmux view`, `nmux new --keep`), the pager waited for whatever
-  happens and given ^C. Reading and searching, gaps as spaces and lost rows as a line are in `nmux-history::read`.
-- The attach client draws a `PAINT` only at the size it was made for, takes it back before any output, an overlay or detaching,
-  forgets it on a resize, and says `flags.paint` and its `colors` in HELLO. Keys typed while it asks the terminal its colours
-  are the session's.
-- `Ctrl+\ h`: the terminal detaches with `drain`, a pager has it on the alternate screen, and it joins again with `sameScreen`
-  (`lend`/`lent` in `attach.js`, `lend`/`takeBack` in `terminal.js`).
+The client and every subcommand are ported, and pass Node's conformance suite and `test/integration/cli.test.js` and
+`history.test.js` with Node's server (`NMUX_SERVER_BIN`). What still differs, and where it is in Node:
+
+- `nmux __server` is not built: until it is, a session's server is the one `NMUX_SERVER_BIN` names (`src/server/run.js`).
+- `nmux doctor` (`src/cli/doctor.js`) has no `node` and `node-pty` lines: it says `nmux`, `native addon: built in` and
+  `pty: built in`.
+- A pattern that JavaScript takes and `fancy-regex` does not is refused, and a bad one is said in `fancy-regex`'s words after
+  `bad pattern: Invalid regular expression: /…/: ` (`new RegExp` in `search` and `wait` of `src/cli/main.js`). `\d`, `\w`,
+  `\s`, `\b`, `.`, lookaround, backreferences and a stray `{` mean what they mean to JavaScript.
+- The picker reads its answer with the terminal's own line editing, where Node's `readline` edits it itself (`pick` in
+  `src/cli/main.js`).
+- `stop --all` and `ls` ask one session after another, where Node asks them all at once.
+- The shell start-up files are built into the binary and written to `run/shell` in the runtime directory, where Node uses its
+  own `shell/` (`src/cli/shells.js`).

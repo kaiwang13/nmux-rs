@@ -1,6 +1,6 @@
 //! `test/unit/time.test.js`, and the times of `test/unit/history-read.test.js`.
 
-use nmux_time::{DAY_MS, Zone, day_of, iso, parse_when, stamp, zone, zone_in, zone_label};
+use nmux_time::{DAY_MS, Zone, day_of, iso, parse_iso, parse_when, stamp, zone, zone_in, zone_label};
 
 /// Milliseconds since 1970 of a time in UTC, month from 0, as `Date.UTC` takes it.
 fn utc(y: i64, mo0: i64, d: i64, h: i64, mi: i64) -> i64 {
@@ -100,4 +100,6 @@ fn a_time_in_json_is_written_as_javascript_writes_it() {
     assert_eq!(iso(0), "1970-01-01T00:00:00.000Z");
     assert_eq!(iso(utc(2026, 10, 1, 22, 3) + 22_007), "2026-11-01T22:03:22.007Z");
     assert_eq!(iso(-1), "1969-12-31T23:59:59.999Z");
+    assert_eq!(parse_iso("2026-11-01T22:03:22.007Z"), Some(utc(2026, 10, 1, 22, 3) + 22_007));
+    assert_eq!(parse_iso("not a time"), None);
 }
