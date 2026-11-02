@@ -1,0 +1,17 @@
+[package]
+name = "nmux-time"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Times as a person reads and writes them, on a clock in a time zone, as Node's Intl shows them"
+
+[dependencies]
+jiff.workspace = true
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

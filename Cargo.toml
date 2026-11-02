@@ -10,6 +10,7 @@ license = "Apache-2.0"
 
 [workspace.dependencies]
 nmux-vt = { path = "crates/nmux-vt" }
+nmux-time = { path = "crates/nmux-time" }
 nmux-wire = { path = "crates/nmux-wire" }
 nmux-platform = { path = "crates/nmux-platform" }
 nmux-io = { path = "crates/nmux-io" }
@@ -19,6 +20,8 @@ nmux-holder = { path = "crates/nmux-holder" }
 nmux-server = { path = "crates/nmux-server" }
 nmux-client = { path = "crates/nmux-client" }
 
+# The system's time zone database, and a copy of it for a system that has none. 0.2.38 was released on 2026-10-06.
+jiff = { version = "=0.2.38", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo", "tzdb-bundle-always"] }
 libc = "0.2.191"
 mio = { version = "1.2", features = ["os-poll", "net"] }
 regex = { version = "1.11", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
