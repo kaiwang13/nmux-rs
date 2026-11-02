@@ -88,7 +88,7 @@ impl Setup {
     }
 
     fn input(&mut self, client: &str, s: &str) {
-        self.policy.client = client.to_owned();
+        client.clone_into(&mut self.policy.client);
         let mut cx =
             Ctx { gates: &self.gates, policy: &mut self.policy, writer: &mut self.holder, focus_wanted: false };
         self.r.on_input(client, s.as_bytes(), self.now, &mut cx);
