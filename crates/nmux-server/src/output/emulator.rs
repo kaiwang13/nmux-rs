@@ -745,7 +745,11 @@ impl Emulator {
                     last.at = last.at.max(at);
                 }
                 _ => {
-                    lines.push(UnwrittenLine { rows: 1, at, text: texts.get(lines.len()).cloned().unwrap_or_default() })
+                    lines.push(UnwrittenLine {
+                        rows: 1,
+                        at,
+                        text: texts.get(lines.len()).cloned().unwrap_or_default(),
+                    });
                 }
             }
         }
@@ -887,6 +891,16 @@ impl Emulator {
     /// The active buffer's scroll margins, 0-based and inclusive.
     pub fn margins(&self) -> (usize, usize) {
         self.term.active().scroll_region()
+    }
+
+    /// History and screen as text: [`Emulator::capture_lines`], a line feed after each.
+    pub fn capture(&self, lines: Option<usize>, ansi: bool) -> String {
+        let mut out = String::new();
+        for line in self.capture_lines(lines, ansi, false) {
+            out.push_str(&line);
+            out.push('\n');
+        }
+        out
     }
 
     /// History and screen as whole lines; the alternate screen stands in for the normal one's screen while a program is on
