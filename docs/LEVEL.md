@@ -35,7 +35,6 @@ not listed: nmux-vt, nmux-wire, the holder, and the emulator.
 
 - `src/client/history.js`: reading, searching, and a pager on a history (`nmux search`, `nmux view`, `nmux new --keep`), gaps
   as spaces, lost rows as a line, the pager waited for whatever happens and given ^C.
-- `src/base/time.js`: times as a person writes them, in a time zone, with `TZ` as the C library writes it.
 - The attach client draws a `PAINT` only at the size it was made for, takes it back before any output, an overlay or detaching,
   forgets it on a resize, and says `flags.paint` and its `colors` in HELLO. Keys typed while it asks the terminal its colours
   are the session's.

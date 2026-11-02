@@ -20,6 +20,7 @@ Each may use only those above it. `tools/` and tests may use anything.
 | Crate | Holds | From `../nmux` |
 |---|---|---|
 | `nmux-vt` | The one parser: output tokens, input tokens, keys, modes, marks. No dependencies | `src/vt` |
+| `nmux-time` | Times as a person reads and writes them, in a time zone, as `Intl` shows them. Only `jiff` | `src/base/time.js` |
 | `nmux-wire` | Frames, messages, holder wire, layout | `src/wire` |
 | `nmux-platform` | Everything that differs between Linux and macOS, behind one surface | `src/platform`, `native/` |
 | `nmux-io` | The reactor: readiness, timers, signals, buffered connections | |
