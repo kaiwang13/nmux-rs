@@ -3,9 +3,7 @@
 
 use std::os::fd::{AsFd, OwnedFd};
 
-use nmux_platform::{
-    RawMode, Shield, Signal, is_terminal, kill, open_slave, pid, set_winsize, signal_number, window_size,
-};
+use nmux_platform::{RawMode, Shield, Signal, is_terminal, open_slave, set_winsize, signal_number, window_size};
 use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
 use rustix::termios::{InputModes, LocalModes, OutputModes, SpecialCodeIndex, tcgetattr};
 
@@ -63,8 +61,12 @@ fn signals_are_named_as_node_names_them() {
 #[test]
 fn a_shield_outlives_the_signals_a_pager_shares_with_this_process() {
     let shield = Shield::raise(&[Signal::Int, Signal::Quit]).unwrap();
-    kill(pid(), Signal::Int).unwrap();
-    kill(pid(), Signal::Quit).unwrap();
+    // To this thread, which has them before `raise` returns. One sent to the process could be taken by another of the
+    // test's threads later, once the shield is gone, and end it.
+    for signal in [libc::SIGINT, libc::SIGQUIT] {
+        // SAFETY: raise only sends a signal, whose handler, the shield's, does nothing.
+        assert_eq!(unsafe { libc::raise(signal) }, 0);
+    }
     // Still here: the test would have ended with the process otherwise.
     drop(shield);
 }
