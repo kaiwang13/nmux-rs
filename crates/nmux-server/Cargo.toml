@@ -13,6 +13,7 @@ nmux-platform.workspace = true
 nmux-term.workspace = true
 nmux-vt.workspace = true
 nmux-wire.workspace = true
+regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
