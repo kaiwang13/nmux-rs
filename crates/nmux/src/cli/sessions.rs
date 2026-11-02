@@ -464,6 +464,16 @@ pub fn status_of(paths: &Paths, id: &str) -> Option<Value> {
     r.ok.then_some(r.data)
 }
 
+/// `f` for each item at once, as Node's `Promise.all` asks every session together: one that does not answer costs its wait
+/// once, not once for each session after it. The answers are in the items' order.
+pub fn at_once<T: Send, R: Send>(items: Vec<T>, f: impl Fn(T) -> R + Sync) -> Vec<R> {
+    let f = &f;
+    std::thread::scope(|scope| {
+        let asked: Vec<_> = items.into_iter().map(|item| scope.spawn(move || f(item))).collect();
+        asked.into_iter().map(|a| a.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))).collect()
+    })
+}
+
 /// Milliseconds since 1970.
 pub fn now_ms() -> i64 {
     let d = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();

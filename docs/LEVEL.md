@@ -28,6 +28,5 @@ The client and every subcommand are ported, and pass Node's conformance suite an
   `\s`, `\b`, `.`, lookaround, backreferences and a stray `{` mean what they mean to JavaScript.
 - The picker reads its answer with the terminal's own line editing, where Node's `readline` edits it itself (`pick` in
   `src/cli/main.js`).
-- `stop --all` and `ls` ask one session after another, where Node asks them all at once.
 - The shell start-up files are built into the binary and written to `run/shell` in the runtime directory, where Node uses its
   own `shell/` (`src/cli/shells.js`).

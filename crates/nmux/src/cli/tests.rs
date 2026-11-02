@@ -314,3 +314,12 @@ fn a_shell_started_as_a_person_would_start_one_is_pointed_at_nmuxs_start_up_file
     assert_eq!(with_marks(&words(&["bash", "-c", "x"]), &env, dir), None, "arguments mean something particular");
     assert_eq!(with_marks(&words(&["/bin/sh"]), &env, dir), None);
 }
+
+#[test]
+fn at_once_answers_in_the_order_asked_whichever_comes_first() {
+    let slow_first = super::sessions::at_once(vec![30_u64, 0, 10], |ms| {
+        std::thread::sleep(std::time::Duration::from_millis(ms));
+        ms
+    });
+    assert_eq!(slow_first, [30, 0, 10]);
+}

@@ -20,8 +20,8 @@ use super::doctor::doctor;
 use super::format::{age, js_text, print_table, short_path, state_text};
 use super::running::{NOT_STARTED_MS, Running};
 use super::sessions::{
-    NewSession, Paths, Session, Spool, create_session, ensure_runtime, is_alive, list_sessions, now_ms, read_json,
-    remove_session, rename_session, resolve_path, start_server, status_of, valid_name, wait_running,
+    NewSession, Paths, Session, Spool, at_once, create_session, ensure_runtime, is_alive, list_sessions, now_ms,
+    read_json, remove_session, rename_session, resolve_path, start_server, status_of, valid_name, wait_running,
 };
 use super::shells::{shell_dir, with_marks};
 use super::{
@@ -440,17 +440,17 @@ impl Cli {
 
     fn ls(&self, args: &[String]) -> Result<i32, CliError> {
         let a = parse_args(args, &["--json"], &[])?;
-        let mut rows = Vec::new();
-        for s in list_sessions(&self.paths) {
-            let mut status = if s.alive { status_of(&self.paths, &s.id) } else { None };
+        let paths = &self.paths;
+        let rows = at_once(list_sessions(paths), |s| {
+            let mut status = if s.alive { status_of(paths, &s.id) } else { None };
             if let Some(Value::Object(st)) = &mut status {
                 let foreground = foreground_of(st);
                 let cwd = foreground.as_ref().and_then(|f| f.get("cwd").cloned()).unwrap_or(Value::Null);
                 st.insert("foreground".to_owned(), foreground.map_or(Value::Null, Value::Object));
                 st.insert("cwd".to_owned(), cwd);
             }
-            rows.push((s, status));
-        }
+            (s, status)
+        });
         if a.flag("--json") {
             let list: Vec<Value> = rows
                 .iter()
@@ -600,34 +600,9 @@ impl Cli {
         } else {
             vec![self.resolve(a.rest.first().map(String::as_str))?]
         };
-        for s in targets {
-            self.stop_one(&s)?;
-        }
+        let paths = &self.paths;
+        at_once(targets, |s| stop_one(paths, &s)).into_iter().collect::<Result<Vec<()>, CliError>>()?;
         Ok(0)
-    }
-
-    /// Asks until the session has gone: a server that is restarting will be back within moments.
-    fn stop_one(&self, s: &Session) -> Result<(), CliError> {
-        if !s.alive {
-            remove_session(&self.paths, &s.id);
-            return Ok(());
-        }
-        let deadline = Instant::now() + Duration::from_millis(STOP_WAIT_MS);
-        while is_alive(&self.paths, &s.id) && Instant::now() < deadline {
-            // The connection may go, which it does as a session ends.
-            if let Ok(r) = control_request(&self.paths.ctl_sock(&s.id), "STOP", json!({}), STOP_WAIT_MS, "nmux") {
-                if !r.ok {
-                    let error = r.error.unwrap_or_else(|| "null".to_owned());
-                    return Err(CliError::Error(format!("session '{}': {error}", s.name)));
-                }
-            }
-            sleep(STOP_RETRY_MS);
-        }
-        if is_alive(&self.paths, &s.id) {
-            return Err(CliError::Error(format!("session '{}' did not stop", s.name)));
-        }
-        remove_session(&self.paths, &s.id);
-        Ok(())
     }
 
     fn restart(&self, args: &[String]) -> Result<i32, CliError> {
@@ -1253,4 +1228,28 @@ struct NewOptions {
     integration: bool,
     spool: Option<u64>,
     keep: Option<bool>,
+}
+
+/// Asks until the session has gone: a server that is restarting will be back within moments.
+fn stop_one(paths: &Paths, s: &Session) -> Result<(), CliError> {
+    if !s.alive {
+        remove_session(paths, &s.id);
+        return Ok(());
+    }
+    let deadline = Instant::now() + Duration::from_millis(STOP_WAIT_MS);
+    while is_alive(paths, &s.id) && Instant::now() < deadline {
+        // the connection may go, which it does as a session ends
+        if let Ok(r) = control_request(&paths.ctl_sock(&s.id), "STOP", json!({}), STOP_WAIT_MS, "nmux")
+            && !r.ok
+        {
+            let error = r.error.unwrap_or_else(|| "null".to_owned());
+            return Err(CliError::Error(format!("session '{}': {error}", s.name)));
+        }
+        sleep(STOP_RETRY_MS);
+    }
+    if is_alive(paths, &s.id) {
+        return Err(CliError::Error(format!("session '{}' did not stop", s.name)));
+    }
+    remove_session(paths, &s.id);
+    Ok(())
 }
