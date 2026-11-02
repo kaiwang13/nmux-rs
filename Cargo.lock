@@ -244,6 +244,7 @@ dependencies = [
  "nmux-time",
  "serde",
  "serde_json",
+ "unicode-ident",
 ]
 
 [[package]]

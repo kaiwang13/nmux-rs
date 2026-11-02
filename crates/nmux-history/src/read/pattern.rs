@@ -1,20 +1,20 @@
 //! A pattern as a person gives one to `nmux search` or `nmux wait --text`: JavaScript's regular expressions, which the Node
-//! code compiles with `new RegExp`. They are translated into `fancy-regex`'s syntax, which has the lookaround and the
-//! backreferences JavaScript has: `\d`, `\w`, `\s` and `\b` are JavaScript's own, ASCII digits and word characters and its
-//! set of spaces, `.` stops at the line ends JavaScript knows, and a `{` or `]` that starts nothing is the character itself.
+//! code compiles with `new RegExp(source, flags)`, without the `u` flag. It is read as V8 reads it ([`parse`]), refused
+//! with V8's words where V8 refuses it, and written for `fancy-regex` so that it means what it means to JavaScript
+//! ([`emit`]): over UTF-16 code units, with JavaScript's case folding, line ends and empty backreferences. Marking every
+//! match goes on from an empty one a code unit later, as `String.prototype.replace` does.
+//!
+//! What still differs, with an example of each in `tests/patterns.rs`: a group repeated by a quantifier keeps what it
+//! captured from one time round to the next, where JavaScript forgets it; a repeated group that has matched nothing stops,
+//! where JavaScript goes on to its other alternatives; and a lookbehind of more than one length is refused when it has a
+//! backreference in it, or `\b` inside a group. A count beyond a thousand is no bound, or one never met.
 
-use std::fmt::Write as _;
+mod emit;
+mod parse;
+
+use std::borrow::Cow;
 
 use fancy_regex::{Regex, RegexBuilder};
-
-/// What `\s` is in JavaScript, as the inside of a class.
-const SPACE: &str = r"\t\n\x0B\x0C\r\x20\xA0\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}";
-const DIGIT: &str = "0-9";
-const WORD: &str = "0-9A-Za-z_";
-/// `\b` between ASCII word characters and the rest, which `fancy-regex` can only say with lookaround.
-const BOUNDARY: &str = r"(?:(?<=[0-9A-Za-z_])(?![0-9A-Za-z_])|(?<![0-9A-Za-z_])(?=[0-9A-Za-z_]))";
-/// `\B`.
-const NOT_BOUNDARY: &str = r"(?:(?<=[0-9A-Za-z_])(?=[0-9A-Za-z_])|(?<![0-9A-Za-z_])(?![0-9A-Za-z_]))";
 
 /// A compiled pattern.
 #[derive(Clone, Debug)]
@@ -27,204 +27,86 @@ impl Pattern {
     /// for a person, after `bad pattern: `.
     pub fn new(source: &str, ignore_case: bool, multi_line: bool) -> Result<Self, String> {
         let flags = format!("{}{}", if ignore_case { "i" } else { "" }, if multi_line { "m" } else { "" });
-        let invalid = |why: &str| format!("Invalid regular expression: /{source}/{flags}: {why}");
-        let translated = translate(source).map_err(|e| invalid(&e))?;
+        let parsed =
+            parse::parse(source).map_err(|why| format!("Invalid regular expression: /{source}/{flags}: {why}"))?;
+        let mut translated = String::with_capacity(source.len() * 8);
+        let on = if ignore_case { parse::IGNORE_CASE } else { 0 } | if multi_line { parse::MULTI_LINE } else { 0 };
+        emit::emit(&parsed.node, on, &mut translated);
         let re = RegexBuilder::new(&translated)
-            .case_insensitive(ignore_case)
-            .multi_line(multi_line)
             .build()
-            .map_err(|e| invalid(&e.to_string()))?;
+            .map_err(|e| format!("/{source}/{flags} is JavaScript that cannot be matched here: {e}"))?;
+        debug_assert_eq!(re.captures_len(), parsed.captures + 1, "{translated}");
         Ok(Self { re })
     }
 
     /// Whether it matches somewhere in `text`. A search that gives up, which only a pathological pattern makes it do, is no
     /// match.
     pub fn is_match(&self, text: &str) -> bool {
-        self.re.is_match(text).unwrap_or(false)
+        self.re.is_match(units(text).as_ref()).unwrap_or(false)
     }
 
     /// `text` with every match between `before` and `after`.
     pub fn highlight(&self, text: &str, before: &str, after: &str) -> String {
+        let units = units(text);
+        let t = units.as_ref();
+        let put = |out: &mut String, s: &str| match &units {
+            Cow::Borrowed(_) => out.push_str(s),
+            Cow::Owned(_) => characters(s, out),
+        };
         let mut out = String::with_capacity(text.len() + 16);
-        let mut last = 0;
-        for m in self.re.find_iter(text) {
-            let Ok(m) = m else { break };
-            out.push_str(&text[last..m.start()]);
+        let (mut last, mut from) = (0, 0);
+        while let Ok(Some(m)) = self.re.find_from_pos(t, from) {
+            put(&mut out, &t[last..m.start()]);
             out.push_str(before);
-            out.push_str(m.as_str());
+            put(&mut out, m.as_str());
             out.push_str(after);
             last = m.end();
+            from = if m.end() > m.start() {
+                m.end()
+            } else {
+                match t[m.end()..].chars().next() {
+                    Some(c) => m.end() + c.len_utf8(),
+                    None => break,
+                }
+            };
         }
-        out.push_str(&text[last..]);
+        put(&mut out, &t[last..]);
         out
     }
 }
 
-/// A character as a literal in `fancy-regex`'s syntax.
-fn literal(out: &mut String, c: char) {
-    if c.is_ascii_punctuation() || c == ' ' {
-        let _ = write!(out, "\\x{:02X}", u32::from(c));
-    } else {
-        out.push(c);
+/// `text` with a character for each UTF-16 code unit, as the pattern was written for: the same text, unless it has a
+/// character beyond U+FFFF or one from U+E000 to U+E7FF.
+fn units(text: &str) -> Cow<'_, str> {
+    // UTF-8 starts every such character with 0xEE or more
+    if text.bytes().all(|b| b < 0xee) {
+        return Cow::Borrowed(text);
     }
-}
-
-/// What one escape after a backslash means, as JavaScript reads it without the `u` flag.
-enum Escape {
-    /// A class: `\d`, `\W`, as the inside of a class, and whether it is negated.
-    Class(&'static str, bool),
-    /// A word boundary, or not one.
-    Boundary(bool),
-    /// One character.
-    Char(char),
-    /// A backreference, by number or by name, as it is written.
-    Back(String),
-}
-
-/// Reads the escape that starts at `chars[i]`, after the backslash, and says how many characters it took.
-fn escape(chars: &[char], i: usize, in_class: bool) -> Result<(Escape, usize), String> {
-    let Some(&c) = chars.get(i) else { return Err("\\ at end of pattern".to_owned()) };
-    let hex = |from: usize, n: usize| -> Option<u32> {
-        let s: String = chars.get(from..from + n)?.iter().collect();
-        if s.len() == n && s.chars().all(|c| c.is_ascii_hexdigit()) { u32::from_str_radix(&s, 16).ok() } else { None }
-    };
-    Ok(match c {
-        'd' => (Escape::Class(DIGIT, false), 1),
-        'D' => (Escape::Class(DIGIT, true), 1),
-        'w' => (Escape::Class(WORD, false), 1),
-        'W' => (Escape::Class(WORD, true), 1),
-        's' => (Escape::Class(SPACE, false), 1),
-        'S' => (Escape::Class(SPACE, true), 1),
-        'b' if in_class => (Escape::Char('\u{8}'), 1),
-        'b' => (Escape::Boundary(true), 1),
-        'B' if !in_class => (Escape::Boundary(false), 1),
-        'n' => (Escape::Char('\n'), 1),
-        'r' => (Escape::Char('\r'), 1),
-        't' => (Escape::Char('\t'), 1),
-        'f' => (Escape::Char('\u{c}'), 1),
-        'v' => (Escape::Char('\u{b}'), 1),
-        '0' if !chars.get(i + 1).is_some_and(char::is_ascii_digit) => (Escape::Char('\0'), 1),
-        '1'..='9' if !in_class => {
-            let n = chars[i..].iter().take_while(|c| c.is_ascii_digit()).count();
-            (Escape::Back(chars[i..i + n].iter().collect()), n)
+    let mut out = String::with_capacity(text.len() + 8);
+    let mut buf = [0u16; 2];
+    for c in text.chars() {
+        for &unit in c.encode_utf16(&mut buf).iter() {
+            out.push(emit::stand_in(unit));
         }
-        'x' => match hex(i + 1, 2).and_then(char::from_u32) {
-            Some(ch) => (Escape::Char(ch), 3),
-            None => (Escape::Char('x'), 1),
-        },
-        'u' => match hex(i + 1, 4) {
-            Some(high @ 0xd800..=0xdbff)
-                if chars.get(i + 5) == Some(&'\\')
-                    && chars.get(i + 6) == Some(&'u')
-                    && hex(i + 7, 4).is_some_and(|low| (0xdc00..=0xdfff).contains(&low)) =>
-            {
-                let low = hex(i + 7, 4).unwrap_or(0xdc00);
-                let ch = char::from_u32(0x10000 + ((high - 0xd800) << 10) + (low - 0xdc00)).unwrap_or('\u{fffd}');
-                (Escape::Char(ch), 11)
-            }
-            Some(unit) => (Escape::Char(char::from_u32(unit).unwrap_or('\u{fffd}')), 5),
-            None => (Escape::Char('u'), 1),
-        },
-        'c' => match chars.get(i + 1) {
-            Some(&l) if l.is_ascii_alphabetic() => (Escape::Char(char::from(l as u8 % 32)), 2),
-            _ => (Escape::Char('\\'), 0),
-        },
-        'k' if !in_class && chars.get(i + 1) == Some(&'<') => {
-            let n = chars[i..].iter().position(|&c| c == '>').ok_or("Invalid named reference")?;
-            (Escape::Back(chars[i..=i + n].iter().collect()), n + 1)
-        }
-        // Anything else stands for itself.
-        c => (Escape::Char(c), 1),
-    })
+    }
+    Cow::Owned(out)
 }
 
-/// A JavaScript pattern in `fancy-regex`'s syntax.
-fn translate(source: &str) -> Result<String, String> {
-    let chars: Vec<char> = source.chars().collect();
-    let mut out = String::with_capacity(source.len() * 2);
-    let mut i = 0;
-    let mut in_class = false;
-    while i < chars.len() {
-        let c = chars[i];
-        i += 1;
-        match c {
-            '\\' => {
-                let (e, used) = escape(&chars, i, in_class)?;
-                i += used;
-                match e {
-                    Escape::Class(set, false) if in_class => out.push_str(set),
-                    Escape::Class(set, negated) => {
-                        let _ = write!(out, "[{}{set}]", if negated { "^" } else { "" });
-                    }
-                    Escape::Boundary(yes) => out.push_str(if yes { BOUNDARY } else { NOT_BOUNDARY }),
-                    Escape::Char(ch) => literal(&mut out, ch),
-                    Escape::Back(name) => {
-                        out.push('\\');
-                        out.push_str(&name);
-                    }
-                }
+/// The text [`units`] made, as the characters it was made from. A surrogate on its own, where a match ended in the middle
+/// of a character, is U+FFFD.
+fn characters(t: &str, out: &mut String) {
+    let mut chars = t.chars().peekable();
+    while let Some(c) = chars.next() {
+        let v = u32::from(c);
+        let low = |c: &char| (0xe400..=0xe7ff).contains(&u32::from(*c));
+        match v {
+            0xe000..=0xe3ff if chars.peek().is_some_and(low) => {
+                let lo = chars.next().map_or(0, |c| u32::from(c) - 0xe400);
+                out.push(char::from_u32(0x10000 + ((v - 0xe000) << 10) + lo).unwrap_or('\u{fffd}'));
             }
-            ']' if in_class => {
-                in_class = false;
-                out.push(']');
-            }
-            '[' if in_class => out.push_str(r"\["),
-            '&' | '~' | '-' if in_class && chars.get(i) == Some(&c) => {
-                literal(&mut out, c);
-                literal(&mut out, c);
-                i += 1;
-            }
-            _ if in_class => out.push(c),
-            '[' => match (chars.get(i), chars.get(i + 1)) {
-                (Some(']'), _) => {
-                    out.push_str(r"[^\x00-\x{10FFFF}]");
-                    i += 1;
-                }
-                (Some('^'), Some(']')) => {
-                    out.push_str(r"[\x00-\x{10FFFF}]");
-                    i += 2;
-                }
-                (Some('^'), _) => {
-                    out.push_str("[^");
-                    i += 1;
-                    in_class = true;
-                }
-                _ => {
-                    out.push('[');
-                    in_class = true;
-                }
-            },
-            '.' => out.push_str(r"[^\n\r\x{2028}\x{2029}]"),
-            '{' => match quantifier(&chars[i..]) {
-                Some(n) => {
-                    out.extend(&chars[i - 1..i + n]);
-                    i += n;
-                }
-                None => literal(&mut out, '{'),
-            },
-            '}' | ']' => literal(&mut out, c),
+            0xe000..=0xe7ff => out.push('\u{fffd}'),
+            0xf0000..=0xf07ff => out.push(char::from_u32(v - 0xf0000 + 0xe000).unwrap_or('\u{fffd}')),
             _ => out.push(c),
         }
-    }
-    if in_class {
-        return Err("Unterminated character class".to_owned());
-    }
-    Ok(out)
-}
-
-/// The length of what follows a `{` that makes it a quantifier, `n}`, `n,}` or `n,m}`, if it does.
-fn quantifier(rest: &[char]) -> Option<usize> {
-    let digits = |from: usize| rest[from..].iter().take_while(|c| c.is_ascii_digit()).count();
-    let n = digits(0);
-    if n == 0 {
-        return None;
-    }
-    match rest.get(n)? {
-        '}' => Some(n + 1),
-        ',' => {
-            let m = digits(n + 1);
-            (rest.get(n + 1 + m)? == &'}').then_some(n + m + 2)
-        }
-        _ => None,
     }
 }

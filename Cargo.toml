@@ -30,6 +30,8 @@ regex = { version = "1.11", default-features = false, features = ["std", "unicod
 rustix = { version = "1.1", features = ["event", "fs", "net", "process", "pty", "stdio", "termios"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# What may name a group in a pattern: Unicode's identifier characters. 1.0.27 is already here for proc-macro2.
+unicode-ident = "=1.0.27"
 unicode-width = "0.2"
 
 [workspace.lints.rust]

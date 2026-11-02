@@ -11,6 +11,7 @@ fancy-regex.workspace = true
 nmux-time.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+unicode-ident.workspace = true
 
 [lints]
 workspace = true

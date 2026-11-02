@@ -22,9 +22,9 @@ The client and every subcommand are ported, and pass Node's conformance suite an
 
 - `nmux doctor` (`src/cli/doctor.js`) has no `node` and `node-pty` lines: it says `nmux`, `native addon: built in` and
   `pty: built in`.
-- A pattern that JavaScript takes and `fancy-regex` does not is refused, and a bad one is said in `fancy-regex`'s words after
-  `bad pattern: Invalid regular expression: /…/: ` (`new RegExp` in `search` and `wait` of `src/cli/main.js`). `\d`, `\w`,
-  `\s`, `\b`, `.`, lookaround, backreferences and a stray `{` mean what they mean to JavaScript.
+- A pattern for `search` or `wait --text` (`new RegExp` in `src/cli/main.js`) is read as V8 reads it, refused in V8's words,
+  and matches what V8 matches, over 2,000 patterns V8 was asked about and 30,000 more at random. Three rare forms still
+  differ, which `crates/nmux-history/src/read/pattern.rs` names.
 - The picker reads its answer with the terminal's own line editing, where Node's `readline` edits it itself (`pick` in
   `src/cli/main.js`).
 - The shell start-up files are built into the binary and written to `run/shell` in the runtime directory, where Node uses its
