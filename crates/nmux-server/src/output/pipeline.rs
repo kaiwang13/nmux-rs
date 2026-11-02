@@ -150,6 +150,18 @@ impl Chunk {
     }
 }
 
+/// The sequence that puts the cursor on `row` the way `form` did, with its column: `rewriteRow`.
+pub fn rewrite_row(form: RowForm, col: Option<u32>, row: u32) -> Vec<u8> {
+    match (form, col) {
+        (RowForm::Home, _) => format!("\x1b[{row};1H"),
+        (RowForm::Cup, None) => format!("\x1b[{row}H"),
+        (RowForm::Cup, Some(col)) => format!("\x1b[{row};{col}H"),
+        (RowForm::Hvp, col) => format!("\x1b[{row};{}f", col.unwrap_or(1)),
+        (RowForm::Vpa, _) => format!("\x1b[{row}d"),
+    }
+    .into_bytes()
+}
+
 /// A token of a repaint being held: all CSI, so nothing but where it is and what it says is needed.
 #[derive(Debug)]
 struct Held {
@@ -392,8 +404,11 @@ impl Pipeline {
                 return;
             }
             tracker.alt = dp.set;
-            let kind =
-                if dp.set { EditKind::AltEnter { saves_cursor: dp.modes().any(|m| m == 1049) } } else { EditKind::AltExit };
+            let kind = if dp.set {
+                EditKind::AltEnter { saves_cursor: dp.modes().any(|m| m == 1049) }
+            } else {
+                EditKind::AltExit
+            };
             self.push_token(t, Some(kind));
             return;
         }
@@ -459,9 +474,10 @@ impl Pipeline {
         }
         match (osc_number(t), t.kind) {
             (Some(0 | 2), Kind::Osc(data)) => {
-                let text = data.iter().position(|&b| b == b';').map_or(String::new(), |i| {
-                    String::from_utf8_lossy(&data[i + 1..]).into_owned()
-                });
+                let text = data
+                    .iter()
+                    .position(|&b| b == b';')
+                    .map_or(String::new(), |i| String::from_utf8_lossy(&data[i + 1..]).into_owned());
                 tracker.title.clone_from(&text);
                 self.push_token(t, Some(EditKind::Title(text)));
                 return;
