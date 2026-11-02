@@ -170,40 +170,7 @@ fn run(spec_path: &Path, recover: bool, wait_for_client: bool) -> Result<i32, Bo
     // a hangup must never end a session; SIGTERM leaves it to the next server
     reactor.catch_signals(&[Signal::Term, Signal::Hup, Signal::Chld])?;
     let waker = Arc::new(Waker::new(reactor.registry(), WAKER)?);
-    let spool = spec.spool.as_ref().map(|s| {
-        let dir = s.dir.clone().map_or_else(|| layout.session_dir(&spec.id).unwrap_or_default(), PathBuf::from);
-        let meta = Meta {
-            id: spec.id.clone(),
-            name: Some(spec.name.clone()),
-            created_at: Some(spec.created_at.clone().unwrap_or_else(|| iso_utc(reactor.now().wall_ms))),
-            cwd: Some(spec.child.cwd.clone()),
-            argv: spec.child.argv.clone(),
-        };
-        let options = write::Options {
-            dir,
-            max_bytes: s.max_bytes,
-            keep: s.keep,
-            meta: Some(meta),
-            wall_now: write::system_clock(),
-        };
-        let mut spool_log = Logger::new(log_path.clone(), "sessiond", &spec.id);
-        let logger = move |level: write::Level, code: &'static str, fields: &[(&'static str, Value)]| {
-            let level = if level == write::Level::Warn { LogLevel::Warn } else { LogLevel::Info };
-            let mut record = Log::new(level, code);
-            for (k, v) in fields {
-                record = record.with(k, v.clone());
-            }
-            spool_log.write(&record, &iso_utc(now_ms()));
-        };
-        let waker = Arc::clone(&waker);
-        Spool::new(
-            options,
-            Box::new(logger),
-            Box::new(move || {
-                let _ = waker.wake();
-            }),
-        )
-    });
+    let spool = open_spool(&spec, &layout, &log_path, &waker, reactor.now().wall_ms);
     let initial_state = spec.state_file.as_deref().and_then(|f| read_json(Path::new(f)));
     let exe = std::env::current_exe()?.to_string_lossy().into_owned();
     let mut server_argv: Vec<String> = vec![exe.clone()];
@@ -258,7 +225,39 @@ fn run(spec_path: &Path, recover: bool, wait_for_client: bool) -> Result<i32, Bo
     Ok(0)
 }
 
-fn now_ms() -> i64 {
+/// The kept history, open, writing on its own thread and waking the reactor when it has answers.
+fn open_spool(spec: &Spec, layout: &Layout, log_path: &Path, waker: &Arc<Waker>, now_ms: i64) -> Option<Spool> {
+    let s = spec.spool.as_ref()?;
+    let dir = s.dir.clone().map_or_else(|| layout.session_dir(&spec.id).unwrap_or_default(), PathBuf::from);
+    let meta = Meta {
+        id: spec.id.clone(),
+        name: Some(spec.name.clone()),
+        created_at: Some(spec.created_at.clone().unwrap_or_else(|| iso_utc(now_ms))),
+        cwd: Some(spec.child.cwd.clone()),
+        argv: spec.child.argv.clone(),
+    };
+    let options =
+        write::Options { dir, max_bytes: s.max_bytes, keep: s.keep, meta: Some(meta), wall_now: write::system_clock() };
+    let mut spool_log = Logger::new(log_path.to_path_buf(), "sessiond", &spec.id);
+    let logger = move |level: write::Level, code: &'static str, fields: &[(&'static str, Value)]| {
+        let level = if level == write::Level::Warn { LogLevel::Warn } else { LogLevel::Info };
+        let mut record = Log::new(level, code);
+        for (k, v) in fields {
+            record = record.with(k, v.clone());
+        }
+        spool_log.write(&record, &iso_utc(now()));
+    };
+    let waker = Arc::clone(waker);
+    Some(Spool::new(
+        options,
+        Box::new(logger),
+        Box::new(move || {
+            let _ = waker.wake();
+        }),
+    ))
+}
+
+fn now() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(0))
