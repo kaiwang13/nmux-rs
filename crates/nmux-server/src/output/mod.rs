@@ -5,6 +5,7 @@ mod emulator;
 mod pipeline;
 mod snapshot;
 mod tracker;
+pub mod watermark;
 
 pub use adapter::{ByeExtra, ClientAdapter, ClientFlags, Context, NOTICE_TITLE_MS, Phase, Titles};
 pub use emulator::{At, Emulator, Keeper, Observer, Pin, Unwritten, UnwrittenLine};

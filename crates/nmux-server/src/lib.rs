@@ -7,5 +7,7 @@
 
 pub mod clients;
 pub mod config;
+pub mod input;
+pub mod messages;
 pub mod output;
 pub mod session;

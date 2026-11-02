@@ -107,8 +107,8 @@ pub trait Observer {
         let _ = (emulator, top);
     }
     /// Rows `from..to` went to the history, which numbers the first `line`.
-    fn on_spooled(&mut self, from: u64, to: u64, line: u64) {
-        let _ = (from, to, line);
+    fn on_spooled(&mut self, emulator: &Emulator, from: u64, to: u64, line: u64) {
+        let _ = (emulator, from, to, line);
     }
 }
 
@@ -641,7 +641,7 @@ impl Emulator {
         let wrapped: Vec<bool> = (first..first + texts.len()).map(|y| normal.is_wrapped(y) == Some(true)).collect();
         let times = self.times_of(from, &wrapped);
         let line = keeper.append(texts, wrapped, offset, times);
-        observer.on_spooled(from, to, line);
+        observer.on_spooled(self, from, to, line);
     }
 
     /// Everything still here goes to the history: the program is over, and nothing will scroll it out now.
