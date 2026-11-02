@@ -33,8 +33,8 @@ not listed: nmux-vt, nmux-wire, the holder, and the emulator.
 
 ## For the client and the command
 
-- `src/client/history.js`: reading, searching, and a pager on a history (`nmux search`, `nmux view`, `nmux new --keep`), gaps
-  as spaces, lost rows as a line, the pager waited for whatever happens and given ^C.
+- `src/client/history.js`: a pager on a history (`nmux search`, `nmux view`, `nmux new --keep`), the pager waited for whatever
+  happens and given ^C. Reading and searching, gaps as spaces and lost rows as a line are in `nmux-history::read`.
 - The attach client draws a `PAINT` only at the size it was made for, takes it back before any output, an overlay or detaching,
   forgets it on a resize, and says `flags.paint` and its `colors` in HELLO. Keys typed while it asks the terminal its colours
   are the session's.
