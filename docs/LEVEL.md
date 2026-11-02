@@ -2,20 +2,14 @@
 
 The two move together. A change to `../nmux` that this repository has not caught up with is listed here, with where it lives
 there, and taken off when it is ported and the conformance suite passes against this binary. Level with nmux 0.4.1 in what is
-not listed: nmux-vt, nmux-wire's frames, the holder, and the emulator.
-
-## In crates that exist
-
-- `nmux-wire` messages:
-  - `DETACH` may say `drain: true`: the client reads on until its BYE, so it is remembered as having everything sent (`_remember`
-    in `src/server/clients/hub.js`).
-  - HELLO's `flags.sameScreen` says the terminal still shows the screen it left, which a returning join then writes over
-    (`overScreen` in `snapshot.js`, `runJoin` in `join.js`).
-  - `PAINT` carries `cols` and `rows`.
-  - `UNWRITTEN` takes `{ansi}`, answers `{first, count, bytes}` with one `rows\tat\ttext` line per line in its OUTPUT, and answers
-    once the spool's queue is on disk (`Session.unwritten`).
+not listed: nmux-vt, nmux-wire, the holder, and the emulator.
 
 ## For the server
+
+- `UNWRITTEN` takes `{ansi}`, answers `{first, count, bytes}` with one `rows\tat\ttext` line per line in its OUTPUT, and answers once the
+  spool's queue is on disk (`Session.unwritten`). A `DETACH` with `drain` is remembered as having everything sent (`_remember` in
+  `src/server/clients/hub.js`), and a HELLO with `flags.sameScreen` is joined over the screen it left (`overScreen` in `snapshot.js`,
+  `runJoin` in `join.js`).
 
 - **Kept history**, byte-identical to Node's files. `src/wire/history.js` is the format; `src/server/output/spool.js` writes it:
   - queued writes that never make the session wait; rows counted and dropped past `QUEUE_BYTES`, and the queue let go once a

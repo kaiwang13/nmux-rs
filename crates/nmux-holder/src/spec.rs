@@ -3,6 +3,7 @@
 
 use std::fmt;
 
+pub use nmux_wire::Colors;
 use serde_json::{Map, Value};
 
 /// The schema a spec must name.
@@ -19,16 +20,6 @@ impl fmt::Display for SpecError {
 }
 
 impl std::error::Error for SpecError {}
-
-/// The colours of the terminal the session was started from, for OSC 10 and 11. Either may be missing, and neither is
-/// trusted: the responder checks each again before it answers with it.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Colors {
-    /// The default foreground.
-    pub fg: Option<String>,
-    /// The default background.
-    pub bg: Option<String>,
-}
 
 /// The holder's timers and limits: `DEFAULT_TIMERS`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -162,7 +153,8 @@ pub struct HolderSpec {
     pub generation: u64,
     /// The runtime directory.
     pub runtime_dir: String,
-    /// See [`Colors`].
+    /// The colours of the terminal the session was started from, for OSC 10 and 11. Neither is trusted: the responder checks
+    /// each again before it answers with it.
     pub term_colors: Option<Colors>,
     /// `TERM` for the program, `xterm-256color` when it is not given.
     pub term: Option<String>,

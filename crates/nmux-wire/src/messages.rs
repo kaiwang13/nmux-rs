@@ -41,7 +41,12 @@ pub enum Control {
         /// How many OUTPUT bytes it had when it left.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         received: Option<u64>,
+        /// It reads on until its BYE, so everything sent before then reaches it, and it is remembered as having it all.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        drain: Option<bool>,
     },
+    /// The client wants the picture behind the screen drawn again: it forgot it, at a new size.
+    Redraw,
     /// The client wants its screen drawn again.
     Resync {
         /// `false`: it has left the alternate screen.
@@ -91,6 +96,18 @@ pub enum Control {
     SnapshotEnd,
     /// A redraw of the screen starts.
     ResyncBegin,
+    /// Something to draw behind the screen, in cells nothing is in, and how to take it back. A terminal of another size
+    /// draws neither.
+    Paint {
+        /// What draws it.
+        bytes: String,
+        /// What takes it back.
+        undo: String,
+        /// The size it was laid out for.
+        cols: u32,
+        /// See `cols`.
+        rows: u32,
+    },
     // ---- either socket, either way ------------------------------------------------------------------------------------
     /// Asks for a [`Control::Pong`] with the same `seq`.
     Ping {
@@ -265,6 +282,9 @@ pub struct Hello {
     /// sends it.
     #[serde(skip_serializing_if = "Option::is_none", with = "present")]
     pub resume: Option<Value>,
+    /// The terminal's own colours, which a tint behind the screen is worked out from. Only an attach client sends them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub colors: Option<Colors>,
     /// How the client takes part.
     pub flags: Flags,
     /// Fields this side does not name.
@@ -302,6 +322,12 @@ pub struct Flags {
     /// Only watches.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub view: Option<bool>,
+    /// Draws a [`Control::Paint`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub paint: Option<bool>,
+    /// The terminal still shows the screen it left, which coming back writes over instead of adding to its scrollback.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub same_screen: Option<bool>,
 }
 
 impl Flags {
@@ -319,6 +345,26 @@ impl Flags {
     pub fn view(&self) -> bool {
         self.view == Some(true)
     }
+
+    /// The client draws what is behind the screen.
+    pub fn paint(&self) -> bool {
+        self.paint == Some(true)
+    }
+
+    /// The terminal still shows the screen it left.
+    pub fn same_screen(&self) -> bool {
+        self.same_screen == Some(true)
+    }
+}
+
+/// A terminal's default colours, as OSC 10 and 11 report them: `rgb:…` or `#…`. Either may be missing.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Colors {
+    /// The default foreground.
+    pub fg: Option<String>,
+    /// The default background.
+    pub bg: Option<String>,
 }
 
 /// Where a terminal had got when its server went, as a BYE says and the next HELLO repeats. A client only passes it on;

@@ -52,10 +52,13 @@ control('HELLO control (ctlclient.js)', { t: 'HELLO', proto: 1, role: 'control',
 control('HELLO control (sdk)', { t: 'HELLO', proto: 1, role: 'control', cols: 0, rows: 0, cursorRow: 0, focus: false, tty: null, pid: 4242, label: 'ccs', termProgram: null, flags: {} });
 control('HELLO attach', { t: 'HELLO', proto: 1, role: 'attach', cols: 120, rows: 40, cursorRow: 12, focus: true, tty: '/dev/pts/3', pid: 4243, label: 'vscode ✓', termProgram: 'vscode', terminal: 'vscode:/dev/pts/3', agent: '/tmp/ssh-x/agent.1', resume: { gen: 2, offset: 12345, cols: 120, rows: 40 }, flags: { shrink: false, allowGated: true, allowSetup: true, view: false } });
 control('HELLO attach with nothing to resume', { t: 'HELLO', proto: 1, role: 'attach', cols: 80, rows: 24, cursorRow: 24, focus: true, tty: null, pid: 4244, label: 'tmux', termProgram: null, terminal: null, agent: null, resume: null, flags: { shrink: true, allowGated: false, allowSetup: false, view: true } });
+control('HELLO attach with colours, after a pager (0.4)', { t: 'HELLO', proto: 1, role: 'attach', cols: 120, rows: 40, cursorRow: 40, focus: true, tty: null, pid: 4245, label: 'xterm', termProgram: null, terminal: 'xterm:-', agent: null, resume: null, colors: { fg: 'rgb:c5c5/c8c8/c6c6', bg: null }, flags: { shrink: false, allowGated: false, allowSetup: false, view: false, paint: true, sameScreen: true } });
 control('HELLO from a newer client', { t: 'HELLO', proto: 2, role: 'attach', cols: 80, rows: 24, cursorRow: 1, focus: false, tty: null, pid: 1, label: 'x', termProgram: null, flags: { shrink: false }, future: { a: [1, 2] } });
 control('REQ', { t: 'REQ', id: 1, op: 'STATUS', args: {} });
 control('REQ with arguments', { t: 'REQ', id: 17, op: 'RUN', args: { text: 'ls -l', queue: true } });
 control('DETACH', { t: 'DETACH', received: 1234567 });
+control('DETACH reading on until its BYE', { t: 'DETACH', received: 77, drain: true });
+control('REDRAW', { t: 'REDRAW' });
 control('RESYNC', { t: 'RESYNC', alt: false, skipped: 4096 });
 control('RESYNC with skipped undefined', { t: 'RESYNC', alt: false, skipped: undefined });
 control('RESIZE', { t: 'RESIZE', cols: 100, rows: 30 });
@@ -87,6 +90,7 @@ control('SNAPSHOT_BEGIN', { t: 'SNAPSHOT_BEGIN', lines: 0, truncatedBefore: null
 control('SNAPSHOT_BEGIN truncated', { t: 'SNAPSHOT_BEGIN', lines: 9000, truncatedBefore: 123456 });
 control('SNAPSHOT_END', { t: 'SNAPSHOT_END' });
 control('RESYNC_BEGIN', { t: 'RESYNC_BEGIN' });
+control('PAINT', { t: 'PAINT', bytes: '\x1b[?25l\x1b[0;38;2;1;2;3m\x1b[3;70H\x1b[9X\x1b[1;1H\x1b[?25h', undo: '\x1b[?25l\x1b[0m\x1b[3;70H\x1b[9X\x1b[1;1H\x1b[?25h', cols: 80, rows: 24 });
 // ---- pty.sock, from the holder: holder/server.js, holder/child.js, holder/main.js ----
 const exit = { t: 'EXIT', code: 0, signal: null, at: '2026-11-01T22:00:00.000Z', shuttingDown: false, detectedBy: 'pty' };
 const hello = { t: 'H_HELLO', proto: 1, holderVersion: '0.2.0', gen: 3, pid: 100, procStart: '12345', child: { pid: 101, procStart: '12346' }, pty: { cols: 120, rows: 40 },
