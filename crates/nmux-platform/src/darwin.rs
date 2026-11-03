@@ -16,8 +16,9 @@ use crate::process::{Capabilities, ProcState, Process, ShutdownEvidence, run_wit
 pub(crate) const CAPABILITIES: Capabilities = Capabilities {
     // libproc says ESRCH for a defunct process, so its parent cannot be read.
     reports_zombie_parent: false,
-    // Closing the master does not hang up the slave here: the child gets no SIGHUP, so a stop goes on to SIGTERM.
-    hangup_on_master_close: false,
+    // Closing the master hangs up the slave here too: the session's leader gets SIGHUP, as the BSD pty driver sends it and
+    // tests/native.rs sees on macOS.
+    hangup_on_master_close: true,
     // Another process's environment has never been measured to be readable here.
     orphan_scan: false,
     proc_source: "libproc",

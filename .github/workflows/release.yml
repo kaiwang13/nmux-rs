@@ -45,7 +45,7 @@ jobs:
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: test
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --no-fail-fast
       - name: build
         run: cargo build --release --locked --target ${{ matrix.target }} --bin nmux
       - name: smoke test the binary
