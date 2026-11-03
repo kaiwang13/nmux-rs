@@ -11,20 +11,22 @@ fn the_bar_is_what_node_draws() {
         let case: Value = serde_json::from_str(line).unwrap();
         let info = &case["info"];
         let zone = nmux_time::zone(info["timeZone"].as_str());
-        let bindings: Vec<(String, String)> = info["keys"]["bindings"]
-            .as_object()
-            .unwrap()
-            .iter()
-            .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_owned()))
-            .collect();
+        let pairs = |v: &Value| -> Vec<(String, String)> {
+            v.as_object()
+                .map_or_else(Vec::new, |o| o.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap().to_owned())).collect())
+        };
+        let bindings = pairs(&info["keys"]["bindings"]);
+        let direct = pairs(&info["keys"]["direct"]);
         let bar = BarInfo {
+            brand: info["brand"].as_str().unwrap_or("nmux"),
             name: info["name"].as_str().unwrap(),
             running: info["running"].as_str(),
             clients: usize::try_from(info["clients"].as_u64().unwrap()).unwrap(),
             now: info["now"].as_i64().unwrap(),
             zone: &zone,
-            leader: info["keys"]["leader"].as_str().unwrap(),
+            leader: info["keys"]["leader"].as_str(),
             bindings: &bindings,
+            direct: &direct,
             truecolor: info["truecolor"].as_bool().unwrap(),
         };
         let cols = usize::try_from(case["cols"].as_u64().unwrap()).unwrap();

@@ -38,7 +38,7 @@ use crate::terminal::{AltTracker, KittyTracker, bar_gone, detach_bytes, modes_of
 
 /// A terminal shorter than this keeps every row for the session, and shows no bar.
 pub const MIN_BAR_ROWS: u32 = 6;
-use crate::text::{self, BRAND, Leaving};
+use crate::text::{self, Leaving, Words};
 
 const SILENCE_MS: u64 = 15_000;
 const SILENCE_CHECK_MS: u64 = 1000;
@@ -85,6 +85,10 @@ pub struct Options {
     pub floor_cols: u32,
     /// See `floor_cols`.
     pub floor_rows: u32,
+    /// `size.hardMinCols`: narrower than this, `--shrink` would not help.
+    pub hard_min_cols: u32,
+    /// What it says, in nmux's words or a program's that embeds it.
+    pub words: Words,
     /// `input.escFlushMs`.
     pub esc_flush_ms: u64,
     /// `input.pasteIdleCloseMs`.
@@ -232,6 +236,8 @@ pub struct Attach {
     actions: Vec<String>,
     floor_cols: u32,
     floor_rows: u32,
+    hard_min_cols: u32,
+    words: Words,
     zone: Zone,
     keys: KeyTable,
     tokenizer: InputTokenizer,
@@ -295,6 +301,8 @@ impl Attach {
             actions: o.actions,
             floor_cols: o.floor_cols,
             floor_rows: o.floor_rows,
+            hard_min_cols: o.hard_min_cols,
+            words: o.words,
             zone: o.zone,
             keys: KeyTable::new(o.keys),
             tokenizer: InputTokenizer::new(o.esc_flush_ms, o.paste_idle_close_ms),
@@ -609,11 +617,11 @@ impl Attach {
             "detach" => self.detach(now),
             "bar" => self.toggle_bar(),
             "help" => {
-                let lines = text::help(&self.name, self.keys.spec());
+                let lines = text::help(&self.words.brand, &self.name, self.keys.spec());
                 self.open_overlay(&lines);
             }
             "clients" => {
-                let lines = text::who_is_attached(&self.name, &self.attached);
+                let lines = text::who_is_attached(&self.words.brand, &self.name, &self.attached);
                 self.open_overlay(&lines);
             }
             other if self.actions.iter().any(|a| a == other) => self.lend(other.to_owned(), now),
@@ -939,10 +947,18 @@ impl Attach {
             let (need_cols, need_rows) = need.unwrap_or((self.floor_cols, self.floor_rows));
             let need_cols = if need_cols == 0 { self.floor_cols } else { need_cols };
             let need_rows = if need_rows == 0 { self.floor_rows } else { need_rows };
-            let message = text::floor_message(code, self.cols, self.rows, need_cols, need_rows);
+            let message = self.words.floor_message(
+                code,
+                (self.cols, self.rows),
+                (need_cols, need_rows),
+                &self.name,
+                self.flags.shrink,
+                self.hard_min_cols,
+            );
             self.write_str(&message);
         } else if size != self.last_refused_size {
-            self.write_str(&format!("{BRAND}: now {size} — still too small; waiting\r\n"));
+            let brand = &self.words.brand;
+            self.write_str(&format!("{brand}: now {size} — still too small; waiting\r\n"));
         }
         self.last_refused_size = size;
     }
@@ -997,7 +1013,8 @@ impl Attach {
             self.title_saved = true;
             self.write_str(TITLE_SAVE);
         }
-        self.write_str(&format!("\x1b]0;{BRAND}: reconnecting…\x07"));
+        let title = format!("\x1b]0;{}: reconnecting…\x07", self.words.brand);
+        self.write_str(&title);
         self.cancel(Timer::Reconnect);
         // A rejoin pushes the whole visible screen into scrollback (cursorRow = rows) before the snapshot.
         self.reconnect_timer = Some(self.timers.set(now.time, delay, Timer::Reconnect));
@@ -1123,7 +1140,7 @@ impl Attach {
         }
         let w = wall(now.wall_ms, &self.zone);
         let hhmm = format!("{:02}:{:02}", w.hour, w.minute);
-        let line = text::detach_line(kind, &self.name, self.others, &hhmm, reason.as_deref());
+        let line = self.words.detach_line(kind, &self.name, self.others, &hhmm, reason.as_deref());
         self.write_str(&line);
         if let Some(text) = text {
             let text = text.replace("\r\n", "\n").replace('\n', "\r\n");
@@ -1137,7 +1154,8 @@ impl Attach {
             }
             last_code.clone_from(&n.code);
             let level = if n.level == "warn" { "warning" } else { "note" };
-            self.write_str(&format!("{BRAND}: {level} {}: {}\r\n", n.code, n.text));
+            let line = format!("{}: {level} {}: {}\r\n", self.words.brand, n.code, n.text);
+            self.write_str(&line);
         }
         self.effects.push(Effect::Raw(false));
         self.effects.push(Effect::Reading(false));

@@ -206,21 +206,31 @@ impl Default for OverlayConfig {
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(default)]
 pub struct KeysConfig {
-    /// The key before each of the others, as `C-\`.
-    pub leader: String,
+    /// The key before each of the others, as `C-\`, or none.
+    #[serde(deserialize_with = "leader")]
+    pub leader: Option<String>,
     /// Each key after the leader and its action, in the file's order.
     #[serde(deserialize_with = "bindings")]
     pub bindings: Vec<(String, String)>,
+    /// Keys that act at once, with no leader.
+    #[serde(deserialize_with = "bindings")]
+    pub direct: Vec<(String, String)>,
 }
 
 impl Default for KeysConfig {
     fn default() -> Self {
         let pairs = [("d", "detach"), ("c", "clients"), ("h", "history"), ("s", "bar"), ("?", "help")];
         Self {
-            leader: "C-\\".to_owned(),
+            leader: Some("C-\\".to_owned()),
             bindings: pairs.iter().map(|(k, a)| ((*k).to_owned(), (*a).to_owned())).collect(),
+            direct: Vec::new(),
         }
     }
+}
+
+/// A leader that is null or empty is none.
+fn leader<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    Ok(Option::<String>::deserialize(d)?.filter(|l| !l.is_empty()))
 }
 
 fn bindings<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<(String, String)>, D::Error> {

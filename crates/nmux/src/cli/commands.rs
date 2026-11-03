@@ -11,6 +11,7 @@ use nmux_client::control::{Incoming, SessionClient};
 use nmux_client::ctl::{CtlError, Reply, control_request};
 use nmux_client::pager::{Output, View, view};
 use nmux_client::run::{Attaching, ask, attach, attach_precheck};
+use nmux_client::text::Words;
 use nmux_history::read::{Kept, Pattern, Target, Window, all_lines_of, kept_under, match_json, match_text, matches};
 use nmux_platform::{command_line, cwd_of, is_locked, is_terminal};
 use nmux_time::{Zone, parse_when, zone};
@@ -251,6 +252,7 @@ impl Cli {
     #[allow(clippy::unnecessary_wraps)] // as every other way a command ends
     fn enter(&self, s: &Session, flags: AttachFlags) -> Result<i32, CliError> {
         let sock = self.paths.ctl_sock(&s.id);
+        let words = Words::default();
         let a = Attaching {
             sock: &sock,
             name: &s.name,
@@ -258,6 +260,7 @@ impl Cli {
             flags,
             env: &self.io.env,
             actions: vec!["history".to_owned()],
+            words: &words,
         };
         let mut actions = |action: &str, take: &mut dyn FnMut() -> bool| {
             if action != "history" {
@@ -337,9 +340,12 @@ impl Cli {
     fn start_and_attach(&mut self, name: Option<&str>, o: NewOptions) -> Result<i32, CliError> {
         let (stdin, stdout) = (io::stdin(), io::stdout());
         let tty = |fd: std::os::fd::BorrowedFd<'_>| is_terminal(fd);
-        if let Some((code, message)) =
-            attach_precheck(tty(std::os::fd::AsFd::as_fd(&stdin)), tty(std::os::fd::AsFd::as_fd(&stdout)), &self.io.env)
-        {
+        if let Some((code, message)) = attach_precheck(
+            tty(std::os::fd::AsFd::as_fd(&stdin)),
+            tty(std::os::fd::AsFd::as_fd(&stdout)),
+            &self.io.env,
+            &Words::default(),
+        ) {
             err(&format!("{message}\n"));
             return Ok(code);
         }

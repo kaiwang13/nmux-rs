@@ -143,13 +143,15 @@ impl Server {
         let Some(c) = self.clients.get(&conn) else { return String::new() };
         let keys = &self.config.keys;
         let info = BarInfo {
+            brand: &self.titles.brand,
             name: &name,
             running: running.as_deref(),
             clients: self.clients.len(),
             now: self.now.wall_ms,
             zone: &self.ambient.zone,
-            leader: &keys.leader,
+            leader: keys.leader.as_deref(),
             bindings: &keys.bindings,
+            direct: &keys.direct,
             truecolor: c.hello.flags.truecolor(),
         };
         bar_line(&info, c.adapter.cols as usize)

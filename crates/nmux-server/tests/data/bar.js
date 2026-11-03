@@ -16,8 +16,12 @@ const KEYS = [
   { leader: 'C-\\', bindings: { d: 'detach', c: 'clients', h: 'history', s: 'bar', '?': 'help' } },
   { leader: 'C-a', bindings: { x: 'detach', '?': 'help' } },
   { leader: 'C-\\', bindings: { d: 'detach' } },
+  { leader: null, bindings: {}, direct: { 'C-z': 'detach', 'C-\\': 'detach' } },
   { leader: 'C-b', bindings: { h: 'help' } },
+  { leader: 'C-\\', bindings: { '?': 'help' }, direct: { 'C-q': 'detach', 'C-z': 'help' } },
 ];
+// nmux's own name, or a program's that embeds it
+const BRANDS = [undefined, 'acme', 'nmux'];
 const COLS = [1, 7, 8, 9, 12, 16, 20, 24, 30, 36, 44, 52, 60, 70, 80, 90, 100, 120, 160, 240];
 
 const lines = [];
@@ -31,7 +35,8 @@ for (const name of NAMES) {
     const timeZone = ZONES[i % ZONES.length];
     const keys = KEYS[i % KEYS.length];
     const truecolor = i % 2 === 0;
-    const info = { name, running, clients, now, timeZone, keys, truecolor };
+    const brand = BRANDS[Math.floor(i / KEYS.length) % BRANDS.length];   // each name with every set of keys
+    const info = { brand, name, running, clients, now, timeZone, keys, truecolor };
     lines.push(JSON.stringify({ info, cols, line: barLine(info, cols) }));
     i += 1;
   }

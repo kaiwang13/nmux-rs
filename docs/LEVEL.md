@@ -1,12 +1,18 @@
-# What nmux has that nmux-rs does not yet
+# Where nmux-rs stands beside the Node nmux
 
-The two move together. A change to `../nmux` that this repository has not caught up with is listed here, with where it lives
-there, and taken off when it is ported and what `tools/conformance.sh` runs passes against this binary. Level with nmux 0.4.2 in
-what is not listed: nmux-vt, nmux-wire, the holder, the emulator, the kept history's writer, and the server. All of them pass
-Node's conformance suite and its integration suites `cli`, `history`, `managed`, `flow` and `plain-session`, with this binary
-as the command, the server and the holder. What the end of `plain-session.test.js` checks inside Node's server is checked
-here in `crates/nmux-server/tests/core.rs` and `input.rs`; `drained.test.js` checks when Node's sockets say they have drained,
-which the run loop here says itself.
+nmux is made here from 0.5.0 on. The Node implementation in `../nmux` stopped at 0.5.0, level with this one but for what is
+listed below, and stays as the SDK that programs written in Node reach sessions with, and as a host for one that cannot build
+this binary. A change of behaviour is made here only; `tools/conformance.sh` still runs Node's suites against this binary, and
+they must go on passing, or be changed where this binary is meant to differ.
+
+Level with nmux 0.5.0 in what is not listed: nmux-vt, nmux-wire, the holder, the emulator, the kept history's writer, and the
+server. All of them pass Node's conformance suite and its integration suites `cli`, `history`, `managed`, `flow` and
+`plain-session`, with this binary as the command, the server and the holder. What the end of `plain-session.test.js` checks
+inside Node's server is checked here in `crates/nmux-server/tests/core.rs` and `input.rs`; `drained.test.js` checks when Node's
+sockets say they have drained, which the run loop here says itself.
+
+Only here: `nmux __attach --json SPEC` (`crates/nmux-client/src/embed.rs`), the attach client in the words of a program that
+embeds nmux and runs this binary. Node's client takes such words as functions, through its SDK.
 
 ## For the server
 

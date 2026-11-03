@@ -52,6 +52,8 @@ const DOT: &str = " · ";
 /// What the bar says, and for whom.
 #[derive(Clone, Copy, Debug)]
 pub struct BarInfo<'a> {
+    /// Who is speaking: `nmux`, or the program that embeds it.
+    pub brand: &'a str,
     /// The session's name.
     pub name: &'a str,
     /// What its terminal is running in front of its shell, if anything.
@@ -62,10 +64,12 @@ pub struct BarInfo<'a> {
     pub now: i64,
     /// Where the time is kept.
     pub zone: &'a Zone,
-    /// The leader key, as the configuration writes it: `C-\`.
-    pub leader: &'a str,
+    /// The leader key, as the configuration writes it: `C-\`, or none.
+    pub leader: Option<&'a str>,
     /// Each key after the leader and its action, in the configuration's order.
     pub bindings: &'a [(String, String)],
+    /// Keys that act at once, with no leader. An action is shown with the leader's key for it, or else with one of these.
+    pub direct: &'a [(String, String)],
     /// The terminal shows any colour.
     pub truecolor: bool,
 }
@@ -76,6 +80,11 @@ pub fn key_label(key: &str) -> String {
         Some((rest, 1)) => format!("^{}", rest.to_uppercase()),
         _ => key.to_owned(),
     }
+}
+
+/// The first of `keys` that does `action`.
+fn key_for<'k>(keys: &'k [(String, String)], action: &str) -> Option<&'k str> {
+    keys.iter().find(|(_, a)| a == action).map(|(k, _)| k.as_str())
 }
 
 /// What may be left out, in the order it goes when the terminal is too narrow for everything: how to leave is the last of
@@ -153,12 +162,15 @@ pub fn bar_line(info: &BarInfo<'_>, cols: usize) -> String {
             .map(|c| if (' '..='~').contains(&c) { c.to_string() } else { "?".repeat(c.len_utf16()) })
             .collect::<String>()
     });
-    let leader = key_label(info.leader);
-    let key_for = |action: &str| info.bindings.iter().find(|(_, a)| a == action).map(|(k, _)| k.as_str());
     let tips: Vec<(String, &str, &str)> = [("detach", "detach"), ("help", "help")]
         .iter()
-        .filter_map(|&(action, word)| key_for(action).map(|k| (format!("{leader} {k}"), word, action)))
+        .filter_map(|&(action, word)| {
+            let led = info.leader.and_then(|l| key_for(info.bindings, action).map(|k| format!("{} {k}", key_label(l))));
+            let key = led.or_else(|| key_for(info.direct, action).map(key_label))?;
+            Some((key, word, action))
+        })
         .collect();
+    let brand = format!(" {} ", info.brand);
     let mut show = Shown {
         help: true,
         weekday: true,
@@ -173,7 +185,7 @@ pub fn bar_line(info: &BarInfo<'_>, cols: usize) -> String {
     let parts = |show: &Shown, name: &str| -> (Segments, Segments, Segments) {
         let mut left = vec![
             seg(&[p.edge], "▐"),
-            seg(&[p.tag, p.tag_text, "1"], " nmux "),
+            seg(&[p.tag, p.tag_text, "1"], &brand),
             seg(&[p.edge], "▌"),
             seg(&[p.name, "1"], &format!(" {name}")),
         ];

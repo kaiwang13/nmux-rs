@@ -17,7 +17,7 @@ use rustix::event::{PollFd, PollFlags, Timespec};
 use crate::attach::{Attach, AttachFlags, Effect, Event, Identity, Options};
 use crate::config::Config;
 use crate::question::{Question, Step};
-use crate::text::{INSIDE_MULTIPLEXER, NEST_ENV, refuse_nested};
+use crate::text::Words;
 
 const STDIN: Token = Token(0);
 const FIRST_CONN: usize = 1;
@@ -68,15 +68,9 @@ pub fn terminal_identity(env: &Env, tty: Option<&str>) -> Option<String> {
     Some(parts.join("|"))
 }
 
-/// Why a terminal cannot attach, checked before anything else: its exit code and what to say.
-pub fn attach_precheck(stdin_tty: bool, stdout_tty: bool, env: &Env) -> Option<(i32, String)> {
-    if !stdin_tty || !stdout_tty {
-        return Some((
-            2,
-            "nmux: attach needs an interactive terminal (stdin and stdout must both be a TTY)".to_owned(),
-        ));
-    }
-    env.get(NEST_ENV).filter(|v| !v.is_empty()).map(|nested| (2, refuse_nested(nested)))
+/// Why a terminal cannot attach, checked before anything else: its exit code and what to say, in `words`.
+pub fn attach_precheck(stdin_tty: bool, stdout_tty: bool, env: &Env, words: &Words) -> Option<(i32, String)> {
+    words.precheck(stdin_tty, stdout_tty, env.get(&words.nest_env).map(String::as_str))
 }
 
 /// What attaching needs.
@@ -94,22 +88,26 @@ pub struct Attaching<'a> {
     pub env: &'a Env,
     /// The actions there are, by name.
     pub actions: Vec<String>,
+    /// What it says.
+    pub words: &'a Words,
 }
 
 /// Attaches this terminal to a session, until it detaches or the session ends. The exit code.
 pub fn attach(a: &Attaching<'_>, actions: &mut Actions<'_>) -> i32 {
     let (stdin, stdout) = (io::stdin(), io::stdout());
-    if let Some((code, message)) = attach_precheck(is_terminal(stdin.as_fd()), is_terminal(stdout.as_fd()), a.env) {
+    if let Some((code, message)) =
+        attach_precheck(is_terminal(stdin.as_fd()), is_terminal(stdout.as_fd()), a.env, a.words)
+    {
         eprintln!("{message}");
         return code;
     }
     if a.env.contains_key("TMUX") || a.env.contains_key("STY") {
-        eprint!("{INSIDE_MULTIPLEXER}");
+        eprint!("{}", a.words.inside_multiplexer);
     }
     match Loop::new(a) {
         Ok(mut l) => l.run(actions),
         Err(e) => {
-            eprintln!("nmux: {e}");
+            eprintln!("{}: {e}", a.words.brand);
             1
         }
     }
@@ -246,6 +244,8 @@ impl<'a> Loop<'a> {
             rejoin_window_ms: config.count("clients", "rejoinWindowMs"),
             floor_cols: u32::try_from(config.count("size", "floorCols")).unwrap_or(2),
             floor_rows: u32::try_from(config.count("size", "floorRows")).unwrap_or(1),
+            hard_min_cols: u32::try_from(config.count("size", "hardMinCols")).unwrap_or(2),
+            words: a.words.clone(),
             esc_flush_ms: config.count("input", "escFlushMs"),
             paste_idle_close_ms: config.count("input", "pasteIdleCloseMs"),
             cols: u32::from(cols),

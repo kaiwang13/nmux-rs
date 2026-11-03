@@ -3,6 +3,7 @@
 
 use nmux_client::attach::{Attach, AttachFlags, Effect, Event, Identity, Options};
 use nmux_client::config::Config;
+use nmux_client::text::Words;
 use nmux_io::{Now, Time};
 use nmux_time::Zone;
 use nmux_wire::{Bye, Control, Frame, FrameDecoder, PingPolicy, Size, Welcome};
@@ -35,6 +36,8 @@ impl Client {
             rejoin_window_ms: 300_000,
             floor_cols: 2,
             floor_rows: 1,
+            hard_min_cols: 2,
+            words: Words::default(),
             esc_flush_ms: 40,
             paste_idle_close_ms: 1500,
             cols: 80,

@@ -4,14 +4,16 @@
 
 ## Status
 
-Everything is ported: the holder, the server, the emulator, the kept history, the attach client and every subcommand. It is level with nmux 0.4.2 except
-for what `docs/LEVEL.md` lists, and the version numbers move together.
+nmux is made here from 0.5.0 on. Everything was ported: the holder, the server, the emulator, the kept history, the attach client and every
+subcommand. The Node implementation stopped at 0.5.0, level with this one except for what `docs/LEVEL.md` lists, and stays as the SDK for programs
+written in Node.
 
 One session costs about 4.5 MB in its server and 3.7 MB in its holder, where Node's costs about 115 MB. The emulator parses output 6 to 30 times faster than
 `@xterm/headless` (numbers in `docs/ROUTE.md` and the commit that measured them).
 
 The two implementations run each other's parts. `NMUX_SERVER_BIN` and `NMUX_HOLDER_BIN` name the binary that serves or holds a session, run as `BIN __server`
-or `BIN __holder`, and Node's `bin/nmux.js` answers both too. A session started by one can be taken over by the other.
+or `BIN __holder`, and Node's `bin/nmux.js` answers both too. A session started by one can be taken over by the other. A program that embeds nmux
+attaches with `nmux __attach --json SPEC`, in its own words and with its own configuration (`crates/nmux-client/src/embed.rs`).
 
 ## Building and checking
 

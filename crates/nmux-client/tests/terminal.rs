@@ -4,8 +4,9 @@
 use nmux_client::reconnect::{ReconnectPolicy, RejoinPolicy};
 use nmux_client::termcolors::{Colors, is_color, is_color_reply, parse_color_replies, without_replies};
 use nmux_client::terminal::{KittyTracker, detach_bytes, parse_cpr};
-use nmux_client::text::{detach_line, floor_message, help};
+use nmux_client::text::{Leaving, Words, help};
 use nmux_io::Time;
+use serde_json::json;
 
 fn colors(fg: Option<&str>, bg: Option<&str>) -> Colors {
     Colors { fg: fg.map(str::to_owned), bg: bg.map(str::to_owned) }
@@ -113,22 +114,22 @@ fn falling_behind_is_forgiven_so_many_times_in_a_window_and_snapshot_timeouts_in
 
 #[test]
 fn the_words_are_the_node_clients() {
-    use nmux_client::text::Leaving;
-    let others = |n| detach_line(Leaving::Detached, "api", n, "09:05", None);
+    let w = Words::default();
+    let others = |n| w.detach_line(Leaving::Detached, "api", n, "09:05", None);
     assert_eq!(others(0), "\x1b[2m── nmux · detached from api 09:05 · still running · nmux a api ──\x1b[0m\r\n");
     assert!(others(1).contains("still running (1 other client) ·"));
     assert!(others(2).contains("still running (2 other clients) ·"));
     assert!(
-        detach_line(Leaving::GaveUp, "api", 0, "09:05", Some("why")).contains("disconnected from api 09:05 · why ──")
+        w.detach_line(Leaving::GaveUp, "api", 0, "09:05", Some("why")).contains("disconnected from api 09:05 · why ──")
     );
-    assert!(detach_line(Leaving::Lost, "api", 0, "09:05", None).contains("lost connection to api 09:05 ──"));
+    assert!(w.detach_line(Leaving::Lost, "api", 0, "09:05", None).contains("lost connection to api 09:05 ──"));
     assert_eq!(
-        floor_message("BELOW_FLOOR", 10, 5, 20, 1),
+        w.floor_message("BELOW_FLOOR", (10, 5), (20, 1), "api", false, 2),
         "nmux: this terminal is 10x5 — below the 20-column floor for shared sessions\r\n     resize it (I will attach automatically)\r\n     (Ctrl+C gives up)\r\n"
     );
     let keys = nmux_client::config::Config::default().keys();
     assert_eq!(
-        help("api", &keys),
+        help("nmux", "api", &keys),
         [
             "nmux · api",
             "",
@@ -141,5 +142,42 @@ fn the_words_are_the_node_clients() {
             "",
             "Any key to go back."
         ]
+    );
+}
+
+#[test]
+fn a_program_that_embeds_nmux_says_what_it_says_in_its_own_words() {
+    let w = Words::default().over(&json!({
+        "brand": "acme",
+        "nestEnv": "ACME_ID",
+        "detachedMany": "── acme · detached from {name} {time} · {others} others · acme a {name} ──",
+        "kicked": "── acme · {name} {time} by acme kick ──",
+        "tooNarrow": "acme: {cols}x{rows}, below {need}\nwiden it",
+        "tooNarrowShrink": "acme: {cols}x{rows}, below {need}\nwiden it · acme attach {name} --shrink (min {hardMinCols} cols)",
+        "lost": 7,
+    }));
+    assert_eq!(w.brand, "acme");
+    assert_eq!(
+        w.detach_line(Leaving::Detached, "{time}", 3, "09:05", None),
+        "\x1b[2m── acme · detached from {time} 09:05 · 3 others · acme a {time} ──\x1b[0m\r\n",
+        "what fills a hole is not filled in again"
+    );
+    assert!(
+        w.detach_line(Leaving::Detached, "api", 0, "09:05", None).contains("── nmux · detached from api"),
+        "the rest are nmux's"
+    );
+    assert!(w.detach_line(Leaving::Kicked, "api", 0, "09:05", None).contains("by acme kick"));
+    assert!(
+        w.detach_line(Leaving::Lost, "api", 0, "09:05", None).contains("── nmux · lost"),
+        "what is not text is passed over"
+    );
+    let narrow = |shrink, cols| w.floor_message("BELOW_FLOOR", (cols, 30), (80, 1), "api", shrink, 40);
+    assert_eq!(narrow(false, 60), "acme: 60x30, below 80\r\nwiden it · acme attach api --shrink (min 40 cols)\r\n");
+    assert_eq!(narrow(true, 60), "acme: 60x30, below 80\r\nwiden it\r\n", "--shrink is given");
+    assert_eq!(narrow(false, 30), "acme: 30x30, below 80\r\nwiden it\r\n", "too narrow even for --shrink");
+    assert_eq!(w.precheck(true, true, Some("ab12cd34")).map(|(c, _)| c), Some(2));
+    assert_eq!(
+        w.precheck(false, true, None).map(|(_, m)| m).as_deref(),
+        Some("acme: attach needs an interactive terminal (stdin and stdout must both be a TTY)")
     );
 }

@@ -50,9 +50,13 @@ impl Default for Config {
 impl Config {
     /// The user's file at `file` over the defaults.
     pub fn load(file: Option<&Path>) -> Self {
-        let mut config = Self::default();
         let user = file.and_then(|f| std::fs::read(f).ok()).and_then(|b| serde_json::from_slice::<Value>(&b).ok());
-        let Some(user) = user else { return config };
+        user.map_or_else(Self::default, |user| Self::from_value(&user))
+    }
+
+    /// `user`, a configuration as the file has it, over the defaults.
+    pub fn from_value(user: &Value) -> Self {
+        let mut config = Self::default();
         for (section, values) in &mut config.sections {
             // `{...defaults, ...user[section]}`: only an object's own fields count.
             if let (Some(Value::Object(theirs)), Value::Object(ours)) = (user.get(section), values) {
