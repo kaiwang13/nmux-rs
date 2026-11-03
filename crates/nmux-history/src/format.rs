@@ -7,7 +7,7 @@
 //! |----------|---------|
 //! | `.text`  | a row that starts a line |
 //! | `+text`  | a row that carries on the line before it |
-//! | `@ms`    | the time, in ms since the epoch, of the rows after it |
+//! | `@ms`    | the time, in ms since the epoch, of the rows after it, each printed in that same second |
 //! | `!n`     | n rows that never reached the disk: it did not keep up, and the numbers go on as if they had |
 //! | `=g:o:n` | how far into program g's output the rows before it go, and how many rows there are by then |
 //!

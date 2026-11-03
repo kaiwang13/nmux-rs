@@ -553,16 +553,23 @@ fn closing_never_cuts_a_write_short_and_nothing_is_written_once_it_has_stopped_w
 }
 
 #[test]
-fn a_file_says_the_time_again_before_a_row_printed_a_second_or_more_from_the_last_it_said() {
+fn a_file_says_the_time_again_before_a_row_printed_in_another_second_than_the_last_it_said() {
     let dir = TempDir::new();
     let t0 = 1_793_600_000_000;
     let mut s = Harness::new(Options { wall_now: fixed(t0 + 99_999), ..kept(&dir) });
     s.append(rows(0, 5), flat(5), 5, Some(vec![0, t0, t0 + 999, t0 + 1500, 0]));
     s.append(rows(5, 1), flat(1), 6, Some(vec![t0]));
+    // under a second apart, but in another second; then earlier, in the same one
+    s.append(rows(6, 3), flat(3), 9, Some(vec![t0 + 2800, t0 + 3100, t0 + 3050]));
     s.close();
     assert_eq!(
         read(&dir.join("spool-0")),
-        format!("@{t0}\n.row 0\n.row 1\n.row 2\n@{}\n.row 3\n.row 4\n=0:5:5\n@{t0}\n.row 5\n=0:6:6\n", t0 + 1500)
+        format!(
+            "@{t0}\n.row 0\n.row 1\n.row 2\n@{}\n.row 3\n.row 4\n=0:5:5\n@{t0}\n.row 5\n=0:6:6\n@{}\n.row 6\n@{}\n.row 7\n.row 8\n=0:9:9\n",
+            t0 + 1500,
+            t0 + 2800,
+            t0 + 3100
+        )
     );
 }
 

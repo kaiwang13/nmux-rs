@@ -42,8 +42,9 @@ use writer::Writer;
 pub const SEGMENT_BYTES: u64 = 67_108_864;
 /// Past this much not yet written, the disk is not keeping up: rows are counted and dropped rather than held.
 pub const QUEUE_BYTES: u64 = 33_554_432;
-/// A time goes in before a row printed this much earlier or later than the last time the file said.
-pub const TIME_EVERY_MS: u64 = 1000;
+/// How finely a file says when its rows were printed: a time goes in before a row printed in another second than the last time
+/// it said, so that every row reads back in the second it was printed in, as a running session's own rows say.
+pub const TIME_GRAIN_MS: i64 = 1000;
 
 /// How much a record matters.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -201,7 +202,7 @@ impl Chunk {
         }
         for (i, row) in self.rows.iter().enumerate() {
             let at = self.times.get(i).copied().unwrap_or(0);
-            if at > 0 && at.abs_diff(said) >= TIME_EVERY_MS {
+            if at > 0 && at.div_euclid(TIME_GRAIN_MS) != said.div_euclid(TIME_GRAIN_MS) {
                 Line::Time(at).write_to(&mut text);
                 said = at;
             }

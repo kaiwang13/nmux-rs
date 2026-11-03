@@ -239,7 +239,7 @@ async function main() {
     { op: 'close' },
     { op: 'files' },
   ]);
-  assert.deepEqual(lastNames(carried), ['meta.json', 'spool-35', 'spool-80'], 'rolled over under the second server');
+  assert.deepEqual(lastNames(carried), ['meta.json', 'spool-30', 'spool-70'], 'rolled over under the second server');
   out.push(carried);
 
   fs.writeFileSync(path.join(__dirname, 'spool.golden'), `${out.map((o) => JSON.stringify(o)).join('\n')}\n`);
