@@ -270,7 +270,8 @@ pub struct Emulator {
     cpr_at: VecDeque<(u64, CprAt)>,
     pins: Vec<Slot>,
     free_pins: Vec<usize>,
-    /// When each row was last printed on, in ms since the epoch, 0 if never, by row number from `times_from`.
+    /// When each row was last printed on, in ms since the epoch, 0 if never, by row number from `times_from`: the time of
+    /// the last write that printed text on it or whose line feeds left or reached it.
     times: VecDeque<i64>,
     times_from: u64,
     /// The first row not in the history yet, once there is a history.
@@ -283,8 +284,10 @@ impl Emulator {
     /// A tracking emulator the pty's size, or with `None` a fixed one; `scrollback` lines of history.
     pub fn new(tracking: Option<(usize, usize)>, scrollback: usize) -> Self {
         let (cols, rows) = tracking.unwrap_or((FIXED_COLS, FIXED_ROWS));
+        let mut term = Terminal::new(cols, rows, scrollback);
+        term.note_printed();
         Self {
-            term: Terminal::new(cols, rows, scrollback),
+            term,
             tracking: tracking.is_some(),
             scrollback,
             saved_normal: None,
@@ -438,19 +441,12 @@ impl Emulator {
         times
     }
 
-    /// The normal screen's cursor row, and whether a program has the other screen.
-    fn place(&self) -> (u64, bool) {
-        (self.cursor().row, self.term.alternate_active())
-    }
-
-    /// After a write: the rows its cursor went over were printed on at `at`. Nothing is printed on the normal screen
-    /// while a program has the other.
-    fn printed(&mut self, before: (u64, bool), at: i64) {
-        let after = self.place();
-        if before.1 && after.1 {
-            return;
+    /// After a write: the rows it printed on, which the terminal saw as it went, were printed on at `at`. Nothing is
+    /// printed on the normal screen while a program has the other.
+    fn printed(&mut self, at: i64) {
+        for (from, to) in self.term.take_printed() {
+            self.stamp(from, to, at);
         }
-        self.stamp(before.0.min(after.0), before.0.max(after.0), at);
     }
 
     // ---- feeding --------------------------------------------------------------------------------------------------
@@ -461,11 +457,13 @@ impl Emulator {
         if !self.tracking {
             let lines = "\r\n".repeat(self.rows().saturating_sub(pty_rows));
             self.write_plain(lines.as_bytes());
+            self.term.take_printed(); // nobody printed these
             return;
         }
         self.resize(pty_cols.unwrap_or(self.cols()), pty_rows);
         let lines = format!("{}\x1b[H", "\r\n".repeat(pty_rows));
         self.write_plain(lines.as_bytes());
+        self.term.take_printed();
         if let Some(pin) = self.unspooled {
             let row = self.trimmed() + self.term.normal().base_y() as u64; // the blank history is nobody's output
             self.set_pin(pin, Some(row));
@@ -653,9 +651,8 @@ impl Emulator {
         match keeper {
             Some(keeper) if self.unspooled.is_some() => self.write_spooled(&bytes, p.at, now, keeper, observer),
             _ => {
-                let before = self.place();
                 self.write_plain(&bytes);
-                self.printed(before, now);
+                self.printed(now);
             }
         }
     }
@@ -683,9 +680,8 @@ impl Emulator {
                 Some(edge) => edge, // where an earlier server stopped
                 None => (char_start(bytes, done + fits) - done).max(1),
             };
-            let before = self.place();
             self.term.write(&bytes[done..done + n]);
-            self.printed(before, now);
+            self.printed(now);
             done += n;
             self.spool_rows(at + done as u64, keeper, observer);
         }

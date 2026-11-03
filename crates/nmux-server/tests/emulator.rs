@@ -88,6 +88,27 @@ fn a_line_printed_on_again_is_as_late_as_the_last_time_and_a_reflow_keeps_the_ti
 }
 
 #[test]
+fn a_row_printed_on_before_the_cursor_goes_back_up_has_that_time_however_the_output_was_cut() {
+    let mut got = Vec::new();
+    for cut in [false, true] {
+        let mut s = Fed::tracking(40, 5, 100, true);
+        s.feed("top\r\n");
+        s.wall += 5000;
+        let later = "\x1b[3;1Hmiddle\x1b[H"; // printed on, and back to the top
+        if cut {
+            for b in later.as_bytes() {
+                s.feed_bytes(&[*b]);
+            }
+        } else {
+            s.feed(later);
+        }
+        got.push(kept(&s.kept()));
+    }
+    assert_eq!(got[0], [("top".to_owned(), 0), (String::new(), 0), ("middle".to_owned(), 5000)]);
+    assert_eq!(got[1], got[0], "a byte at a time");
+}
+
+#[test]
 fn what_the_history_does_not_have_yet_comes_as_whole_lines_numbered_on_from_it() {
     let mut s = Fed::tracking(40, 5, 100, true);
     s.feed(&format!("{}\r\n", (0..8).map(|i| format!("old {i}")).collect::<Vec<_>>().join("\r\n")));

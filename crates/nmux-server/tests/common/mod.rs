@@ -113,7 +113,10 @@ impl Fed {
     }
 
     pub fn feed(&mut self, text: &str) {
-        let bytes = text.as_bytes();
+        self.feed_bytes(text.as_bytes());
+    }
+
+    pub fn feed_bytes(&mut self, bytes: &[u8]) {
         let chunks = self.pipeline.process(&mut self.tracker, self.offset, bytes, Time::ZERO);
         self.offset += bytes.len() as u64;
         for c in &chunks {

@@ -79,6 +79,12 @@ impl Terminal {
 
     /// `print`: code points of printable text.
     pub(crate) fn print(&mut self, codes: &[u32]) {
+        let from = self.printing_row();
+        self.put_codes(codes);
+        self.printed_to(from);
+    }
+
+    fn put_codes(&mut self, codes: &[u32]) {
         if codes.is_empty() {
             return;
         }
@@ -165,6 +171,12 @@ impl Terminal {
 
     /// `print` for printable ASCII, a row at a time where `print` would go a character at a time to the same end.
     pub(crate) fn print_ascii(&mut self, bytes: &[u8]) {
+        let from = self.printing_row();
+        self.put_ascii(bytes);
+        self.printed_to(from);
+    }
+
+    fn put_ascii(&mut self, bytes: &[u8]) {
         if bytes.is_empty() {
             return;
         }
@@ -172,7 +184,7 @@ impl Terminal {
             let mut codes = std::mem::take(&mut self.codes);
             codes.clear();
             codes.extend(bytes.iter().map(|&b| u32::from(b)));
-            self.print(&codes);
+            self.put_codes(&codes);
             self.codes = codes;
             return;
         }
@@ -233,6 +245,12 @@ impl Terminal {
     }
 
     fn line_feed(&mut self) {
+        let from = self.printing_row();
+        self.feed_line();
+        self.printed_to(from);
+    }
+
+    fn feed_line(&mut self) {
         let erase = self.erase_cell();
         let (cols, rows, eol) = (self.cols, self.rows, self.modes.convert_eol);
         let b = active!(self);
@@ -976,6 +994,12 @@ impl Terminal {
     // ---- ESC
 
     pub(crate) fn index(&mut self) {
+        let from = self.printing_row();
+        self.move_down();
+        self.printed_to(from);
+    }
+
+    fn move_down(&mut self) {
         let cols = self.cols;
         self.restrict_cursor(cols - 1);
         let erase = self.erase_cell();

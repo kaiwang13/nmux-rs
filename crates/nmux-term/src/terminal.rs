@@ -156,6 +156,9 @@ pub struct Terminal {
     /// Printing has just stopped and nothing else has happened since, so more text carries on the same run; and what
     /// the end of the run did, to be undone if it does carry on.
     pub(crate) print_run: Option<PrintEnd>,
+    /// Rows of the normal screen printed on, or that a line feed left or reached, by number, both ends included: kept only
+    /// once [`Terminal::note_printed`] has asked for them.
+    pub(crate) printed: Option<Vec<(u64, u64)>>,
 }
 
 /// Where a run of printing ended: xterm looks at the cells around the cursor when it starts and ends printing a run,
@@ -203,6 +206,7 @@ impl Terminal {
             attr_limit: 4096,
             lexer: crate::view::new_lexer(),
             print_run: None,
+            printed: None,
         }
     }
 
@@ -230,6 +234,38 @@ impl Terminal {
     /// plus its index, and stays its number as long as the row is kept.
     pub fn trimmed(&self) -> u64 {
         self.trimmed_before + self.normal.trimmed
+    }
+
+    /// From now on, the rows of the normal screen that text is printed on, or that a line feed leaves or reaches, are kept
+    /// for [`Terminal::take_printed`]. They are every row a write can have printed on, seen as it happens, so the same bytes
+    /// give the same rows however they were cut into writes.
+    pub fn note_printed(&mut self) {
+        self.printed.get_or_insert_with(Vec::new);
+    }
+
+    /// The rows kept since the last time, as ranges of row numbers with both ends included, in the order they were printed.
+    pub fn take_printed(&mut self) -> Vec<(u64, u64)> {
+        self.printed.as_mut().map(std::mem::take).unwrap_or_default()
+    }
+
+    /// The normal screen's cursor as a row number, when that screen is shown and its rows are being kept.
+    #[inline]
+    pub(crate) fn printing_row(&self) -> Option<u64> {
+        if self.alt_active || self.printed.is_none() {
+            return None;
+        }
+        Some(self.trimmed() + (self.normal.ybase() + self.normal.y) as u64)
+    }
+
+    /// The rows from `from` to where the cursor is now were printed on.
+    pub(crate) fn printed_to(&mut self, from: Option<u64>) {
+        let (Some(from), Some(to)) = (from, self.printing_row()) else { return };
+        let (lo, hi) = (from.min(to), from.max(to));
+        let Some(rows) = &mut self.printed else { return };
+        match rows.last_mut() {
+            Some(last) if lo <= last.1 + 1 && hi + 1 >= last.0 => *last = (last.0.min(lo), last.1.max(hi)),
+            _ => rows.push((lo, hi)),
+        }
     }
 
     /// The parser is in the ground state: no sequence is half read.
