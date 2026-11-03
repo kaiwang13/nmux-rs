@@ -76,6 +76,12 @@ pub fn proc_start(pid: i32) -> Option<String> {
     if pid <= 0 { None } else { os::proc_start(pid) }
 }
 
+/// Whether `pid` is on its way out: exiting, or exited and not yet reaped. On macOS a process cannot finish exiting while
+/// output it wrote to a terminal waits unread, so whatever stops reading a pty has to know this to let its child go.
+pub fn proc_exiting(pid: i32) -> bool {
+    pid > 0 && os::proc_exiting(pid)
+}
+
 /// Whether `pid` is there.
 pub fn proc_state(pid: i32) -> ProcState {
     if pid <= 0 { ProcState::Gone } else { os::proc_state(pid) }

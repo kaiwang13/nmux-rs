@@ -288,6 +288,10 @@ impl Shell {
                 let result = self.inq();
                 core.on_event(Event::Inq(result), now);
             }
+            Effect::ReadExiting => {
+                let exiting = !self.child_reaped && nmux_platform::proc_exiting(self.child_pid);
+                core.on_event(Event::Exiting(exiting), now);
+            }
             Effect::CloseSlave => self.slave = None,
             Effect::Resize { cols, rows } => {
                 if let Some(m) = &self.master {

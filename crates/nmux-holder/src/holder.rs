@@ -71,6 +71,8 @@ pub enum Event<'a> {
     Lflag(Option<(Lflags, i32)>),
     /// The answer to [`Effect::ReadInq`]: bytes waiting on the slave, or why that could not be read.
     Inq(Result<usize, String>),
+    /// The answer to [`Effect::ReadExiting`]: the child is on its way out.
+    Exiting(bool),
     /// A connection came, from a process of this user id, if that could be read.
     Accepted {
         /// The connection.
@@ -116,6 +118,9 @@ pub enum Effect {
     ReadLflag,
     /// Read how much written input waits on the slave, opening it if need be, and answer with [`Event::Inq`].
     ReadInq,
+    /// Say whether the child is on its way out, with [`Event::Exiting`]: a paused holder asks, as the child may be unable to
+    /// finish exiting while what it wrote waits unread.
+    ReadExiting,
     /// Close the slave held for [`Effect::ReadInq`], if it is open.
     CloseSlave,
     /// Give the pty this size.
@@ -266,6 +271,9 @@ struct Child {
     pty_closed: bool,
     /// The exit was found by looking for the child, and waits for the pty's tail to be read.
     reading_tail: bool,
+    /// The child is on its way out: its output is read whatever the server has acknowledged, since on macOS it cannot finish
+    /// exiting until what it wrote has been.
+    exiting: bool,
 }
 
 /// The holder.
@@ -312,6 +320,7 @@ impl Holder {
             reaped: None,
             pty_closed: false,
             reading_tail: false,
+            exiting: false,
         };
         let server = Server {
             conn: None,
@@ -376,6 +385,7 @@ impl Holder {
             Event::TailRead => self.on_tail_read(),
             Event::Lflag(reading) => self.on_lflag(reading),
             Event::Inq(result) => self.on_inq(result),
+            Event::Exiting(exiting) => self.on_exiting(exiting),
             Event::Accepted { conn, peer_uid } => self.accept(conn, peer_uid),
             Event::Frame { conn, frame } => self.on_frame(conn, frame),
             Event::ConnClosed(conn) => self.on_close(conn),
@@ -808,7 +818,7 @@ impl Holder {
     fn flow(&mut self) {
         let (high, low) = self.flow_limits();
         let unparsed = self.feed.ring.end() as i64 - self.server.acked_offset as i64;
-        if !self.server.flow || self.server.draining || self.child.exit.is_some() {
+        if !self.server.flow || self.server.draining || self.child.exit.is_some() || self.child.exiting {
             self.resume_child();
             return;
         }
@@ -836,6 +846,16 @@ impl Holder {
         self.cancel(timer);
     }
 
+    /// A child on its way out has what it wrote read, and is not paused again: it may be waiting for that to finish exiting.
+    fn on_exiting(&mut self, exiting: bool) {
+        if !exiting || self.child.exiting || self.child.exit.is_some() {
+            return;
+        }
+        self.child.exiting = true;
+        self.log(Log::new(Level::Info, "flow.child_exiting"));
+        self.flow();
+    }
+
     fn arm_flow_timer(&mut self) {
         self.server.flow_timer = Some(self.set(PAUSED_WATCH_MS, Timer::Flow));
     }
@@ -850,6 +870,7 @@ impl Holder {
             self.resume_child();
             return;
         }
+        self.effects.push_back(Effect::ReadExiting);
         let quiet_since = self.server.last_ack_at.max(self.server.paused_at);
         if self.now.time.since(quiet_since) >= self.t.drain_after_ms {
             let unparsed = self.feed.ring.end().saturating_sub(self.server.acked_offset);

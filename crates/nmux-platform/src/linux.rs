@@ -89,6 +89,11 @@ pub(crate) fn proc_start(pid: i32) -> Option<String> {
     (fields.len() > 19).then(|| fields.swap_remove(19))
 }
 
+/// A zombie, or past it: here `exit()` does not wait for a terminal's output to be read, so that is all there is to see.
+pub(crate) fn proc_exiting(pid: i32) -> bool {
+    matches!(stat_fields(pid).as_ref().and_then(|f| f.first()).map(String::as_str), Some("Z" | "X" | "x"))
+}
+
 pub(crate) fn proc_state(pid: i32) -> ProcState {
     match stat_fields(pid).as_ref().and_then(|f| f.first()).map(String::as_str) {
         None | Some("X" | "x") => ProcState::Gone,

@@ -91,9 +91,14 @@ struct Info {
     ppid: u32,
     sid: i32,
     status: u32,
+    /// `pbi_flags`.
+    flags: u32,
     /// Present but defunct: libproc says ESRCH for it, while the pid is still listed.
     zombie: bool,
 }
+
+/// `PROC_FLAG_INEXIT` in `<sys/proc_info.h>`: the process is working its way through `exit()`.
+const PROC_FLAG_INEXIT: u32 = 4;
 
 fn proc_info(pid: i32) -> Option<Info> {
     let size = libc::c_int::try_from(size_of::<libc::proc_bsdinfo>()).ok()?;
@@ -108,6 +113,7 @@ fn proc_info(pid: i32) -> Option<Info> {
             ppid: 0,
             sid: 0,
             status: SZOMB,
+            flags: 0,
             zombie: true,
         });
     }
@@ -121,6 +127,7 @@ fn proc_info(pid: i32) -> Option<Info> {
         ppid: info.pbi_ppid,
         sid,
         status: info.pbi_status,
+        flags: info.pbi_flags,
         zombie: false,
     })
 }
@@ -130,6 +137,11 @@ pub(crate) fn proc_start(pid: i32) -> Option<String> {
     let info = proc_info(pid).filter(|i| !i.zombie)?;
     let ms = i64::try_from(info.start_sec).ok()?.checked_mul(1000)?;
     Some(crate::ctime_utc(ms))
+}
+
+/// In `exit()`, which waits for what it wrote to a terminal to be read, or a zombie.
+pub(crate) fn proc_exiting(pid: i32) -> bool {
+    proc_info(pid).is_some_and(|i| i.zombie || i.status == SZOMB || i.flags & PROC_FLAG_INEXIT != 0)
 }
 
 pub(crate) fn proc_state(pid: i32) -> ProcState {

@@ -38,8 +38,8 @@ pub use mounts::hidepid_enabled;
 pub use process::{
     CAPABILITIES, Capabilities, OOM_SCORE_ADJ_PATH, ProcState, Process, ShutdownEvidence, argv_visible_to_others,
     boot_id, command_line, cwd_of, hostname, is_same_process, list_pids, list_processes, machine_id, pgid, pid_ns,
-    ppid, proc_sid, proc_start, proc_state, read_argv, read_environ, same_proc_start, self_tty, shutdown_corroborated,
-    tty_of,
+    ppid, proc_exiting, proc_sid, proc_start, proc_state, read_argv, read_environ, same_proc_start, self_tty,
+    shutdown_corroborated, tty_of,
 };
 pub use pty::{PtyCommand, Spawned, set_winsize, spawn_pty};
 pub use runtime::{RuntimeError, SUBDIRS, ensure_runtime, ensure_safe_dir};
