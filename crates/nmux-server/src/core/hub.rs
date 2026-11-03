@@ -728,10 +728,14 @@ impl Server {
 
     // ---- what the session's events mean to the clients -------------------------------------------------------
 
-    /// The pty took a new size.
+    /// The pty took a new size: the session's screen has changed under every bar.
     pub(super) fn on_pty(&mut self) {
         self.broadcast_state();
         self.joins_hear_pty();
+        let barred: Vec<ConnId> = self.clients.iter().filter(|(_, c)| c.adapter.bar).map(|(k, _)| *k).collect();
+        for conn in barred {
+            self.ambient_moved(conn, false);
+        }
     }
 
     /// The lifecycle changed.

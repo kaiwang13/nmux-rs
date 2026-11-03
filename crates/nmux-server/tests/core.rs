@@ -489,9 +489,14 @@ const QUIET_MS: u64 = 1500;
 
 /// A session named `api` on a 60 by 20 pty, at 23:59:30 UTC on 1 November 2026.
 fn ambient(overlay: &Value) -> H {
+    ambient_with(overlay, &json!({}))
+}
+
+/// The same, with this `stream` section: `{ "repaint": true }` for a program that repaints, on a fixed emulator.
+fn ambient_with(overlay: &Value, stream: &Value) -> H {
     // no pings: here nothing writes them out as they come, and a terminal with something queued is not drawn into
     let quiet = json!({ "name": "api", "pty": { "cols": 60, "rows": 20 }, "timers": { "holderPingMs": 10_000_000 },
-        "config": { "overlay": overlay, "clients": { "pingMs": 10_000_000 } } });
+        "config": { "overlay": overlay, "stream": stream, "clients": { "pingMs": 10_000_000 } } });
     let mut h = H::new(&quiet, false);
     h.now = Now { time: Time::from_ms(1000), wall_ms: 1_793_577_570_000 };
     let mut hello60 = hello(1, (0, 0));
@@ -659,6 +664,59 @@ fn a_terminal_that_changed_size_has_its_screen_written_over_and_the_bar_drawn() 
     let got = text(&seen(&mut h, c, &mut term));
     assert!(got.contains("\x1b[3;1H\x1b[2K$ "), "the screen written over: {got:?}");
     assert!(got.contains("\x1b[21;1H") && got.contains("nmux"), "then the bar");
+}
+
+#[test]
+fn a_program_that_repaints_has_the_bar_drawn_after_a_change_of_size_and_its_screen_left_to_it() {
+    let mut h = ambient_with(&json!({ "timeZone": "UTC" }), &json!({ "repaint": true }));
+    let (c, mut term) = attached(&mut h, true);
+    h.data(0, "$ ls\r\na  b\r\n$ ");
+    seen(&mut h, c, &mut term);
+    h.say(c, &Control::Resize { cols: 50, rows: 15, bar: Some(true) });
+    h.tick(300);
+    h.holder_control(&Control::Resized(Resized { offset: 14, cols: 50, rows: 15 }));
+    h.tick(300);
+    assert!(!text(&seen(&mut h, c, &mut term)).contains("\x1b[16;1H"), "not before the program has repainted");
+    h.data(14, "\x1b[H\x1b[2K$ ls\x1b[1B\x1b[2K"); // its repaint, for the new size
+    h.tick(300);
+    let got = text(&seen(&mut h, c, &mut term));
+    assert!(!got.contains("\x1b[3;1H\x1b[2K"), "the screen is the program's to repaint: {got:?}");
+    assert!(got.contains("\x1b[16;1H") && got.contains("nmux"), "the bar, on the new last row: {got:?}");
+}
+
+#[test]
+fn a_terminal_bigger_than_the_session_has_its_bar_drawn_on_its_own_last_row_after_it_changes_size() {
+    let mut h = ambient(&json!({ "timeZone": "UTC" }));
+    let (a, mut aterm) = attached(&mut h, true);
+    h.data(0, "$ ls\r\na  b\r\n$ ");
+    seen(&mut h, a, &mut aterm);
+    let small = h.conn();
+    let hello = Hello {
+        proto: CTL_PROTO,
+        role: "attach".into(),
+        cols: 50,
+        rows: 15,
+        cursor_row: 15,
+        pid: 2,
+        ..Hello::default()
+    };
+    h.say(small, &Control::Hello(hello));
+    h.tick(300);
+    assert!(
+        h.holder_sent()
+            .iter()
+            .any(|o| matches!(o, Out::Control(c) if matches!(**c, Control::Resize { cols: 50, rows: 15, .. }))),
+        "the session takes the smaller terminal's size"
+    );
+    h.holder_control(&Control::Resized(Resized { offset: 14, cols: 50, rows: 15 }));
+    h.tick(300);
+    seen(&mut h, a, &mut aterm);
+    assert!(row(&aterm, 20).contains("nmux"), "the bar is drawn again when the pty changes size");
+    h.say(a, &Control::Resize { cols: 60, rows: 24, bar: Some(true) }); // a taller terminal, still above the session
+    h.tick(300);
+    let got = text(&seen(&mut h, a, &mut aterm));
+    assert!(got.contains("\x1b[25;1H") && got.contains("nmux"), "the bar on its new last row: {got:?}");
+    assert!(!got.contains("\x1b[2K$ "), "and a screen not its size is not written over: {got:?}");
 }
 
 #[test]

@@ -5,7 +5,10 @@
 //!
 //! The bar is drawn again when what it says changes, when output may have written over it, and when the terminal has
 //! changed size, where the emulator has everything the terminal was sent, so that what the program had set is put back
-//! after it exactly. Here the emulator has it as soon as nothing is half sent.
+//! after it exactly. Here the emulator has it as soon as nothing is half sent. After a change of size the bar waits for the
+//! output to get to the pty's size, and a terminal that is that size has its screen written over first if the emulator
+//! tracks it; a program that repaints, which a fixed emulator is for, repaints it itself, and a terminal of another size,
+//! one the session is limited below, cannot be written over. When the pty changes size, every bar is drawn again.
 
 use std::path::Path;
 
@@ -96,8 +99,9 @@ impl Server {
         self.bar_soon(BAR_SOON_MS);
     }
 
-    /// The terminal changed size, or its bar came or went (`toggled`): the screen is written over once the sizes agree, so
-    /// that the terminal shows it where the emulator has it, and the bar is drawn under it if it has one.
+    /// The terminal changed size, or its bar came or went (`toggled`), or the pty did: the screen is written over once the
+    /// output has got to the pty's size, so that the terminal shows it where the emulator has it, and the bar is drawn under
+    /// it if it has one.
     pub(super) fn ambient_moved(&mut self, conn: ConnId, toggled: bool) {
         let Some(c) = self.clients.get_mut(&conn) else { return };
         if !c.adapter.bar && !toggled {
@@ -201,14 +205,23 @@ impl Server {
                 continue; // a join draws it
             }
             let a = &c.adapter;
-            let sized = a.cols == self.pty.cols && a.rows == self.pty.rows && self.emulator.rows() == a.rows as usize;
-            if c.ambient.redraw && !sized {
-                later = true; // the pty has not taken the terminal's size yet
+            let tracking = self.emulator.tracking();
+            let pty = (self.pty.cols, self.pty.rows);
+            // no new size is coming for the pty, and the output has got to where it took the one it has
+            let caught_up = self.arbiter.deadline().is_none()
+                && (self.tracker.pty_cols, self.tracker.pty_rows) == pty
+                && (!tracking || self.emulator.rows() == self.pty.rows as usize);
+            if c.ambient.redraw && !caught_up {
+                later = true;
                 continue;
             }
             let (bar, rows, redrawn) = (a.bar, a.rows as usize, c.ambient.redraw);
-            let mut bytes =
-                if redrawn && !self.tracker.alt { redraw(&self.emulator, &self.tracker, None) } else { Vec::new() };
+            let exact = (a.cols, a.rows) == pty;
+            let mut bytes = if redrawn && exact && tracking && !self.tracker.alt {
+                redraw(&self.emulator, &self.tracker, None)
+            } else {
+                Vec::new()
+            };
             let line = if bar { self.bar_for(conn) } else { String::new() };
             if bar {
                 bytes.extend(draw_bar(&self.emulator, &self.tracker, rows, self.pty.cols as usize, &line).bytes());
