@@ -14,7 +14,8 @@ trap cleanup EXIT
 fail() { echo "smoke: FAIL: $*" >&2; exit 1; }
 
 "$NMUX" --version | grep -q '^nmux [0-9]' || fail "no version"
-SHELL=$(command -v bash) || fail "no bash, which run needs for its prompts"
+# a shell nmux marks the prompts of: zsh where there is one, as macOS has, whose bash (3.2) is older than its marks need
+SHELL=$(command -v zsh || command -v bash) || fail "no zsh or bash, which run needs for its prompts"
 export SHELL
 "$NMUX" new smoke -d --keep >/dev/null || fail "new"
 "$NMUX" ls | grep -q smoke || fail "ls does not list it"
