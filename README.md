@@ -2,6 +2,22 @@
 
 `nmux` in Rust: the same tool, with the same commands, wire protocol and files, at a fraction of the cost. See `../nmux` for what it does, and `docs/ROUTE.md` for why this exists.
 
+## Install
+
+One binary, with nothing beside it: Linux on any distribution (it is static), and macOS, on x86_64 or arm64.
+
+```sh
+gh release download --repo kaiwang13/nmux-rs --pattern install.sh -O - | sh          # while this repository is private
+curl -fsSL https://github.com/kaiwang13/nmux-rs/releases/latest/download/install.sh | sh   # once it is public
+```
+
+It goes in `~/.local/bin`, checked against its checksum; `NMUX_INSTALL_DIR` puts it elsewhere and `NMUX_VERSION=v0.5.2` picks a
+release. Installing again replaces it without stopping the sessions running on the old one. Or take `nmux-<os>-<arch>.tar.gz`
+from a release by hand: it holds `nmux`, which needs nothing else.
+
+A release is made by pushing a tag `vX.Y.Z`: `.github/workflows/release.yml` builds each binary on its own system, runs the
+workspace's tests and `tools/smoke.sh` there, and publishes them with `install.sh`.
+
 ## Status
 
 nmux is made here from 0.5.0 on. Everything was ported: the holder, the server, the emulator, the kept history, the attach client and every

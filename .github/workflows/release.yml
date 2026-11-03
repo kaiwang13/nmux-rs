@@ -1,0 +1,76 @@
+name: release
+
+# A release is one binary per machine, with nothing to install beside it: Linux builds are static (musl), so one file runs on
+# any distribution, and macOS builds need only the system. Each is tested where it was built, the workspace's tests and a
+# smoke test of the binary itself, before anything is published.
+#
+#   push a tag vX.Y.Z    -> build, test, and publish a release with nmux-<os>-<arch>.tar.gz and its .sha256 as assets
+#   workflow_dispatch    -> build and test only; the packages are kept as workflow artifacts
+#
+# install.sh fetches the asset for the machine it runs on.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { asset: linux-x64,    runner: ubuntu-latest,    target: x86_64-unknown-linux-musl }
+          - { asset: linux-arm64,  runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { asset: darwin-arm64, runner: macos-latest,     target: aarch64-apple-darwin }
+          - { asset: darwin-x64,   runner: macos-15-intel,   target: x86_64-apple-darwin }
+    runs-on: ${{ matrix.runner }}
+    env:
+      # the oldest macOS the binary runs on
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+      TMPDIR: /tmp
+    steps:
+      - uses: actions/checkout@v4
+      # the toolchain rust-toolchain.toml names, with the target this runner builds for
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.99.1'
+          targets: ${{ matrix.target }}
+          components: clippy, rustfmt
+      - name: check
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: test
+        run: cargo test --workspace --locked
+      - name: build
+        run: cargo build --release --locked --target ${{ matrix.target }} --bin nmux
+      - name: smoke test the binary
+        run: sh tools/smoke.sh target/${{ matrix.target }}/release/nmux
+      - name: package
+        run: sh tools/package.sh ${{ matrix.target }} ${{ matrix.asset }} dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nmux-${{ matrix.asset }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* install.sh --repo "$GITHUB_REPOSITORY" \
+            --title "nmux ${GITHUB_REF_NAME#v}" --generate-notes
