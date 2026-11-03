@@ -255,7 +255,7 @@ fn a_terminal_with_the_bar_gives_the_session_every_row_but_the_last_and_ctrl_s_g
         "the bar's row is not the session's"
     );
     assert_eq!(hello["cursorRow"], 5, "where the cursor really is");
-    c.control(Control::Welcome(welcome()));
+    c.control(Control::Welcome(Welcome { bar: Some(true), ..welcome() }));
     c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
     c.control(Control::SnapshotEnd);
     c.sent();
@@ -276,6 +276,34 @@ fn a_terminal_with_the_bar_gives_the_session_every_row_but_the_last_and_ctrl_s_g
     assert!(
         c.written.contains("\x1b7\x1b[r\x1b8") && c.written.contains("\x1b[24;1H\x1b[2K"),
         "leaving gives the row back"
+    );
+}
+
+#[test]
+fn a_terminal_whose_server_draws_no_bar_keeps_its_last_row() {
+    let mut c = Client::with(AttachFlags::default(), true);
+    c.on(Event::Start);
+    c.advance(200);
+    c.input("\x1b[5;1R");
+    c.on(Event::Connected(&Identity::default()));
+    let sent = c.sent();
+    let Sent::Control(hello) = &sent[0] else { panic!("{sent:?}") };
+    assert_eq!(hello["rows"], 23, "it asks for the bar");
+    c.control(Control::Welcome(welcome())); // a server from before there was a bar says nothing of it
+    assert_eq!(
+        c.sent(),
+        [Sent::Control(json!({ "t": "RESIZE", "cols": 80, "rows": 24, "bar": false }))],
+        "the row is the session's again"
+    );
+    c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+    c.control(Control::SnapshotEnd);
+    c.on(Event::Resized { cols: 90, rows: 30 });
+    assert_eq!(c.sent(), [Sent::Control(json!({ "t": "RESIZE", "cols": 90, "rows": 30, "bar": false }))]);
+    c.input("\x1cd");
+    assert!(
+        c.written.contains("\x1b[30;1H\r\n") && !c.written.contains("\x1b[30;1H\x1b[2K"),
+        "it leaves as a terminal with no bar does: {:?}",
+        c.written
     );
 }
 

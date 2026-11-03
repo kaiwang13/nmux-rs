@@ -242,7 +242,8 @@ impl Server {
         self.effects.push(Effect::Close { conn, now: false });
     }
 
-    fn welcome(&self, client_id: &str) -> Control {
+    /// WELCOME for a client, saying whether its bar is drawn when it asked for one.
+    fn welcome(&self, client_id: &str, bar: bool) -> Control {
         let size = &self.config.size;
         Control::Welcome(Welcome {
             proto: CTL_PROTO,
@@ -258,6 +259,7 @@ impl Server {
                 hard_min_cols: size.hard_min_cols,
             },
             ping: PingPolicy { interval_ms: self.config.clients.ping_ms, timeout_ms: self.config.clients.stall_ms },
+            bar: bar.then_some(true),
         })
     }
 
@@ -305,7 +307,7 @@ impl Server {
         }
         let id = self.next_client_id();
         let Some((mut out, _)) = self.greeting.remove(&conn) else { return };
-        let _ = out.control(&self.welcome(&id));
+        let _ = out.control(&self.welcome(&id, h.flags.bar()));
         self.add_client(conn, h.clone(), &id, out);
     }
 
@@ -325,7 +327,7 @@ impl Server {
             controller: None,
             typed: None,
         };
-        c.send(&self.welcome(&id));
+        c.send(&self.welcome(&id, false));
         c.send(&self.state_message());
         self.controls.insert(conn, c);
     }

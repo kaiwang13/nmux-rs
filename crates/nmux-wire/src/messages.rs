@@ -405,6 +405,10 @@ pub struct Welcome {
     pub policy: Policy,
     /// The heartbeat.
     pub ping: PingPolicy,
+    /// The server draws the bar this terminal asked for. A server from before there was one leaves this out, and the
+    /// client then keeps its last row.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bar: Option<bool>,
 }
 
 /// The size rules a server applies.

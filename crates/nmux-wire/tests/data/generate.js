@@ -67,6 +67,7 @@ control('PING', { t: 'PING', seq: 1 });
 control('PONG', { t: 'PONG', seq: 99 });
 // ---- ctl.sock, from the server: control.js, hub.js, adapter.js, join.js, snapshot.js ----
 control('WELCOME', { t: 'WELCOME', proto: 1, id: 'abc123', name: 'work', clientId: 'c1', pty: { cols: 120, rows: 40 }, lifecycle: 'RUNNING', policy: { floorCols: 80, floorRows: 24, hardMinCols: 40 }, ping: { intervalMs: 5000, timeoutMs: 15000 } });
+control('WELCOME to a terminal whose bar is drawn', { t: 'WELCOME', proto: 1, id: 'abc123', name: 'work', clientId: 'c2', pty: { cols: 120, rows: 39 }, lifecycle: 'RUNNING', policy: { floorCols: 80, floorRows: 24, hardMinCols: 40 }, ping: { intervalMs: 5000, timeoutMs: 15000 }, bar: true });
 control('WELCOME with controller fields', { t: 'WELCOME', proto: 1, id: 'abc123', phase: 'ready', zeta: { b: 1, a: 2 }, name: 'work', clientId: 'k2', pty: { cols: 120, rows: 40 }, lifecycle: 'RUNNING', policy: { floorCols: 80, floorRows: 24, hardMinCols: 40 }, ping: { intervalMs: 5000, timeoutMs: 15000 } });
 control('STATE', { t: 'STATE', lifecycle: 'RUNNING', name: 'work', pty: { cols: 120, rows: 40 }, alt: false, clients: [
   { id: 'c1', label: 'vscode', view: false, cols: 120, rows: 40, phase: 'LIVE', stalled: false, unresponsive: false, lastInputAt: 1234.567891 },

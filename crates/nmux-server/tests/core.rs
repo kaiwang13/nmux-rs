@@ -720,6 +720,57 @@ fn a_terminal_bigger_than_the_session_has_its_bar_drawn_on_its_own_last_row_afte
 }
 
 #[test]
+fn welcome_says_the_bar_is_drawn_to_a_terminal_that_asked_for_it_and_to_no_other() {
+    for bar in [true, false] {
+        let mut h = ambient(&json!({ "timeZone": "UTC" }));
+        let conn = h.conn();
+        let flags = Flags { bar: bar.then_some(true), ..Flags::default() };
+        let hello = Hello {
+            proto: CTL_PROTO,
+            role: "attach".into(),
+            cols: 60,
+            rows: 20,
+            cursor_row: 20,
+            pid: 1,
+            flags,
+            ..Hello::default()
+        };
+        h.say(conn, &Control::Hello(hello));
+        let welcome = h.sent(conn).into_iter().find_map(|o| match o {
+            Out::Control(c) => match *c {
+                Control::Welcome(w) => Some(w),
+                _ => None,
+            },
+            Out::Output(_) => None,
+        });
+        assert_eq!(welcome.expect("a welcome").bar, bar.then_some(true));
+    }
+}
+
+#[test]
+fn a_program_that_repaints_gets_its_day_line_too_with_the_screen_and_the_bar_as_they_were() {
+    let mut h = ambient_with(&json!({ "dayLines": true, "timeZone": "UTC" }), &json!({ "repaint": true }));
+    let (c, mut term) = attached(&mut h, true);
+    h.data(0, "$ ls\r\na  b  c\r\n$ ");
+    seen(&mut h, c, &mut term);
+    h.tick(QUIET_MS + 500); // 23:59: the day is noted, and nothing more
+    seen(&mut h, c, &mut term);
+    let before = screen_lines(&term);
+    h.tick(60_000); // the next day: the bar says so first
+    let mut got = text(&seen(&mut h, c, &mut term));
+    h.tick(1000); // and the line follows, once that has gone out
+    got.push_str(&text(&seen(&mut h, c, &mut term)));
+    assert!(got.contains("── Monday 2 November 2026 · UTC · api ──"), "a line for the new day: {got:?}");
+    assert_eq!(screen_lines(&term)[..20], before[..20], "the screen is as it was");
+    assert!(row(&term, 20).contains("nmux"), "and the bar under it");
+    let b = term.normal();
+    let scrollback: Vec<String> =
+        (0..b.base_y()).filter_map(|y| b.line_text(y, true, 0, None)).filter(|l| !l.is_empty()).collect();
+    assert_eq!(scrollback.iter().filter(|l| l.starts_with("── Monday")).count(), 1, "{scrollback:?}");
+    assert!(!scrollback.iter().any(|l| l.contains("▐ nmux")), "no bar in the scrollback: {scrollback:?}");
+}
+
+#[test]
 fn a_time_zone_the_c_library_takes_and_intl_does_not_is_no_reason_to_stop() {
     let mut h = ambient(&json!({ "dayLines": true, "timeZone": ":/etc/localtime" }));
     let (_, term) = attached(&mut h, true);

@@ -267,6 +267,8 @@ pub struct Attach {
     bar: bool,
     /// The bar is on this terminal, as far as its size goes: a resize can take it away.
     bar_shown: bool,
+    /// This connection's server draws the bar: it said so, or has not said yet.
+    server_bar: bool,
     truecolor: bool,
     rejoin: RejoinPolicy,
     reconnect: ReconnectPolicy,
@@ -328,6 +330,7 @@ impl Attach {
             resume: None,
             bar: o.bar,
             bar_shown: false,
+            server_bar: true,
             truecolor: o.truecolor,
             rejoin: RejoinPolicy::new(o.rejoin_max, o.rejoin_window_ms),
             reconnect: ReconnectPolicy::default(),
@@ -588,9 +591,10 @@ impl Attach {
         }
     }
 
-    /// Whether this terminal has the bar now: one too short for it keeps every row.
+    /// Whether this terminal has the bar now: one too short for it keeps every row, and so does one whose server does not
+    /// draw it.
     fn has_bar(&self) -> bool {
-        self.bar && self.rows >= MIN_BAR_ROWS
+        self.bar && self.rows >= MIN_BAR_ROWS && self.server_bar
     }
 
     /// The rows the session has of this terminal: all of them but the bar's.
@@ -784,6 +788,7 @@ impl Attach {
             return;
         }
         self.phase = Phase::Connecting;
+        self.server_bar = true; // until this server says otherwise
         self.bar_shown = self.has_bar();
         self.hello_row = cursor_row.unwrap_or(self.rows);
         self.connected = true;
@@ -827,6 +832,12 @@ impl Attach {
             Control::Welcome(w) => {
                 self.phase = Phase::Joining;
                 self.received = 0;
+                if self.has_bar() && w.bar != Some(true) {
+                    // a server from before there was a bar: the terminal keeps its last row
+                    self.server_bar = false;
+                    self.bar_shown = false;
+                    self.send_control(&Control::Resize { cols: self.cols, rows: self.rows, bar: Some(false) });
+                }
                 if let Some(name) = w.name.filter(|n| !n.is_empty()) {
                     self.name = name;
                 }
