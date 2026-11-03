@@ -34,7 +34,10 @@ use serde_json::Value;
 use crate::keytable::{Action, KeySpec, KeyTable};
 use crate::reconnect::{ReconnectPolicy, RejoinPolicy};
 use crate::termcolors::{Colors, QUERY, is_color_reply, parse_color_replies, without_replies};
-use crate::terminal::{AltTracker, KittyTracker, detach_bytes, modes_off, parse_cpr};
+use crate::terminal::{AltTracker, KittyTracker, bar_gone, detach_bytes, modes_off, parse_cpr};
+
+/// A terminal shorter than this keeps every row for the session, and shows no bar.
+pub const MIN_BAR_ROWS: u32 = 6;
 use crate::text::{self, BRAND, Leaving};
 
 const SILENCE_MS: u64 = 15_000;
@@ -92,6 +95,10 @@ pub struct Options {
     pub rows: u32,
     /// Where times are shown, as `14:03` in the line left behind.
     pub zone: Zone,
+    /// nmux's bar is wanted at the foot of the terminal: `overlay.bar`.
+    pub bar: bool,
+    /// The terminal shows any colour, as `COLORTERM` says.
+    pub truecolor: bool,
 }
 
 /// Who this terminal is, as HELLO says it, read by the run loop as each connection opens.
@@ -250,7 +257,11 @@ pub struct Attach {
     joined_once: bool,
     notices: Vec<Notice>,
     resume: Option<Value>,
-    painted: Option<String>,
+    /// nmux's bar is wanted at the foot of this terminal: it has it once there are rows enough.
+    bar: bool,
+    /// The bar is on this terminal, as far as its size goes: a resize can take it away.
+    bar_shown: bool,
+    truecolor: bool,
     rejoin: RejoinPolicy,
     reconnect: ReconnectPolicy,
     attached: Vec<ClientInfo>,
@@ -307,7 +318,9 @@ impl Attach {
             joined_once: false,
             notices: Vec::new(),
             resume: None,
-            painted: None,
+            bar: o.bar,
+            bar_shown: false,
+            truecolor: o.truecolor,
             rejoin: RejoinPolicy::new(o.rejoin_max, o.rejoin_window_ms),
             reconnect: ReconnectPolicy::default(),
             attached: Vec::new(),
@@ -435,7 +448,7 @@ impl Attach {
 
     fn restore(&mut self) {
         let rows = if self.rows == 0 { 24 } else { self.rows };
-        let bytes = detach_bytes(rows, self.screen.alt, self.kitty.depth);
+        let bytes = detach_bytes(rows, self.screen.alt, self.kitty.depth, self.has_bar());
         self.write_str(&bytes);
         self.kitty.depth = 0;
         self.screen.alt = false;
@@ -567,9 +580,34 @@ impl Attach {
         }
     }
 
+    /// Whether this terminal has the bar now: one too short for it keeps every row.
+    fn has_bar(&self) -> bool {
+        self.bar && self.rows >= MIN_BAR_ROWS
+    }
+
+    /// The rows the session has of this terminal: all of them but the bar's.
+    fn session_rows(&self) -> u32 {
+        self.rows - u32::from(self.has_bar())
+    }
+
+    /// The bar on or off, for this terminal: it gives its row back, and the session has one row more or less.
+    fn toggle_bar(&mut self) {
+        let had = self.has_bar();
+        self.bar = !self.bar;
+        if had {
+            self.write_str(&bar_gone(self.rows));
+        }
+        if had != self.has_bar() {
+            let bar = self.has_bar();
+            self.bar_shown = bar;
+            self.send_control(&Control::Resize { cols: self.cols, rows: self.session_rows(), bar: Some(bar) });
+        }
+    }
+
     fn key_action(&mut self, action: &str, now: Now) {
         match action {
             "detach" => self.detach(now),
+            "bar" => self.toggle_bar(),
             "help" => {
                 let lines = text::help(&self.name, self.keys.spec());
                 self.open_overlay(&lines);
@@ -601,7 +639,6 @@ impl Attach {
         if self.phase != Phase::Live || self.overlay.is_some() {
             return;
         }
-        self.take_back_paint();
         self.phase = Phase::Lending;
         self.lend_action = Some(action);
         // Its BYE comes after what it has sent.
@@ -655,35 +692,12 @@ impl Attach {
         self.measure_cursor(now);
     }
 
-    // ---- the picture behind the screen -------------------------------------------------------------------------------
-
-    /// What the server drew into empty cells goes, before anything else is written over or under it.
-    fn take_back_paint(&mut self) {
-        if let Some(undo) = self.painted.take() {
-            self.write_str(&undo);
-        }
-    }
-
-    /// Drawn only into a terminal the size it was worked out for: one that has changed since has moved its cells.
-    fn paint(&mut self, bytes: &str, undo: &str, cols: u32, rows: u32) {
-        if self.phase != Phase::Live || self.overlay.is_some() || self.awaiting_redraw {
-            return;
-        }
-        if cols != self.cols || rows != self.rows {
-            return;
-        }
-        self.take_back_paint();
-        self.write_str(bytes);
-        self.painted = Some(undo.to_owned());
-    }
-
     // ---- overlays ----------------------------------------------------------------------------------------------------
 
     fn open_overlay(&mut self, lines: &[String]) {
         if self.phase != Phase::Live {
             return;
         }
-        self.take_back_paint();
         self.overlay = Some(Overlay { held: Vec::new(), bytes: 0, over_alt: self.screen.alt, skipped: 0 });
         self.write_str(&format!("\x1b[?1049h\x1b[H\x1b[2J{}", lines.join("\r\n")));
     }
@@ -716,7 +730,6 @@ impl Attach {
     }
 
     fn show(&mut self, bytes: &[u8]) {
-        self.take_back_paint();
         self.received += bytes.len() as u64;
         self.output(bytes);
     }
@@ -763,6 +776,7 @@ impl Attach {
             return;
         }
         self.phase = Phase::Connecting;
+        self.bar_shown = self.has_bar();
         self.hello_row = cursor_row.unwrap_or(self.rows);
         self.connected = true;
         self.out.clear();
@@ -774,7 +788,7 @@ impl Attach {
             proto: CTL_PROTO,
             role: "attach".to_owned(),
             cols: self.cols,
-            rows: self.rows,
+            rows: self.session_rows(),
             cursor_row: self.hello_row,
             focus: true,
             tty: id.tty.clone(),
@@ -790,7 +804,8 @@ impl Attach {
                 allow_gated: Some(self.flags.allow_setup),
                 allow_setup: Some(self.flags.allow_setup),
                 view: Some(self.flags.view),
-                paint: Some(true),
+                bar: Some(self.has_bar()),
+                truecolor: Some(self.truecolor),
                 same_screen: self.same_screen.then_some(true),
             },
             extra: serde_json::Map::new(),
@@ -851,7 +866,6 @@ impl Attach {
             }
             Control::Ping { seq } => self.send_control(&Control::Pong { seq }),
             Control::Bye(bye) => self.on_bye(bye, now),
-            Control::Paint { bytes, undo, cols, rows } => self.paint(&bytes, &undo, cols, rows),
             Control::Err(e) => {
                 let why = format!("host error {}", e.code).trim().to_owned();
                 self.finish(1, Leaving::GaveUp, Some(why), None, now);
@@ -939,13 +953,13 @@ impl Attach {
             self.connect(Some(rows));
             return;
         }
-        if self.painted.take().is_some() {
-            // The terminal moved it with the text, to where nobody knows: the server writes the screen over once things
-            // are quiet.
-            self.send_control(&Control::Redraw);
+        let bar = self.has_bar();
+        if self.bar_shown && !bar {
+            self.write_str(&bar_gone(self.rows)); // too short for it now
         }
+        self.bar_shown = bar;
         if matches!(self.phase, Phase::Joining | Phase::Live) {
-            self.send_control(&Control::Resize { cols: self.cols, rows: self.rows });
+            self.send_control(&Control::Resize { cols: self.cols, rows: self.session_rows(), bar: Some(bar) });
         }
     }
 
@@ -974,7 +988,6 @@ impl Attach {
             self.pending_input.clear();
         }
         self.same_screen = false;
-        self.take_back_paint();
         if self.overlay.take().is_some() {
             // The join redraws everything.
             self.leave_overlay();
@@ -1090,9 +1103,6 @@ impl Attach {
             return;
         }
         let was_refused = self.phase == Phase::Refused;
-        if !was_refused {
-            self.take_back_paint();
-        }
         self.phase = Phase::Done;
         if self.overlay.take().is_some() {
             self.leave_overlay();

@@ -53,7 +53,6 @@ impl Server {
         if c.adapter.closed || c.joining.is_some() {
             return;
         }
-        c.ambient.overwritten();
         c.adapter.phase = Phase::Joining;
         c.adapter.armed = false;
         self.arbiter_changed();
@@ -80,7 +79,6 @@ impl Server {
         if c.adapter.closed || c.joining.is_some() {
             return;
         }
-        c.ambient.overwritten();
         c.joining =
             Some(Join { resync: Some((announce, keep_main)), stage: Stage::Drain, timer: None, snapshot_timer: None });
         let (id, skipped) = (c.id.clone(), c.adapter.skipped);
@@ -295,7 +293,8 @@ impl Server {
         };
         let name = self.name();
         let mut away: Option<String> = None;
-        let client = Client { rows: rows as usize, cols: cols as usize, cursor_row, alt, keep_main, over_screen };
+        let bar = self.join_bar(conn);
+        let client = Client { rows: rows as usize, cols: cols as usize, cursor_row, alt, keep_main, over_screen, bar };
         let limit = self.config.snapshot.join_history;
         let bytes = {
             let banner = |n: usize| {
@@ -358,6 +357,7 @@ impl Server {
             alt: Some(alt),
             keep_main,
             over_screen: false,
+            bar: self.join_bar(conn),
         };
         let banner = |_| text.clone();
         let bytes = join_bytes(JoinBytes {
@@ -422,5 +422,19 @@ impl Server {
             let text = "the join snapshot could not be delivered in time";
             self.bye(conn, "SNAPSHOT_TIMEOUT", true, text, ByeExtra::default());
         }
+    }
+}
+
+impl Server {
+    /// The bar a join draws for a terminal that has one, which is then what it shows.
+    fn join_bar(&mut self, conn: ConnId) -> Option<String> {
+        if !self.clients.get(&conn).is_some_and(|c| c.adapter.bar) {
+            return None;
+        }
+        let line = self.bar_for(conn);
+        let c = self.clients.get_mut(&conn)?;
+        c.ambient.shown.clone_from(&line);
+        c.ambient.redraw = false;
+        Some(line)
     }
 }

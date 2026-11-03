@@ -96,18 +96,6 @@ pub enum Control {
     SnapshotEnd,
     /// A redraw of the screen starts.
     ResyncBegin,
-    /// Something to draw behind the screen, in cells nothing is in, and how to take it back. A terminal of another size
-    /// draws neither.
-    Paint {
-        /// What draws it.
-        bytes: String,
-        /// What takes it back.
-        undo: String,
-        /// The size it was laid out for.
-        cols: u32,
-        /// See `cols`.
-        rows: u32,
-    },
     // ---- either socket, either way ------------------------------------------------------------------------------------
     /// Asks for a [`Control::Pong`] with the same `seq`.
     Ping {
@@ -123,8 +111,11 @@ pub enum Control {
     Resize {
         /// Columns.
         cols: u32,
-        /// Rows.
+        /// Rows: the session's, which nmux's bar is not among.
         rows: u32,
+        /// From a client: whether nmux's bar is on its terminal's last row now, below `rows`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        bar: Option<bool>,
     },
     /// Something was refused: `BUSY`, `FORBIDDEN`, `WRITE_OVERFLOW` and so on.
     Err(ErrorMessage),
@@ -322,9 +313,12 @@ pub struct Flags {
     /// Only watches.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub view: Option<bool>,
-    /// Draws a [`Control::Paint`].
+    /// nmux's bar is on the terminal's last row, below the rows it says it has.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub paint: Option<bool>,
+    pub bar: Option<bool>,
+    /// The terminal shows any colour, as `COLORTERM` says.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub truecolor: Option<bool>,
     /// The terminal still shows the screen it left, which coming back writes over instead of adding to its scrollback.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub same_screen: Option<bool>,
@@ -346,9 +340,14 @@ impl Flags {
         self.view == Some(true)
     }
 
-    /// The client draws what is behind the screen.
-    pub fn paint(&self) -> bool {
-        self.paint == Some(true)
+    /// nmux's bar is on the terminal's last row.
+    pub fn bar(&self) -> bool {
+        self.bar == Some(true)
+    }
+
+    /// The terminal shows any colour.
+    pub fn truecolor(&self) -> bool {
+        self.truecolor == Some(true)
     }
 
     /// The terminal still shows the screen it left.

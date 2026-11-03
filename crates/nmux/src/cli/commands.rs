@@ -5,7 +5,7 @@ use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use nmux_client::attach::AttachFlags;
+use nmux_client::attach::{AttachFlags, MIN_BAR_ROWS};
 use nmux_client::config::Config;
 use nmux_client::control::{Incoming, SessionClient};
 use nmux_client::ctl::{CtlError, Reply, control_request};
@@ -225,6 +225,12 @@ impl Cli {
         self.request(s, op, args, timeout_ms).map(|r| r.data)
     }
 
+    /// The size of a session this terminal is about to attach to: all of it but the row nmux's bar takes there.
+    fn attaching_size(&self) -> (u32, u32) {
+        let (cols, rows) = self.size();
+        if self.config.truthy("overlay", "bar") && rows >= MIN_BAR_ROWS { (cols, rows - 1) } else { (cols, rows) }
+    }
+
     fn size(&self) -> (u32, u32) {
         let stdout = io::stdout();
         let (cols, rows) = if is_terminal(std::os::fd::AsFd::as_fd(&stdout)) {
@@ -337,6 +343,7 @@ impl Cli {
             err(&format!("{message}\n"));
             return Ok(code);
         }
+        let o = NewOptions { size: o.size.or_else(|| Some(self.attaching_size())), ..o };
         let (id, name) = self.create(name, o, true)?;
         let spec = read_json(&self.paths.spec_file(&id)).unwrap_or(Value::Null);
         let s = Session { id, name, spec, state: None, alive: true };

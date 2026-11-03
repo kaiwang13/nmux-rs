@@ -124,6 +124,13 @@ pub struct ClientAdapter {
     pub dropped: Option<String>,
     /// The output it has been sent, in bytes: what it counts as received.
     pub sent_output: u64,
+    /// nmux's bar is on the terminal's last row, below the `rows` the session has of it. Its scroll region always ends
+    /// above the bar and starts at the top, so what scrolls off the top still goes into the terminal's own scrollback: a
+    /// region the program resets or leaves to the terminal's height is stated as that, and every full reset and change of
+    /// screen is followed by it.
+    pub bar: bool,
+    /// Output may have written over its bar since this was last looked at: the hub has it drawn again.
+    pub bar_hit: bool,
 }
 
 impl ClientAdapter {
@@ -156,7 +163,14 @@ impl ClientAdapter {
             became_behind: false,
             dropped: None,
             sent_output: 0,
+            bar: false,
+            bar_hit: false,
         }
+    }
+
+    /// The scroll region of the whole of what the session has of this terminal: with a bar below it, a region that says so.
+    pub fn full_region(&self) -> String {
+        if self.bar { format!("\x1b[1;{}r", self.rows) } else { "\x1b[r".to_owned() }
     }
 
     fn title_prefix(&self, t: &Titles) -> String {
@@ -203,17 +217,26 @@ impl ClientAdapter {
                 EditKind::Drop(_) | EditKind::Clipboard => {} // queries never reach clients, and OSC 52 is not passed on
                 EditKind::Row { form, row, col, render_rows } => {
                     let d = self.rows.saturating_sub(*render_rows); // none for clients no taller than the screen drawn
-                    if d > 0 { out.extend(rewrite_row(*form, *col, row + d)) } else { out.extend_from_slice(raw) }
+                    let row = row + d;
+                    if d > 0 || (self.bar && row > self.rows) {
+                        out.extend(rewrite_row(*form, *col, if self.bar { row.min(self.rows) } else { row }));
+                    } else {
+                        out.extend_from_slice(raw);
+                    }
                 }
                 EditKind::Margins { .. } => out.extend(self.margins(e, raw)),
+                EditKind::Region { .. } => out.extend(self.region(e, raw)),
                 EditKind::AltEnter { .. } => {
                     alt = true;
                     out.extend_from_slice(raw);
+                    if self.bar {
+                        out.extend(format!("\x1b7{}\x1b8", self.full_region()).bytes());
+                    }
                 }
                 EditKind::AltExit => {
                     alt = false;
                     out.extend_from_slice(raw);
-                    out.extend_from_slice(b"\x1b7\x1b[r\x1b8"); // drop vim's scroll margins
+                    out.extend(format!("\x1b7{}\x1b8", self.full_region()).bytes()); // drop vim's scroll margins
                 }
                 EditKind::Title(text) => {
                     out.extend(osc0(&(self.title_prefix(t) + text)));
@@ -230,6 +253,9 @@ impl ClientAdapter {
             self.title_dirty = false;
         }
         self.enqueue(&out, alt, cx.queue_cap);
+        if self.bar && chunk.wipes {
+            self.bar_hit = true;
+        }
     }
 
     /// A client taller than the pty shows it on its bottom rows, so a scroll region moves down with it, and DECSTBM homes
@@ -238,16 +264,36 @@ impl ClientAdapter {
     fn margins(&self, e: &Edit, raw: &[u8]) -> Vec<u8> {
         let EditKind::Margins { top, bottom, render_rows } = e.kind else { return raw.to_vec() };
         let d = self.rows.saturating_sub(render_rows);
-        if d == 0 {
+        if d == 0 && !self.bar {
             return raw.to_vec();
         }
         let bottom = bottom.unwrap_or(render_rows);
         let region = if top == 1 && bottom >= render_rows {
-            "\x1b[r".to_owned()
+            self.full_region()
         } else {
-            format!("\x1b[{};{}r", top + d, bottom + d)
+            format!("\x1b[{};{}r", top + d, (bottom + d).min(self.rows))
         };
-        format!("{region}\x1b[{};1H", d + 1).into_bytes()
+        if d == 0 { region.into_bytes() } else { format!("{region}\x1b[{};1H", d + 1).into_bytes() }
+    }
+
+    /// A scroll region nothing moves, or every setting reset: a terminal with a bar keeps its region above it. After a
+    /// reset the cursor is where the reset left it, which DECSC and DECRC keep through stating the region.
+    fn region(&self, e: &Edit, raw: &[u8]) -> Vec<u8> {
+        let EditKind::Region { top, bottom, reset } = e.kind else { return raw.to_vec() };
+        if !self.bar {
+            return raw.to_vec();
+        }
+        if reset {
+            let mut out = raw.to_vec();
+            out.extend(format!("\x1b7{}\x1b8", self.full_region()).bytes());
+            return out;
+        }
+        let bottom = bottom.unwrap_or(self.rows).min(self.rows);
+        if top == 1 && bottom == self.rows {
+            self.full_region().into_bytes()
+        } else {
+            format!("\x1b[{top};{bottom}r").into_bytes()
+        }
     }
 
     fn enqueue(&mut self, buf: &[u8], alt: bool, cap: usize) {

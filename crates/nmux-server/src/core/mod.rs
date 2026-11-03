@@ -166,8 +166,10 @@ enum Due {
     Respawn,
     /// Look whether a child that outlived its holder is gone.
     Orphan,
-    /// Look whether anything should be drawn behind the screen.
+    /// Look whether a bar or a day line should be drawn.
     Ambient,
+    /// Draw the bars output may have written over.
+    Bar,
     /// Look whether a managed session's controller is there.
     ControllerWatch,
     /// Ping a managed session's controller.
@@ -513,6 +515,7 @@ impl Server {
             Due::Respawn => self.respawn_due(),
             Due::Orphan => self.orphan_due(),
             Due::Ambient => self.ambient_tick(),
+            Due::Bar => self.bar_due(),
             Due::ControllerWatch => self.controller_watch(),
             Due::ControllerPing(conn) => self.controller_beat(conn),
             Due::RunQueue => self.run_queue_due(),

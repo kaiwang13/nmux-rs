@@ -646,7 +646,7 @@ impl Server {
             return;
         }
         if let Some(h) = self.holder.as_mut() {
-            h.send(&Control::Resize { cols: size.cols, rows: size.rows });
+            h.send(&Control::Resize { cols: size.cols, rows: size.rows, bar: None });
             self.pty = size;
         }
     }
@@ -758,7 +758,8 @@ impl Server {
         } else {
             vec![Edit { kind: EditKind::AltExit, start: 0, end: leave_alt.len() }]
         };
-        let chunk = Chunk { bytes, edits, ground_after: true, ..Chunk::default() };
+        let wipes = !leave_alt.is_empty();
+        let chunk = Chunk { bytes, edits, ground_after: true, wipes, ..Chunk::default() };
         self.chunks(vec![chunk]);
     }
 

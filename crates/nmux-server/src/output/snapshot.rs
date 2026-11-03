@@ -54,7 +54,7 @@ fn first_history_row(b: &BufferView<'_>, scr: usize, limit: Option<usize>, from:
 }
 
 /// The terminal a join is for.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 #[allow(clippy::struct_excessive_bools)] // what is known about the terminal, one flag each
 pub struct Client {
     /// Its rows.
@@ -69,6 +69,19 @@ pub struct Client {
     pub keep_main: bool,
     /// It still shows the screen it had when the history it holds ends: the rows from `history_from` go over it.
     pub over_screen: bool,
+    /// nmux's bar, for a terminal that has it on the row below `rows`. Its scroll region then ends above it.
+    pub bar: Option<String>,
+}
+
+/// The scroll region of a terminal's `rows`, with nmux's bar below them.
+fn bar_region(o: &mut String, rows: usize) {
+    let _ = write!(o, "\x1b[1;{rows}r");
+}
+
+/// nmux's bar on the row below a terminal's `rows`.
+fn put_bar(o: &mut String, rows: usize, bar: &str) {
+    cup(o, rows + 1, 1);
+    o.push_str(bar);
 }
 
 /// What a join is made of.
@@ -169,9 +182,14 @@ fn fixed_join<B: FnMut(usize) -> Option<String>>(mut j: Join<'_, B>) -> Vec<u8> 
             o.push_str("\x1b[?1049l");
         }
     }
+    let bar = client.bar.as_deref();
+    let rows = if bar.is_some() { rc + 1 } else { rc }; // the terminal's
     o.push_str("\x1b[?25l\x1b[0m\x1b[r");
-    cup(&mut o, rc, 1);
-    o.push_str(&"\n".repeat(client.cursor_row.unwrap_or(rc)));
+    cup(&mut o, rows, 1);
+    o.push_str(&"\n".repeat(client.cursor_row.unwrap_or(rows)));
+    if bar.is_some() {
+        bar_region(&mut o, rc);
+    }
     cup(&mut o, 1, 1);
     if let Some(line) = (j.banner)(g.scr - g.h0) {
         dim(&mut o, &line);
@@ -184,6 +202,9 @@ fn fixed_join<B: FnMut(usize) -> Option<String>>(mut j: Join<'_, B>) -> Vec<u8> 
     }
     o.push_str(&"\r\n".repeat(rc.saturating_sub(1 + above)));
     place_rows(&mut o, &b, g.scr + skip, g.scr + rp, above + 1, Some(client.cols));
+    if let Some(bar) = bar {
+        put_bar(&mut o, rc, bar);
+    }
     let dc = signed(rc) - signed(rp);
     // an emulator line, as the client's row
     let to_client_row = |abs_y: usize| clamp(signed(abs_y) - signed(b.base_y()) - signed(g.above) + dc + 1);
@@ -192,6 +213,10 @@ fn fixed_join<B: FnMut(usize) -> Option<String>>(mut j: Join<'_, B>) -> Vec<u8> 
         let (sx, sy) = emulator.saved_normal().unwrap_or((b.cursor_x(), b.base_y() + b.cursor_y()));
         cup(&mut o, to_client_row(sy), sx + 1);
         o.push_str("\x1b[?1049h"); // which saves this position in the normal screen's slot
+        if let Some(bar) = bar {
+            bar_region(&mut o, rc);
+            put_bar(&mut o, rc, bar);
+        }
         // the alternate screen is drawn from its top, and gains history when rows shrink
         place_rows(&mut o, &alt, alt.base_y(), alt.base_y() + rp.min(rc), 1, Some(client.cols));
         if let Some((x, y)) = emulator.saved_alternate() {
@@ -242,6 +267,9 @@ fn tracking_join<B: FnMut(usize) -> Option<String>>(mut join: Join<'_, B>) -> Ve
     let alt = emulator.term().alternate_active();
     let draw_main = !(client.keep_main && alt);
     let over_screen = client.over_screen && same && rc == rp && !alt;
+    let bar = client.bar.as_deref();
+    // the terminal's: the old screen goes up from its last row, bar and all
+    let rows = if bar.is_some() { rc + 1 } else { rc };
     let mut o = String::from("\x1b[?2026l"); // a connection can die in the middle of a synchronized frame
     if in_place {
         if client.alt == Some(true) {
@@ -254,9 +282,12 @@ fn tracking_join<B: FnMut(usize) -> Option<String>>(mut join: Join<'_, B>) -> Ve
         cup(&mut o, 1, 1);
         o.push_str("\x1b[J"); // below the cursor only: the scrollback is never touched
     } else if draw_main {
-        cup(&mut o, rc, 1);
-        o.push_str(&"\n".repeat(client.cursor_row.unwrap_or(rc)));
+        cup(&mut o, rows, 1);
+        o.push_str(&"\n".repeat(client.cursor_row.unwrap_or(rows)));
         cup(&mut o, 1, 1);
+    }
+    if bar.is_some() {
+        bar_region(&mut o, rc);
     }
     if draw_main
         && !over_screen
@@ -280,6 +311,9 @@ fn tracking_join<B: FnMut(usize) -> Option<String>>(mut join: Join<'_, B>) -> Ve
         o.push_str(&"\r\n".repeat(rc.saturating_sub(1 + below)));
         place_rows(&mut o, &b, scr + skip, shown_end, below + 1, Some(client.cols));
     }
+    if let Some(bar) = bar.filter(|_| draw_main) {
+        put_bar(&mut o, rc, bar);
+    }
     let clamp = |r: isize| r.clamp(1, signed(rc)).unsigned_abs();
     let to_client_row = |abs_y: usize| clamp(signed(abs_y) - signed(scr + skip) + signed(below) + 1);
     let modes = &tracker.modes;
@@ -291,7 +325,8 @@ fn tracking_join<B: FnMut(usize) -> Option<String>>(mut join: Join<'_, B>) -> Ve
     let move_row = |row: usize| if origin && margined { row.saturating_sub(top + shift).max(1) } else { row };
     let place = |o: &mut String, row: usize, col: usize| {
         if margined {
-            let _ = write!(o, "\x1b[{};{}r", top + 1 + shift, bottom + 1 + shift);
+            let bottom = if bar.is_some() { (bottom + 1 + shift).min(rc) } else { bottom + 1 + shift };
+            let _ = write!(o, "\x1b[{};{bottom}r", top + 1 + shift);
         }
         if origin {
             let _ = write!(o, "\x1b[?{ORIGIN_MODE}h");
@@ -303,6 +338,10 @@ fn tracking_join<B: FnMut(usize) -> Option<String>>(mut join: Join<'_, B>) -> Ve
         let (sx, sy) = emulator.saved_normal().unwrap_or((b.cursor_x(), b.base_y() + b.cursor_y()));
         cup(&mut o, to_client_row(sy), sx.min(cp - 1) + 1);
         o.push_str("\x1b[?1049h"); // which saves this position in the normal screen's slot
+        if let Some(bar) = bar {
+            bar_region(&mut o, rc);
+            put_bar(&mut o, rc, bar);
+        }
         place_rows(&mut o, &a, a.base_y(), a.base_y() + rp.min(rc), 1, Some(client.cols));
         if let Some((x, y)) = emulator.saved_alternate() {
             cup(&mut o, clamp(signed(y) - signed(a.base_y()) + 1), x + 1);
@@ -383,6 +422,78 @@ pub fn put_back(emulator: &Emulator, tracker: &Tracker) -> String {
     cup(&mut o, s.cursor_row + 1, s.cursor_col + 1);
     if tracker.modes.raw(25) != 2 {
         o.push_str("\x1b[?25h");
+    }
+    o
+}
+
+/// nmux's bar drawn on the row below a session's `rows`, with the scroll region stated again and all that the program had
+/// set put back after it: where the cursor is, a wrap pending, the pen, the character set, insert and origin modes, and
+/// whether the cursor shows. It is one synchronized frame, unless the program is in the middle of one, which then has the
+/// bar in it. `cols` is the pty's.
+pub fn draw_bar(emulator: &Emulator, tracker: &Tracker, rows: usize, cols: usize, line: &str) -> String {
+    let modes = &tracker.modes;
+    let term = emulator.term();
+    let alt = term.alternate_active();
+    let b = if alt { term.alternate() } else { emulator.normal() };
+    let shift = if alt { 0 } else { rows.saturating_sub(tracker.screen_rows as usize) };
+    let (cursor_row, cursor_col) = if alt {
+        (b.cursor_y(), b.cursor_x())
+    } else {
+        let s = main_screen(emulator, tracker);
+        (s.cursor_row, s.cursor_col)
+    };
+    let (top, bottom) = emulator.margins();
+    let margined = emulator.tracking() && (top != 0 || bottom + 1 != emulator.rows());
+    let origin = modes.raw(ORIGIN_MODE) == 1;
+    let insert = term.modes().insert;
+    let charset = tracker.g0 != b'B' || tracker.shifted;
+    let sync = modes.raw(2026) != 1;
+    let row = rows.min(cursor_row + 1 + shift);
+    let move_row = if origin && margined { row.saturating_sub(top + shift).max(1) } else { row };
+    let mut o = String::new();
+    if sync {
+        o.push_str("\x1b[?2026h");
+    }
+    o.push_str("\x1b[?25l");
+    if margined {
+        let _ = write!(o, "\x1b[{};{}r", top + 1 + shift, (bottom + 1 + shift).min(rows));
+    } else {
+        bar_region(&mut o, rows);
+    }
+    if origin {
+        let _ = write!(o, "\x1b[?{ORIGIN_MODE}l");
+    }
+    if insert {
+        o.push_str("\x1b[4l");
+    }
+    if charset {
+        o.push_str("\x1b(B\x0f");
+    }
+    put_bar(&mut o, rows, line);
+    if charset {
+        o.push_str("\x1b(");
+        o.push(char::from(tracker.g0));
+        if tracker.shifted {
+            o.push('\x0e');
+        }
+    }
+    if origin {
+        let _ = write!(o, "\x1b[?{ORIGIN_MODE}h");
+    }
+    cup(&mut o, move_row, cursor_col.min(cols.saturating_sub(1)) + 1);
+    o.push_str(&pending_wrap(&b, cursor_col, b.base_y() + b.cursor_y(), cols, move_row));
+    if insert {
+        o.push_str("\x1b[4h");
+    }
+    o.push_str("\x1b[0m");
+    for p in tracker.pen.lists() {
+        let _ = write!(o, "\x1b[{p}m");
+    }
+    if modes.raw(25) != 2 {
+        o.push_str("\x1b[?25h");
+    }
+    if sync {
+        o.push_str("\x1b[?2026l");
     }
     o
 }

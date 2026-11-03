@@ -64,6 +64,7 @@ impl Server {
         };
         let mut adapter = ClientAdapter::new(hello.cols, hello.rows, flags);
         adapter.out = out;
+        adapter.bar = hello.flags.bar();
         if self.attention {
             let cx = Context {
                 titles: &self.titles,
@@ -132,12 +133,18 @@ impl Server {
                         self.broadcast_state();
                     }
                 }
-                Control::Resize { cols, rows } => {
+                Control::Resize { cols, rows, bar } => {
                     let (cols, rows) = (*cols, *rows);
-                    self.ambient_moved(conn);
+                    // the bar came or went with the row it takes
+                    let had = c.adapter.bar;
+                    if let Some(bar) = bar {
+                        c.adapter.bar = *bar;
+                    }
+                    let toggled = had != c.adapter.bar;
                     self.client_resize(conn, cols, rows);
+                    self.ambient_moved(conn, toggled);
                 }
-                Control::Redraw => self.ambient_moved(conn),
+                Control::Redraw => self.ambient_moved(conn, false),
                 Control::Detach { received, drain } => {
                     self.remember(conn, *received, *drain == Some(true));
                     self.bye(conn, "USER", false, "", ByeExtra::default());
@@ -313,9 +320,15 @@ impl Server {
     pub(super) fn render_all(&mut self, chunk: &Chunk) {
         let cx =
             Context { titles: &self.titles, tracker: &self.tracker, queue_cap: self.config.clients.queue_cap_bytes };
-        for c in self.clients.values_mut() {
-            c.ambient.overwritten();
+        let mut hit = Vec::new();
+        for (conn, c) in &mut self.clients {
             c.adapter.render(chunk, &cx);
+            if std::mem::take(&mut c.adapter.bar_hit) {
+                hit.push(*conn);
+            }
+        }
+        for conn in hit {
+            self.bar_hit(conn);
         }
     }
 

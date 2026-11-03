@@ -88,6 +88,10 @@ pub struct Tracker {
     pub title: String,
     /// See [`Pen`].
     pub pen: Pen,
+    /// The character set designated G0 (`B` is ASCII, `0` line drawing), for writing letters of nmux's own.
+    pub g0: u8,
+    /// SO has shifted to G1.
+    pub shifted: bool,
     /// The pty's columns, as far as the stream has got.
     pub pty_cols: u32,
     /// The pty's rows, as far as the stream has got.
@@ -113,6 +117,8 @@ impl Tracker {
             modes: ModeState::new(),
             title: String::new(),
             pen: Pen::default(),
+            g0: b'B',
+            shifted: false,
             pty_cols: cols,
             pty_rows: rows,
             applied_rows: vec![rows],

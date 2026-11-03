@@ -58,6 +58,7 @@ fn kinds(chunks: &[Chunk]) -> Vec<&'static str> {
             EditKind::Margins { .. } => "margins",
             EditKind::Mark { .. } => "mark",
             EditKind::Erase => "erase",
+            EditKind::Region { .. } => "region",
         })
         .collect()
 }

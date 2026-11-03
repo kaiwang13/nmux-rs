@@ -29,8 +29,8 @@ fn defaults() -> Value {
         "stream": { "repaint": false },
         "shell": { "integration": true },
         "history": { "spoolBytes": 0, "keep": false, "dir": null },
-        "overlay": { "watermark": false, "dayLines": false, "timeZone": null },
-        "keys": { "leader": "C-\\", "bindings": { "d": "detach", "c": "clients", "h": "history", "?": "help" }, "direct": {} },
+        "overlay": { "bar": true, "dayLines": false, "timeZone": null },
+        "keys": { "leader": "C-\\", "bindings": { "d": "detach", "c": "clients", "h": "history", "s": "bar", "?": "help" }, "direct": {} },
     })
 }
 

@@ -83,6 +83,7 @@ fn action_text(action: &str) -> &str {
         "detach" => "detach",
         "clients" => "who is attached",
         "history" => "history, in a pager",
+        "bar" => "the bar at the bottom, on or off",
         "help" => "this help",
         other => other,
     }

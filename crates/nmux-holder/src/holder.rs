@@ -1040,7 +1040,7 @@ impl Holder {
                 self.server.draining = false;
                 self.flow();
             }
-            Control::Resize { cols, rows } => {
+            Control::Resize { cols, rows, .. } => {
                 if self.child.exit.is_some() {
                     return;
                 }

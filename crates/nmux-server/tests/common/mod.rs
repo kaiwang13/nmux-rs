@@ -152,6 +152,7 @@ pub fn plain(offset: u64, bytes: &[u8]) -> Chunk {
         bytes: bytes.to_vec(),
         edits: Vec::new(),
         ground_after: true,
+        wipes: false,
         resets: Vec::new(),
         text: String::new(),
     }

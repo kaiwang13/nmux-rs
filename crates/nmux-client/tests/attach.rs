@@ -6,7 +6,7 @@ use nmux_client::config::Config;
 use nmux_io::{Now, Time};
 use nmux_time::Zone;
 use nmux_wire::{Bye, Control, Frame, FrameDecoder, PingPolicy, Size, Welcome};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 const SAVE: &str = "\x1b[22;2t";
 const RESTORE: &str = "\x1b[23;2t";
@@ -20,6 +20,11 @@ struct Client {
 
 impl Client {
     fn new(flags: AttachFlags) -> Self {
+        Self::with(flags, false)
+    }
+
+    /// A client whose terminal wants nmux's bar, or not.
+    fn with(flags: AttachFlags, bar: bool) -> Self {
         let config = Config::default();
         let core = Attach::new(Options {
             name: "s".to_owned(),
@@ -35,6 +40,8 @@ impl Client {
             cols: 80,
             rows: 24,
             zone: Zone::utc(),
+            bar,
+            truecolor: false,
         });
         Self { core, now: Now { time: Time::from_ms(1000), wall_ms: 0 }, written: String::new(), effects: Vec::new() }
     }
@@ -205,7 +212,7 @@ fn what_is_typed_while_the_terminal_is_asked_its_colours_is_the_sessions_and_the
     assert_eq!(hello["resume"], Value::Null);
     assert_eq!(
         hello["flags"],
-        serde_json::json!({ "shrink": false, "allowGated": false, "allowSetup": false, "view": false, "paint": true })
+        serde_json::json!({ "shrink": false, "allowGated": false, "allowSetup": false, "view": false, "bar": false, "truecolor": false })
     );
     c.control(Control::Welcome(welcome()));
     c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
@@ -231,21 +238,42 @@ fn a_terminal_that_does_not_answer_is_measured_after_a_moment_and_full_says_it_i
 }
 
 #[test]
-fn a_picture_is_drawn_only_at_its_size_and_taken_back_before_anything_else() {
-    let mut c = Client::live(AttachFlags::default());
-    let paint = |cols| Control::Paint { bytes: "<PAINT>".to_owned(), undo: "<UNDO>".to_owned(), cols, rows: 24 };
-    c.control(paint(100));
-    assert!(!c.written.contains("<PAINT>"), "a terminal of another size draws none");
-    c.control(paint(80));
-    assert!(c.written.ends_with("<PAINT>"));
-    c.on(Event::Frame(Frame::Output(b"output")));
-    assert!(c.written.ends_with("<UNDO>output"));
-    c.control(paint(80));
-    c.sent();
-    c.on(Event::Resized { cols: 100, rows: 24 });
-    assert!(!c.written.ends_with("<UNDO>"), "it moved with the text, to where nobody knows");
+fn a_terminal_with_the_bar_gives_the_session_every_row_but_the_last_and_ctrl_s_gives_it_back() {
+    let mut c = Client::with(AttachFlags::default(), true);
+    c.on(Event::Start);
+    c.advance(200);
+    c.input("\x1b[5;1R");
+    c.on(Event::Connected(&Identity::default()));
     let sent = c.sent();
-    assert!(is_t(&sent[0], "REDRAW") && is_t(&sent[1], "RESIZE"), "{sent:?}");
+    let Sent::Control(hello) = &sent[0] else { panic!("{sent:?}") };
+    assert_eq!(
+        (hello["rows"].clone(), hello["flags"]["bar"].clone()),
+        (json!(23), json!(true)),
+        "the bar's row is not the session's"
+    );
+    assert_eq!(hello["cursorRow"], 5, "where the cursor really is");
+    c.control(Control::Welcome(welcome()));
+    c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+    c.control(Control::SnapshotEnd);
+    c.sent();
+    c.input("\x1cs");
+    assert!(
+        c.written.ends_with("\x1b7\x1b[r\x1b[24;1H\x1b[2K\x1b8"),
+        "its row given back, cleared, the cursor where it was"
+    );
+    assert_eq!(c.sent(), [Sent::Control(json!({ "t": "RESIZE", "cols": 80, "rows": 24, "bar": false }))]);
+    c.input("\x1cs");
+    assert_eq!(c.sent(), [Sent::Control(json!({ "t": "RESIZE", "cols": 80, "rows": 23, "bar": true }))]);
+    c.on(Event::Resized { cols: 80, rows: 5 });
+    assert!(c.written.ends_with("\x1b7\x1b[r\x1b[5;1H\x1b[2K\x1b8"), "a terminal too short for it keeps every row");
+    assert_eq!(c.sent(), [Sent::Control(json!({ "t": "RESIZE", "cols": 80, "rows": 5, "bar": false }))]);
+    c.on(Event::Resized { cols: 80, rows: 24 });
+    c.sent();
+    c.input("\x1cd");
+    assert!(
+        c.written.contains("\x1b7\x1b[r\x1b8") && c.written.contains("\x1b[24;1H\x1b[2K"),
+        "leaving gives the row back"
+    );
 }
 
 #[test]

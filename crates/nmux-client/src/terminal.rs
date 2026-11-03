@@ -69,8 +69,14 @@ pub fn modes_off(alt: bool, kitty_depth: u32) -> String {
 /// The terminal as a detach leaves it. Order matters: margins are reset with ESC 7 / ESC[r / ESC 8 before leaving the
 /// alternate screen, then the cursor goes to the last row and one CRLF scrolls a fresh line into view. No RIS, ED2 or ED0,
 /// ever: each of those wipes or truncates the user's scrollback in some terminal.
-pub fn detach_bytes(rows: u32, alt: bool, kitty_depth: u32) -> String {
-    format!("{}\x1b[{};1H\r\n", modes_off(alt, kitty_depth), rows.max(1))
+/// With nmux's bar there, its row is the fresh line: it is cleared rather than scrolled up into what is left on the screen.
+pub fn detach_bytes(rows: u32, alt: bool, kitty_depth: u32, bar: bool) -> String {
+    format!("{}\x1b[{};1H{}", modes_off(alt, kitty_depth), rows.max(1), if bar { "\x1b[2K" } else { "\r\n" })
+}
+
+/// What takes nmux's bar off a terminal `rows` tall, its row given back, with the cursor where it was.
+pub fn bar_gone(rows: u32) -> String {
+    format!("\x1b7\x1b[r\x1b[{rows};1H\x1b[2K\x1b8")
 }
 
 /// Kitty keyboard-protocol pushes (`CSI > flags u`) and pops (`CSI < n u`) in relayed output, so that detaching pops only

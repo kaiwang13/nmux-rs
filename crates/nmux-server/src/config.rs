@@ -184,16 +184,48 @@ pub struct StreamConfig {
     pub repaint: bool,
 }
 
-/// What is drawn behind a quiet session.
-#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq)]
+/// What is drawn beside the session's own output.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct OverlayConfig {
-    /// The time, the date, the time zone and the session's name, faintly.
-    pub watermark: bool,
+    /// nmux's bar on the last row of an attached terminal, which its client asks for.
+    pub bar: bool,
     /// A line in the scrollback when a day starts.
     pub day_lines: bool,
     /// The time zone they are in, or `TZ`.
     pub time_zone: Option<String>,
+}
+
+impl Default for OverlayConfig {
+    fn default() -> Self {
+        Self { bar: true, day_lines: false, time_zone: None }
+    }
+}
+
+/// The keys a client takes, as the bar says them.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct KeysConfig {
+    /// The key before each of the others, as `C-\`.
+    pub leader: String,
+    /// Each key after the leader and its action, in the file's order.
+    #[serde(deserialize_with = "bindings")]
+    pub bindings: Vec<(String, String)>,
+}
+
+impl Default for KeysConfig {
+    fn default() -> Self {
+        let pairs = [("d", "detach"), ("c", "clients"), ("h", "history"), ("s", "bar"), ("?", "help")];
+        Self {
+            leader: "C-\\".to_owned(),
+            bindings: pairs.iter().map(|(k, a)| ((*k).to_owned(), (*a).to_owned())).collect(),
+        }
+    }
+}
+
+fn bindings<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<(String, String)>, D::Error> {
+    let map = Map::<String, Value>::deserialize(d)?;
+    Ok(map.into_iter().filter_map(|(k, v)| v.as_str().map(|a| (k, a.to_owned()))).collect())
 }
 
 /// See the module.
@@ -217,6 +249,8 @@ pub struct Config {
     pub stream: StreamConfig,
     /// See [`OverlayConfig`].
     pub overlay: OverlayConfig,
+    /// See [`KeysConfig`].
+    pub keys: KeysConfig,
 }
 
 fn section<T: DeserializeOwned + Default>(o: &Map<String, Value>, name: &str) -> T {
@@ -237,6 +271,7 @@ impl Config {
             notices: section(o, "notices"),
             stream: section(o, "stream"),
             overlay: section(o, "overlay"),
+            keys: section(o, "keys"),
         }
     }
 

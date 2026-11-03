@@ -79,6 +79,16 @@ pub enum EditKind {
     },
     /// The screen was wiped: ED2 or ED3.
     Erase,
+    /// A scroll region set where [`EditKind::Margins`] is not made (on the other screen, or by a program that repaints), or
+    /// every setting reset (RIS, DECSTR), which `reset` says: only a terminal with nmux's bar at its foot does anything about it.
+    Region {
+        /// 1-based.
+        top: u32,
+        /// 1-based, `None` for the last row.
+        bottom: Option<u32>,
+        /// RIS or DECSTR.
+        reset: bool,
+    },
 }
 
 /// An edit and where its bytes are in the chunk.
@@ -116,6 +126,8 @@ pub struct Chunk {
     pub edits: Vec<Edit>,
     /// It ends with nothing half sent: no sequence, no repaint held.
     pub ground_after: bool,
+    /// Something in it may have written over a terminal's last row, which a bar there has to be drawn again after.
+    pub wipes: bool,
     /// Full repaints that ended in it.
     pub resets: Vec<Reset>,
     /// Its text, with a line feed for each CR and LF, for what looks for words in the output: empty unless the pipeline
@@ -145,6 +157,7 @@ impl Chunk {
             bytes: self.bytes[cut..].to_vec(),
             edits,
             ground_after: self.ground_after,
+            wipes: self.wipes,
             resets: Vec::new(),
             text: self.text.clone(),
         }
@@ -189,6 +202,7 @@ struct Ready {
     edits: Vec<Edit>,
     text: String,
     last_partial: bool,
+    wipes: bool,
 }
 
 /// See the module.
@@ -401,6 +415,18 @@ impl Pipeline {
 
     #[allow(clippy::too_many_lines)] // one decision per kind of token, in the order Node makes them
     fn annotate(&mut self, tracker: &mut Tracker, t: &Token<'_>, now: Time) {
+        match t.kind {
+            Kind::C0(b @ (0x0e | 0x0f)) => tracker.shifted = b == 0x0e,
+            Kind::Esc { intermediates: b"(", final_byte } => tracker.g0 = final_byte,
+            _ if is_full_reset(t) => {
+                tracker.g0 = b'B';
+                tracker.shifted = false;
+            }
+            _ => {}
+        }
+        if wipes_bottom(t) {
+            self.ready.wipes = true;
+        }
         if matches!(t.kind, Kind::Text { .. } | Kind::C0(_)) {
             self.push_token(t, None); // most of any output, and nothing below is about it
             return;
@@ -420,6 +446,7 @@ impl Pipeline {
                 return;
             }
             tracker.alt = dp.set;
+            self.ready.wipes = true;
             let kind = if dp.set {
                 EditKind::AltEnter { saves_cursor: dp.modes().any(|m| m == 1049) }
             } else {
@@ -484,6 +511,14 @@ impl Pipeline {
                 self.push_token(t, Some(EditKind::Erase));
                 return;
             }
+        }
+        if let Some(region) = scroll_region(t) {
+            self.push_token(t, Some(EditKind::Region { top: region.top, bottom: region.bottom, reset: false }));
+            return;
+        }
+        if is_full_reset(t) {
+            self.push_token(t, Some(EditKind::Region { top: 1, bottom: None, reset: true }));
+            return;
         }
         if is_decsc(t) {
             self.push_token(t, Some(EditKind::Decsc));
@@ -550,8 +585,26 @@ impl Pipeline {
             bytes: ready.bytes,
             edits: ready.edits,
             ground_after: self.lexer_ground && self.hold.is_none() && !ready.last_partial,
+            wipes: ready.wipes,
             resets: std::mem::take(&mut self.resets),
             text: ready.text,
         })
     }
+}
+
+/// RIS, or DECSTR: every setting back to its default, the scroll region included.
+fn is_full_reset(t: &Token<'_>) -> bool {
+    matches!(t.kind, Kind::Esc { intermediates: b"", final_byte: b'c' })
+        || matches!(t.kind, Kind::Csi(Csi { prefix: None, intermediates: b"!", final_byte: b'p', .. }))
+}
+
+/// Whether `t` may write over a terminal's last row, wherever the cursor is: an erase of what is below it or of
+/// everything, a full reset, or the screen filled with the alignment pattern. The other screen coming or going is said
+/// where it is found.
+fn wipes_bottom(t: &Token<'_>) -> bool {
+    if is_full_reset(t) || matches!(t.kind, Kind::Esc { intermediates: b"#", final_byte: b'8' }) {
+        return true;
+    }
+    matches!(t.kind, Kind::Csi(Csi { prefix: None | Some(b'?'), intermediates: b"", final_byte: b'J', params, .. })
+        if matches!(params.as_bytes(), b"" | b"0" | b"2"))
 }

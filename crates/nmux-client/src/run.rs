@@ -251,6 +251,11 @@ impl<'a> Loop<'a> {
             cols: u32::from(cols),
             rows: u32::from(rows),
             zone: nmux_time::zone(a.env.get("TZ").map(String::as_str)),
+            bar: config.truthy("overlay", "bar"),
+            truecolor: a
+                .env
+                .get("COLORTERM")
+                .is_some_and(|c| c.eq_ignore_ascii_case("truecolor") || c.eq_ignore_ascii_case("24bit")),
         });
         Ok(Self {
             reactor,
