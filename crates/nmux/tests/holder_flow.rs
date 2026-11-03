@@ -200,6 +200,11 @@ impl Drop for Holder {
             let _ = kill(pid, Signal::Term);
         }
         let _ = self.process.wait();
+        if std::thread::panicking() {
+            // what the holder said of it, for a failure on a machine only CI has
+            let log = Layout::new(&self.dir).log_file("flow1", "holder").ok().and_then(|f| fs::read_to_string(f).ok());
+            eprintln!("---- the holder's log\n{}", log.unwrap_or_else(|| "(none)".to_owned()));
+        }
         let _ = fs::remove_dir_all(&self.dir);
     }
 }
@@ -276,7 +281,10 @@ fn the_exit_of_a_child_that_printed_a_lot_and_left_does_not_overtake_its_output(
 
 #[test]
 fn something_the_child_left_behind_writing_while_the_holder_is_paused_nothing_arrives_twice() {
-    let script = "setsid sh -c 'seq 1 2000000' & sleep 0.2; exit 0";
+    // a child in a session of its own: setsid(1), or the system's perl where there is none (macOS); whole numbers, which BSD
+    // seq writes as 1e+06 from a million on without -f
+    let script = "if command -v setsid >/dev/null; then setsid seq -f %.0f 1 2000000 & \
+                  else /usr/bin/perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' seq -f %.0f 1 2000000 & fi; sleep 0.2; exit 0";
     let mut h = Holder::start("left-behind", script, &json!({ "drainAfterMs": 600_000 }));
     h.attach(Some(true));
     assert!(h.until(Duration::from_secs(15), |h| h.exit.is_some()), "the child to be seen gone");
