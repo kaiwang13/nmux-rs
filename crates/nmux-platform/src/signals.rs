@@ -101,6 +101,12 @@ pub fn kill(pid: i32, signal: Signal) -> io::Result<()> {
     Ok(rustix::process::kill_process(pid, signal.rustix())?)
 }
 
+/// Stops this process as ^Z stops a program at a shell, and returns when it is continued: `SIGTSTP` to itself, as Node's
+/// readline sends one at ^Z. A process whose group has no shell to continue it is not stopped, and goes straight on.
+pub fn stop_self() -> io::Result<()> {
+    Ok(rustix::process::kill_process(rustix::process::getpid(), rustix::process::Signal::TSTP)?)
+}
+
 /// A child that has exited, as `waitpid` told it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Exited {

@@ -10,6 +10,7 @@ description = "The attach client, a pager on a history, and connections to a ses
 nmux-history.workspace = true
 nmux-io.workspace = true
 nmux-platform.workspace = true
+nmux-term.workspace = true
 nmux-time.workspace = true
 nmux-vt.workspace = true
 nmux-wire.workspace = true

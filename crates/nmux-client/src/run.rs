@@ -1,6 +1,6 @@
 //! The attach client's run loop: everything [`Attach`] does not do itself. It reads the terminal and the session's socket on
 //! the reactor, hands the core what happened, and does what it asks: writes to the terminal, raw mode, connections, and
-//! lending the terminal to an action such as a pager.
+//! lending the terminal to an action such as a pager. Also here, [`ask`]: a question at the terminal, for the picker.
 
 use std::collections::VecDeque;
 use std::fs;
@@ -8,13 +8,15 @@ use std::io;
 use std::os::fd::{AsFd, BorrowedFd};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 use nmux_io::{Conn, Interest, Reactor, ReadEnd, SourceFd, Token, UnixStream};
-use nmux_platform::{RawMode, Signal, inq, is_terminal, self_tty, window_size};
-use rustix::event::{PollFd, PollFlags};
+use nmux_platform::{RawMode, Signal, SignalPipe, inq, is_terminal, self_tty, window_size};
+use rustix::event::{PollFd, PollFlags, Timespec};
 
 use crate::attach::{Attach, AttachFlags, Effect, Event, Identity, Options};
 use crate::config::Config;
+use crate::question::{Question, Step};
 use crate::text::{INSIDE_MULTIPLEXER, NEST_ENV, refuse_nested};
 
 const STDIN: Token = Token(0);
@@ -111,6 +113,87 @@ pub fn attach(a: &Attaching<'_>, actions: &mut Actions<'_>) -> i32 {
             1
         }
     }
+}
+
+/// Asks `prompt` at this terminal, whose output is one, and reads the answer as the Node command's readline does: raw mode
+/// meanwhile, the line edited by [`Question`], drawn again when the terminal's size changes, and a stop at ^Z. `dumb` is a
+/// TERM of `dumb`. None when the person gave up, with ^C or ^D, or the terminal went.
+pub fn ask(prompt: &str, dumb: bool) -> io::Result<Option<String>> {
+    let raw = RawMode::enter(stdin_fd())?;
+    let mut signals = SignalPipe::install(&[Signal::Winch])?;
+    let columns = || window_size(stdout_fd()).map_or(0, |(columns, _)| columns);
+    let mut question = Question::new(prompt);
+    let mut out = String::new();
+    question.ask(columns(), dumb, &mut out);
+    let mut buf = [0u8; 4096];
+    let mut caught = Vec::new();
+    loop {
+        if !write_terminal(out.as_bytes()) {
+            return Ok(None);
+        }
+        out.clear();
+        let wait = question.escape_deadline().map(|at| {
+            let left = at.saturating_duration_since(Instant::now());
+            Timespec { tv_sec: i64::try_from(left.as_secs()).unwrap_or(i64::MAX), tv_nsec: left.subsec_nanos().into() }
+        });
+        let (input, signal) = {
+            let (stdin, signal_fd) = (stdin_fd(), signals.fd());
+            let mut fds = [PollFd::new(&stdin, PollFlags::IN), PollFd::new(&signal_fd, PollFlags::IN)];
+            match rustix::event::poll(&mut fds, wait.as_ref()) {
+                Ok(_) | Err(rustix::io::Errno::INTR) => {}
+                Err(e) => return Err(e.into()),
+            }
+            (!fds[0].revents().is_empty(), !fds[1].revents().is_empty())
+        };
+        if signal {
+            signals.drain(&mut caught);
+            if caught.drain(..).any(|s| s == Signal::Winch) {
+                question.redraw(columns(), &mut out);
+            }
+        }
+        if !input {
+            question.wait(Instant::now(), &mut out);
+            continue;
+        }
+        let n = match rustix::io::read(stdin_fd(), &mut buf) {
+            Ok(0) | Err(rustix::io::Errno::IO | rustix::io::Errno::BADF) => return Ok(None),
+            Ok(n) => n,
+            Err(_) => continue,
+        };
+        match question.read(&buf[..n], Instant::now(), columns(), &mut out) {
+            Step::Asking => {}
+            Step::Answered(line) => return Ok(write_terminal(out.as_bytes()).then_some(line)),
+            Step::GaveUp => {
+                write_terminal(out.as_bytes());
+                return Ok(None);
+            }
+            Step::Stop => {
+                write_terminal(out.as_bytes());
+                out.clear();
+                raw.restore()?;
+                nmux_platform::stop_self()?;
+                raw.again()?;
+                question.redraw(columns(), &mut out);
+            }
+        }
+    }
+}
+
+/// Writes all of `bytes` to the terminal, waiting for it as a terminal is written in Node. False when it has gone.
+fn write_terminal(mut bytes: &[u8]) -> bool {
+    while !bytes.is_empty() {
+        match rustix::io::write(stdout_fd(), bytes) {
+            Ok(n) => bytes = &bytes[n..],
+            Err(rustix::io::Errno::INTR) => {}
+            Err(rustix::io::Errno::AGAIN) => {
+                let out = stdout_fd();
+                let mut fds = [PollFd::new(&out, PollFlags::OUT)];
+                let _ = rustix::event::poll(&mut fds, None);
+            }
+            Err(_) => return false,
+        }
+    }
+    true
 }
 
 /// What the loop has yet to tell the core about a connection, which happened while it was doing what the core asked.
@@ -294,18 +377,9 @@ impl<'a> Loop<'a> {
 
     /// Writes to the terminal, waiting for it as a terminal is written in Node: a stuck terminal stops this client, which
     /// is how the server sees it has fallen behind. A terminal that has gone takes nothing more.
-    fn write(&mut self, mut bytes: &[u8]) {
-        while !bytes.is_empty() && !self.gone {
-            match rustix::io::write(stdout_fd(), bytes) {
-                Ok(n) => bytes = &bytes[n..],
-                Err(rustix::io::Errno::INTR) => {}
-                Err(rustix::io::Errno::AGAIN) => {
-                    let out = stdout_fd();
-                    let mut fds = [PollFd::new(&out, PollFlags::OUT)];
-                    let _ = rustix::event::poll(&mut fds, None);
-                }
-                Err(_) => self.gone = true,
-            }
+    fn write(&mut self, bytes: &[u8]) {
+        if !self.gone {
+            self.gone = !write_terminal(bytes);
         }
     }
 

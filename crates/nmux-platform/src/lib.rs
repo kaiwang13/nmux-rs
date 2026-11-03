@@ -43,7 +43,7 @@ pub use process::{
 };
 pub use pty::{PtyCommand, Spawned, set_winsize, spawn_pty};
 pub use runtime::{RuntimeError, SUBDIRS, ensure_runtime, ensure_safe_dir};
-pub use signals::{Exited, Shield, Signal, SignalPipe, kill, reap, signal_name, signal_number};
+pub use signals::{Exited, Shield, Signal, SignalPipe, kill, reap, signal_name, signal_number, stop_self};
 pub use sock::{peer_uid, pid, uid};
 pub use spawn::{spawn_detached, spawn_detached_with};
 pub use term::{RawMode, is_terminal, window_size};

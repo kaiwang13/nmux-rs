@@ -10,7 +10,7 @@ use nmux_client::config::Config;
 use nmux_client::control::{Incoming, SessionClient};
 use nmux_client::ctl::{CtlError, Reply, control_request};
 use nmux_client::pager::{Output, View, view};
-use nmux_client::run::{Attaching, attach, attach_precheck};
+use nmux_client::run::{Attaching, ask, attach, attach_precheck};
 use nmux_history::read::{Kept, Pattern, Target, Window, all_lines_of, kept_under, match_json, match_text, matches};
 use nmux_platform::{command_line, cwd_of, is_locked, is_terminal};
 use nmux_time::{Zone, parse_when, zone};
@@ -40,6 +40,7 @@ const WAIT_POLL_MS: u64 = 100;
 /// A key that shows the history waits no longer than this for a busy session to say what it has not written; what is
 /// written shows anyway.
 const LEND_READ_WAIT_MS: u64 = 5000;
+const PICK_PROMPT: &str = "Session (Enter for 1): ";
 const EVENTS: [&str; 11] =
     ["lifecycle", "notice", "stopped", "holder", "attached", "tty", "match", "exit", "respawned", "prompt", "command"];
 
@@ -294,10 +295,19 @@ impl Cli {
             list
         });
         out(&list);
-        out("Session (Enter for 1): ");
-        let mut answer = String::new();
-        let read = io::stdin().lock().read_line(&mut answer);
-        let answer = if matches!(read, Ok(0) | Err(_)) { "q" } else { answer.trim_end_matches(['\n', '\r']) };
+        // readline edits the answer where the output is a terminal, and otherwise reads a line as the terminal gives it
+        let answer = if is_terminal(std::os::fd::AsFd::as_fd(&io::stdout())) {
+            let dumb = self.io.env.get("TERM").is_some_and(|t| t == "dumb");
+            ask(PICK_PROMPT, dumb).map_err(|e| CliError::Error(e.to_string()))?.unwrap_or_else(|| "q".to_owned())
+        } else {
+            out(PICK_PROMPT);
+            let mut typed = String::new();
+            match io::stdin().lock().read_line(&mut typed) {
+                Ok(0) | Err(_) => "q".to_owned(),
+                Ok(_) => typed.trim_end_matches(['\n', '\r']).to_owned(),
+            }
+        };
+        let answer = answer.as_str();
         if answer.starts_with(['q', 'Q']) {
             return Ok(0);
         }

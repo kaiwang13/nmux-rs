@@ -228,6 +228,7 @@ dependencies = [
  "nmux-history",
  "nmux-io",
  "nmux-platform",
+ "nmux-term",
  "nmux-time",
  "nmux-vt",
  "nmux-wire",
