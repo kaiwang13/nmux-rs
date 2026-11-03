@@ -16,12 +16,14 @@ use nmux_platform::{command_line, cwd_of, is_locked, is_terminal};
 use nmux_time::{Zone, parse_when, zone};
 use serde_json::{Map, Value, json};
 
+use super::demo;
 use super::doctor::doctor;
 use super::format::{age, js_text, print_table, short_path, state_text};
 use super::running::{NOT_STARTED_MS, Running};
 use super::sessions::{
-    NewSession, Paths, Session, Spool, at_once, create_session, ensure_runtime, is_alive, list_sessions, now_ms,
-    read_json, remove_session, rename_session, resolve_path, start_server, status_of, valid_name, wait_running,
+    NewSession, Paths, Session, Spool, at_once, create_session, ensure_runtime, find_session, is_alive, list_sessions,
+    now_ms, random_hex, read_json, remove_session, rename_session, resolve_path, start_server, status_of, valid_name,
+    wait_running,
 };
 use super::shells::{shell_dir, with_marks};
 use super::{
@@ -159,6 +161,7 @@ impl Cli {
             "run" => self.run(args),
             "last" => self.last(args),
             "wait" => self.wait(args),
+            "demo" => self.demo(args),
             "doctor" => {
                 let (text, code) = doctor(&self.paths, &self.io.env);
                 out(&text);
@@ -754,10 +757,17 @@ impl Cli {
         }
         let timeout = parse_time(a.option("--timeout"))?;
         let s = self.live(self.resolve(Some(&a.rest[0]))?)?;
-        let deadline = timeout.map(|ms| Instant::now() + Duration::from_millis(ms));
-        let mut client = self.subscribed(&s, &["command", "prompt", "stopped"], "nmux");
-        let mut running = Running::new(&s.name, &text, a.flag("--queue"), a.flag("--ansi"), a.flag("--json"));
-        let result = self.drive(&s, &mut client, &mut running, deadline);
+        let o =
+            RunIn { queue: a.flag("--queue"), ansi: a.flag("--ansi"), json: a.flag("--json"), quiet: false, timeout };
+        self.run_in(&s, &text, o)
+    }
+
+    /// Runs a line in a session's shell and says what it printed. The exit code it ended with.
+    fn run_in(&self, s: &Session, text: &str, o: RunIn) -> Result<i32, CliError> {
+        let deadline = o.timeout.map(|ms| Instant::now() + Duration::from_millis(ms));
+        let mut client = self.subscribed(s, &["command", "prompt", "stopped"], "nmux");
+        let mut running = Running::new(&s.name, text, o.queue, o.ansi, o.json);
+        let result = self.drive(s, &mut client, &mut running, deadline, o.quiet);
         client.close();
         result
     }
@@ -768,6 +778,7 @@ impl Cli {
         client: &mut SessionClient,
         running: &mut Running,
         deadline: Option<Instant>,
+        quiet: bool,
     ) -> Result<i32, CliError> {
         let stood = |r: &Running| {
             let (t, n) = (&r_text(r), &s.name);
@@ -793,7 +804,7 @@ impl Cli {
         running.start(client);
         let mut not_started_at: Option<Instant> = None;
         loop {
-            Self::flush_said(running);
+            Self::flush_said(running, quiet);
             if let Some(outcome) = running.outcome.take() {
                 return outcome.map_err(CliError::Failure);
             }
@@ -818,7 +829,7 @@ impl Cli {
                 Some(Incoming::Up | Incoming::Refused) => {}
                 None => {
                     if deadline.is_some_and(|d| now >= d) {
-                        Self::flush_said(running);
+                        Self::flush_said(running, quiet);
                         return Err(timed_out(running));
                     }
                     if not_started_at.is_some_and(|t| now >= t) {
@@ -833,8 +844,12 @@ impl Cli {
         }
     }
 
-    fn flush_said(running: &mut Running) {
+    /// What the run has to say, said: unless `quiet`, when nothing is.
+    fn flush_said(running: &mut Running, quiet: bool) {
         let said = std::mem::take(&mut running.said);
+        if quiet {
+            return;
+        }
         if !said.stdout.is_empty() {
             out(&said.stdout);
         }
@@ -1027,6 +1042,87 @@ impl Cli {
         }
         // Given up on: nobody is listening.
         Ok(Some(0))
+    }
+
+    /// Sessions full of what nmux shows, to look at: a shell that has printed text of every kind, a program that has the
+    /// whole screen, and a history of three days. Nothing that is there already is touched, but a history an earlier demo
+    /// made.
+    fn demo(&mut self, args: &[String]) -> Result<i32, CliError> {
+        let a = parse_args(args, &[], &[])?;
+        if a.rest.len() > 1 {
+            return Err(CliError::Usage("nmux demo [NAME]".to_owned()));
+        }
+        let name = a.rest.first().map_or("demo", String::as_str).to_owned();
+        if !valid_name(&name) {
+            return Err(CliError::Usage(format!("bad session name '{name}': letters, digits, '.', '_' and '-'")));
+        }
+        let (screen, past) = (format!("{name}-screen"), format!("{name}-days"));
+        for n in [&name, &screen] {
+            if find_session(&self.paths, n).is_some() {
+                return Err(CliError::Error(format!(
+                    "a session named '{n}' already exists: nmux stop {n}, or nmux demo ANOTHER"
+                )));
+            }
+        }
+        let root = self.history_root();
+        let earlier: Vec<Kept> = kept_under(&root).into_iter().filter(|k| k.name == past).collect();
+        let by_demo = |k: &Kept| {
+            let program = read_json(&k.dir.join("meta.json")).and_then(|m| m.get("argv").cloned());
+            program == Some(json!(["nmux", "demo"]))
+        };
+        if !earlier.iter().all(by_demo) {
+            return Err(CliError::Error(format!("a history named '{past}' is kept already: nmux demo ANOTHER")));
+        }
+        let dir = self.paths.runtime_dir().join("run").join("demo").join(&name);
+        let size = self.size();
+        demo::write_files(&dir, size.0 as usize).map_err(|e| CliError::Error(format!("{}: {e}", dir.display())))?;
+        for k in &earlier {
+            let _ = std::fs::remove_dir_all(&k.dir);
+        }
+        let id = random_hex(4);
+        let lines = demo::days(now_ms(), &zone(self.env("TZ")));
+        demo::keep(&root.join(&id), &id, &past, &dir, &lines)
+            .map_err(|e| CliError::Error(format!("{}: {e}", root.display())))?;
+        let shell = NewOptions {
+            argv: Vec::new(),
+            cwd: Some(dir.clone()),
+            size: Some(size),
+            integration: true,
+            spool: None,
+            keep: None,
+        };
+        self.create(Some(&name), shell.clone(), false)?;
+        let program = vec!["/bin/sh".to_owned(), "screen".to_owned()];
+        let program = NewOptions { argv: program, integration: false, ..shell };
+        self.create(Some(&screen), program, false)?;
+        let s = self.live(self.resolve(Some(&name))?)?;
+        let prompt = ["--prompt", "--timeout", "30"].map(str::to_owned);
+        if self.wait(&[[name.clone()].as_slice(), &prompt].concat())? != 0 {
+            return Err(CliError::Error(format!("'{name}' never came to a prompt")));
+        }
+        for line in demo::LINES {
+            let o = RunIn { queue: false, ansi: false, json: false, quiet: true, timeout: Some(30_000) };
+            self.run_in(&s, line, o)?;
+        }
+        let mut table = String::new();
+        let rows = [
+            [
+                &name,
+                "a shell that has printed colours, styles, characters, wrapping and links, set a title and failed once",
+                &format!("nmux a {name}"),
+            ],
+            [&screen, "a program that has the whole screen, on the other one", &format!("nmux a {screen}")],
+            [
+                &past,
+                "the history of three days, with errors in it",
+                &format!("nmux view {past} --times, nmux search ERROR {past}"),
+            ],
+        ];
+        let rows: Vec<Vec<String>> = rows.iter().map(|r| r.iter().map(|c| (*c).to_owned()).collect()).collect();
+        print_table(&mut table, &["NAME", "WHAT IT IS", "TO SEE IT"], &rows);
+        out(&table);
+        say(&format!("Their files are in {}. nmux stop {name}; nmux stop {screen} ends the sessions.", dir.display()));
+        Ok(0)
     }
 
     /// Follows a session until it ends.
@@ -1227,6 +1323,17 @@ fn foreground_of(status: &Map<String, Value>) -> Option<Map<String, Value>> {
         }
     }
     None
+}
+
+/// How a line is run: `nmux run`'s flags, its timeout in ms, and `quiet`, for a run nothing is said about.
+#[derive(Clone, Copy, Debug)]
+#[allow(clippy::struct_excessive_bools)] // the flags of a command
+struct RunIn {
+    queue: bool,
+    ansi: bool,
+    json: bool,
+    quiet: bool,
+    timeout: Option<u64>,
 }
 
 /// What `nmux new` was asked for.

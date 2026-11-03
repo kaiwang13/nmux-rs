@@ -2,6 +2,7 @@
 //! server. Every argument, exit code and word is the Node command's.
 
 mod commands;
+mod demo;
 mod doctor;
 pub mod format;
 pub mod running;
@@ -46,6 +47,7 @@ const USAGE: &str = "nmux: terminal sessions that survive anything, with your te
   nmux search PATTERN [NAME…] [--since T] [--until T] [-i] [--json]   every kept history, ended sessions too, or these
   nmux view [NAME] [--at T|--row N|--grep RE] [--times]               a session's history in a pager, kept or still running
   nmux events [NAME]                  what happens in a session, as JSON lines
+  nmux demo [NAME]                    sessions full of what nmux shows, to look at: NAME, NAME-screen and NAME-days
   nmux doctor
 
 Inside a session the keys belong to the program, except Ctrl+\\ then: d detach, c who is attached, ? help,
