@@ -37,7 +37,8 @@ fn raw_mode_is_libuvs_and_the_modes_come_back_when_it_goes() {
         assert!(!tcgetattr(&slave).unwrap().local_modes.contains(LocalModes::ICANON));
     }
     let after = tcgetattr(&slave).unwrap();
-    assert_eq!(after.local_modes, before.local_modes);
+    // PENDIN is the driver's own: a BSD tty sets it when canonical mode comes back, to read again what was typed meanwhile
+    assert_eq!(after.local_modes - LocalModes::PENDIN, before.local_modes - LocalModes::PENDIN);
     assert_eq!(after.input_modes, before.input_modes);
 }
 

@@ -22,7 +22,10 @@ fn the_program_gets_its_arguments_environment_directory_and_size() {
     let mut p = OnPty::sized(&["/bin/sh", "-c", script, "zero", "one"], &["A=1", PATH], "/tmp", 100, 30);
     assert!(p.read_to_end(Duration::from_secs(5)), "{}", p.text());
     let text = p.text();
-    assert!(text.contains("[1|none|/tmp|1|one]"), "only the environment it is given: {text}");
+    // pwd, with no PWD to go by, says where the directory really is: /private/tmp on macOS
+    let tmp = fs::canonicalize("/tmp").unwrap();
+    let want = format!("[1|none|{}|1|one]", tmp.display());
+    assert!(text.contains(&want), "only the environment it is given: {text}");
     assert!(text.contains("30 100"), "{text}");
     assert!(text.contains(&p.spawned.pts_name), "the pty is its terminal: {text}");
     assert_eq!(exit_code(p.wait()), Some(0));
