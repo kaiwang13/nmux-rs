@@ -1,8 +1,9 @@
 //! The terminal query responder: `responder.js`. Answers leave strictly in the order the queries came in the child's
 //! output. A cursor position report waits, up to 100 ms, for the server's emulator, and holds up the answers behind it.
 //!
-//! The default colours (OSC 10 and 11) come from the terminal of whoever started the session, recorded once in the spec,
-//! never asked for live. Unset or malformed, those queries stay unanswered. OSC 12, the cursor colour, never is answered.
+//! The default colours (OSC 10 and 11) come from the terminal of whoever started the session, recorded in the spec, and
+//! then from each terminal that attaches, as the server says; they are never asked for live. Unset or malformed, those
+//! queries stay unanswered. OSC 12, the cursor colour, never is answered.
 
 use std::collections::VecDeque;
 
@@ -67,7 +68,7 @@ pub struct Responder {
 
 /// The only form of colour ever written into a pty: `rgb:` and three groups of one to four hex digits. It is checked
 /// here, right before it is used, whatever was checked when it was recorded.
-fn valid_color(c: &str) -> bool {
+pub fn valid_color(c: &str) -> bool {
     let Some(rest) = c.strip_prefix("rgb:") else { return false };
     let groups: Vec<&str> = rest.split('/').collect();
     groups.len() == 3 && groups.iter().all(|g| (1..=4).contains(&g.len()) && g.bytes().all(|b| b.is_ascii_hexdigit()))
@@ -86,6 +87,11 @@ impl Responder {
     /// A responder that answers OSC 10 and 11 from `colors`, if they are given and well formed.
     pub fn new(colors: Option<Colors>) -> Self {
         Self { colors, fifo: VecDeque::new(), next: 0 }
+    }
+
+    /// The colours OSC 10 and 11 are answered with from now on.
+    pub fn set_colors(&mut self, colors: Colors) {
+        self.colors = Some(colors);
     }
 
     fn push(&mut self, done: bool, bytes: Option<Vec<u8>>) -> u64 {

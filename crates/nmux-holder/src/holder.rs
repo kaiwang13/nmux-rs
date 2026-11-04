@@ -32,7 +32,7 @@ const DATA_CHUNK: usize = 256 * 1024;
 /// Output queued for the server past which nothing more is sent until it drains.
 const SOCK_HIGH_WATER: usize = 4 * 1024 * 1024;
 /// What this holder can do beyond the base protocol. A server opts in when it attaches, so older ones keep working.
-const CAPS: [&str; 1] = ["flow"];
+const CAPS: [&str; 2] = ["flow", "colors"];
 /// How often a paused holder looks for the child having gone.
 const PAUSED_WATCH_MS: u64 = 40;
 /// How long node-pty waits, after the child exits, for the pty to close by itself.
@@ -1104,6 +1104,7 @@ impl Holder {
                     self.resolve(entry, (!bytes.is_empty()).then_some(bytes));
                 }
             }
+            Control::Colors(colors) => self.feed.responder.set_colors(colors),
             Control::Ping { seq } => self.send(&Control::Pong { seq }),
             Control::Pong { .. } => self.server.last_pong_at = self.now.time,
             _ => {}

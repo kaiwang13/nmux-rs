@@ -9,7 +9,7 @@ use nmux_server::core::{ConnId, Effect, Event, Options, Probe, Server};
 use nmux_server::spec::Spec;
 use nmux_wire::{
     CTL_PROTO, ChildInfo, Control, Flags, Frame, FrameDecoder, FrameType, HHello, HOLDER_PROTO, Hello, Resized, Ring,
-    Size, encode_data, encode_frame,
+    Size, decode_write, encode_data, encode_frame,
 };
 use serde_json::{Value, json};
 
@@ -39,6 +39,7 @@ impl Probe for Quiet {
 enum Out {
     Control(Box<Control>),
     Output(Vec<u8>),
+    Write(Vec<u8>),
 }
 
 fn drain(out: &mut OutBuf) -> Vec<Out> {
@@ -50,6 +51,7 @@ fn drain(out: &mut OutBuf) -> Vec<Out> {
         match f {
             Frame::Control(c) => got.push(Out::Control(Box::new(c))),
             Frame::Output(b) => got.push(Out::Output(b.to_vec())),
+            Frame::Write(p) => got.push(Out::Write(decode_write(p).unwrap().bytes.to_vec())),
             _ => {}
         }
         at += n;
@@ -433,6 +435,176 @@ fn input_sent_with_the_hello_comes_before_the_join_is_over_and_is_not_taken() {
     assert_eq!(h.server.holder_out().map(|o| o.len()), Some(0), "nothing was written to the program");
 }
 
+// ---- the terminal's colour scheme -------------------------------------------------------------------------------------
+
+fn type_in(h: &mut H, conn: ConnId, bytes: &str) {
+    let mut buf = Vec::new();
+    encode_frame(&mut buf, FrameType::Input, bytes.as_bytes()).unwrap();
+    let mut d = FrameDecoder::new();
+    if let Ok(Some((f, _))) = d.decode(&buf) {
+        h.server.on_event(Event::Frame(conn, f), h.now);
+    }
+}
+
+/// What the holder was given to write to the program.
+fn written(h: &mut H) -> String {
+    h.holder_sent()
+        .iter()
+        .filter_map(|o| if let Out::Write(b) = o { Some(String::from_utf8_lossy(b).into_owned()) } else { None })
+        .collect()
+}
+
+#[test]
+fn a_program_with_mode_2031_hears_a_new_colour_scheme_once_and_each_terminal_that_attaches_is_asked() {
+    let mut h = H::new(&json!({}), false);
+    h.start(&hello(1, (0, 0)));
+    h.data(0, "\x1b[?2031h");
+    let a = h.attach(80, 24, None, None);
+    let join = text(&h.sent(a));
+    let (on, ask) = (join.find("\x1b[?2031h"), join.find("\x1b[?996n"));
+    assert!(on.is_some() && ask > on, "the join turns the reports on, then asks: {join:?}");
+    written(&mut h);
+
+    type_in(&mut h, a, "\x1b[?997;1n");
+    assert_eq!(written(&mut h), "\x1b[?997;1n", "news to the program");
+    let b = h.attach(80, 24, None, None);
+    assert!(text(&h.sent(b)).contains("\x1b[?996n"));
+    type_in(&mut h, b, "\x1b[?997;1n");
+    type_in(&mut h, a, "\x1b[?997;1n");
+    assert_eq!(written(&mut h), "", "the same scheme again is not news, from whichever terminal");
+    type_in(&mut h, b, "\x1b[?997;2n");
+    type_in(&mut h, a, "\x1b[?997;2n");
+    assert_eq!(written(&mut h), "\x1b[?997;2n", "a change is heard once, though both terminals report it");
+
+    h.data(10, "\x1b[?2031l\x1b[?2031h"); // the program turns them off and on: what it hears next is news
+    type_in(&mut h, a, "\x1b[?997;2n");
+    assert_eq!(written(&mut h), "\x1b[?997;2n");
+}
+
+#[test]
+fn a_program_that_asks_for_the_colour_scheme_is_answered_by_a_terminal_once_per_question() {
+    let mut h = H::new(&json!({}), false);
+    h.start(&hello(1, (0, 0)));
+    h.data(0, "$ ");
+    let a = h.attach(80, 24, None, None);
+    assert!(!text(&h.sent(a)).contains("\x1b[?996n"), "a program that never asked is not asked for");
+    type_in(&mut h, a, "\x1b[?997;1n");
+    assert_eq!(written(&mut h), "", "nor told");
+
+    h.data(2, "\x1b[?996n");
+    assert!(text(&h.sent(a)).contains("\x1b[?996n"), "its question goes on to the terminal, which alone knows");
+    type_in(&mut h, a, "\x1b[?997;2n");
+    assert_eq!(written(&mut h), "\x1b[?997;2n", "the answer");
+    type_in(&mut h, a, "\x1b[?997;2n");
+    assert_eq!(written(&mut h), "", "and only one");
+}
+
+/// A holder that takes the colours of the terminals that attach.
+fn colors_hello() -> HHello {
+    HHello { caps: Some(vec!["flow".into(), "colors".into()]), ..hello(1, (0, 0)) }
+}
+
+fn colours(fg: &str, bg: &str) -> nmux_wire::Colors {
+    nmux_wire::Colors { fg: Some(fg.into()), bg: Some(bg.into()) }
+}
+
+/// A terminal attaches and says its colours, or only watches.
+fn attach_with(h: &mut H, colors: Option<nmux_wire::Colors>, view: bool) -> ConnId {
+    let conn = h.conn();
+    let hello = Hello {
+        proto: CTL_PROTO,
+        role: "attach".into(),
+        cols: 80,
+        rows: 24,
+        pid: 1,
+        colors,
+        flags: Flags { view: view.then_some(true), ..Flags::default() },
+        ..Hello::default()
+    };
+    h.say(conn, &Control::Hello(hello));
+    h.tick(0);
+    conn
+}
+
+#[test]
+fn the_holder_answers_with_the_colours_of_the_terminal_that_attached_last_and_hears_each_change_once() {
+    let mut h = H::new(&json!({ "termColors": { "fg": "rgb:0/0/0", "bg": "rgb:ffff/ffff/ffff" } }), false);
+    h.start(&colors_hello());
+    h.holder_sent();
+    let dark = colours("rgb:c5c5/c8c8/c6c6", "rgb:1e1e/2222/2727");
+    attach_with(&mut h, Some(dark.clone()), false);
+    let sent = h.holder_sent();
+    assert_eq!(controls(&sent), [&Control::Colors(dark.clone())]);
+
+    attach_with(&mut h, Some(dark.clone()), false);
+    attach_with(&mut h, Some(colours("rgb:1/1/1", "rgb:2/2/2")), true);
+    attach_with(&mut h, None, false);
+    let bad = nmux_wire::Colors { fg: Some("rgb:1/1/1\x1b]2;owned\x07".into()), bg: None };
+    attach_with(&mut h, Some(bad), false);
+    let sent = h.holder_sent();
+    assert!(
+        !controls(&sent).iter().any(|c| matches!(c, Control::Colors(_))),
+        "{sent:?}: the same, a viewer's, none, or not a colour"
+    );
+
+    attach_with(&mut h, Some(nmux_wire::Colors { fg: None, bg: Some("rgb:ffff/ffff/ffff".into()) }), false);
+    let sent = h.holder_sent();
+    let light = nmux_wire::Colors { fg: dark.fg.clone(), bg: Some("rgb:ffff/ffff/ffff".into()) };
+    assert_eq!(controls(&sent), [&Control::Colors(light)], "what a terminal did not say is kept");
+}
+
+#[test]
+fn a_holder_from_an_older_release_is_not_told_colours_and_one_that_connects_later_is() {
+    let mut h = H::new(&json!({}), false);
+    h.start(&hello(1, (0, 0)));
+    h.holder_sent();
+    attach_with(&mut h, Some(colours("rgb:1/1/1", "rgb:2/2/2")), false);
+    assert!(!controls(&h.holder_sent()).iter().any(|c| matches!(c, Control::Colors(_))));
+
+    let mut h = H::new(&json!({}), false);
+    h.event(Event::Started);
+    attach_with(&mut h, Some(colours("rgb:1/1/1", "rgb:2/2/2")), false);
+    h.event(Event::HolderConnected);
+    let mut buf = Vec::new();
+    encode_frame(
+        &mut buf,
+        FrameType::Control,
+        serde_json::to_vec(&Control::HHello(colors_hello())).unwrap().as_slice(),
+    )
+    .unwrap();
+    h.holder_bytes(&buf);
+    let sent = h.holder_sent();
+    assert!(
+        controls(&sent).contains(&&Control::Colors(colours("rgb:1/1/1", "rgb:2/2/2"))),
+        "told once it is there: {sent:?}"
+    );
+}
+
+#[test]
+fn a_terminal_whose_colour_scheme_changes_is_asked_its_colours_and_the_holder_answers_with_them() {
+    let mut h = H::new(&json!({}), false);
+    h.start(&colors_hello());
+    h.data(0, "$ ");
+    let dark = colours("rgb:c5c5/c8c8/c6c6", "rgb:1e1e/2222/2727");
+    let a = attach_with(&mut h, Some(dark), false);
+    let v = attach_with(&mut h, None, true);
+    h.sent(a);
+    h.sent(v);
+    h.holder_sent();
+    type_in(&mut h, a, "\x1b[?997;1n");
+    type_in(&mut h, v, "\x1b[?997;1n");
+    type_in(&mut h, v, "\x1b[?997;2n");
+    assert!(!text(&h.sent(a)).contains("\x1b]11;?"), "a first report changes nothing");
+    assert!(!text(&h.sent(v)).contains("\x1b]11;?"), "nor does a viewer's");
+    type_in(&mut h, a, "\x1b[?997;2n");
+    assert!(text(&h.sent(a)).contains("\x1b]10;?\x1b\\\x1b]11;?\x1b\\"));
+    type_in(&mut h, a, "\x1b]10;rgb:1c1c/1c1c/1c1c\x1b\\\x1b]11;rgb:ffff/ffff/ffff\x1b\\");
+    let sent = h.holder_sent();
+    let told: Vec<&Control> = controls(&sent).into_iter().filter(|c| matches!(c, Control::Colors(_))).collect();
+    assert_eq!(told.last(), Some(&&Control::Colors(colours("rgb:1c1c/1c1c/1c1c", "rgb:ffff/ffff/ffff"))));
+    assert!(!sent.iter().any(|o| matches!(o, Out::Write(_))), "nothing typed: {sent:?}");
+}
+
 // ---- the agent link: test/unit/agent.test.js -------------------------------------------------------------------------
 
 fn pointed(h: &mut H) -> Vec<String> {
@@ -741,7 +913,7 @@ fn welcome_says_the_bar_is_drawn_to_a_terminal_that_asked_for_it_and_to_no_other
                 Control::Welcome(w) => Some(w),
                 _ => None,
             },
-            Out::Output(_) => None,
+            Out::Output(_) | Out::Write(_) => None,
         });
         assert_eq!(welcome.expect("a welcome").bar, bar.then_some(true));
     }

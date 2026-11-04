@@ -23,7 +23,7 @@ pub use feed::Feed;
 pub use holder::{ConnId, Effect, Event, HOLDER_VERSION, Holder, Started};
 pub use log::{Level, Log, Logger};
 pub use ptyout::PtyOut;
-pub use responder::{Cpr, DA1, DA2, DSR5, Forward, Responder, XTVERSION};
+pub use responder::{Cpr, DA1, DA2, DSR5, Forward, Responder, XTVERSION, valid_color};
 pub use ring::{Gap, Ring, RingRead, ZeroCapacity};
 pub use run::{main, run};
 pub use spec::{Colors, HolderSpec, HolderTimers, SCHEMA, SpecError};

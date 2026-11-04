@@ -44,9 +44,19 @@ pub struct HHello {
 }
 
 impl HHello {
+    fn can(&self, cap: &str) -> bool {
+        self.caps.as_ref().is_some_and(|caps| caps.iter().any(|c| c == cap))
+    }
+
     /// The holder takes acknowledgements. One from an older release does not, and drains regardless.
     pub fn flow(&self) -> bool {
-        self.caps.as_ref().is_some_and(|caps| caps.iter().any(|c| c == "flow"))
+        self.can("flow")
+    }
+
+    /// The holder takes [`crate::Control::Colors`]. One from an older release does not, and answers with the colours it
+    /// was started with.
+    pub fn colors(&self) -> bool {
+        self.can("colors")
     }
 }
 

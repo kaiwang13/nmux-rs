@@ -3,6 +3,7 @@
 
 use nmux_holder::Level;
 use nmux_io::{OutBuf, Time, TimerId};
+use nmux_vt::seq::SCHEME_MODE;
 use nmux_wire::{ClientInfo, Control, Frame, Hello, Size, State};
 use serde_json::{Map, Value, json};
 
@@ -75,6 +76,7 @@ impl Server {
         }
         let label = if hello.label.is_empty() { id.to_owned() } else { hello.label.clone() };
         let agent = hello.agent.clone().flatten();
+        let colors = hello.colors.clone();
         let client = Client {
             id: id.to_owned(),
             hello,
@@ -93,6 +95,7 @@ impl Server {
         self.clients.insert(conn, client);
         if !flags.view {
             self.agent_arrived(id, agent.as_deref()); // a viewer is watching, not lending its keys
+            self.colors_arrived(colors.as_ref()); // nor its colours
         }
         self.router.add_client(id, flags.allow_gated);
         let timer = self.set_timer(self.config.clients.ping_ms, Due::ClientPing(conn));
@@ -160,10 +163,18 @@ impl Server {
     pub(super) fn route_input(&mut self, id: &str, bytes: &[u8]) {
         let gates = self.gates();
         let focus_wanted = self.controller.forwards_focus() && self.tracker.modes.raw(1004) == 1;
+        let scheme_wanted = self.tracker.modes.raw(SCHEME_MODE) == 1;
         let closed = self.machine.exited;
         let mut writer =
             super::session::HolderWriter { holder: self.holder.as_mut(), total: &mut self.writes_total, closed };
-        let mut cx = Ctx { gates: &gates, policy: &mut self.controller, writer: &mut writer, focus_wanted };
+        let mut cx = Ctx {
+            gates: &gates,
+            policy: &mut self.controller,
+            writer: &mut writer,
+            focus_wanted,
+            scheme: &mut self.tracker.scheme,
+            scheme_wanted,
+        };
         self.router.on_input(id, bytes, self.now.time, &mut cx);
     }
 
@@ -171,10 +182,18 @@ impl Server {
         self.component_timers[1] = None;
         let gates = self.gates();
         let focus_wanted = self.controller.forwards_focus() && self.tracker.modes.raw(1004) == 1;
+        let scheme_wanted = self.tracker.modes.raw(SCHEME_MODE) == 1;
         let closed = self.machine.exited;
         let mut writer =
             super::session::HolderWriter { holder: self.holder.as_mut(), total: &mut self.writes_total, closed };
-        let mut cx = Ctx { gates: &gates, policy: &mut self.controller, writer: &mut writer, focus_wanted };
+        let mut cx = Ctx {
+            gates: &gates,
+            policy: &mut self.controller,
+            writer: &mut writer,
+            focus_wanted,
+            scheme: &mut self.tracker.scheme,
+            scheme_wanted,
+        };
         self.router.on_time(self.now.time, &mut cx);
     }
 
@@ -184,7 +203,14 @@ impl Server {
         let closed = self.machine.exited;
         let mut writer =
             super::session::HolderWriter { holder: self.holder.as_mut(), total: &mut self.writes_total, closed };
-        let mut cx = Ctx { gates: &gates, policy: &mut self.controller, writer: &mut writer, focus_wanted: false };
+        let mut cx = Ctx {
+            gates: &gates,
+            policy: &mut self.controller,
+            writer: &mut writer,
+            focus_wanted: false,
+            scheme: &mut self.tracker.scheme,
+            scheme_wanted: false,
+        };
         self.router.remove_client(id, self.now.time, &mut cx);
     }
 
@@ -208,6 +234,19 @@ impl Server {
                     match to.and_then(|id| self.conn_of(&id)) {
                         Some(conn) => self.notice_client(conn, level, code, &text),
                         None => self.notice_all(level, code, &text),
+                    }
+                }
+                RouterEvent::SchemeChanged(id) => {
+                    let cap = self.config.clients.queue_cap_bytes;
+                    let client = self.conn_of(&id).and_then(|conn| self.clients.get_mut(&conn));
+                    if let Some(c) = client.filter(|c| !c.hello.flags.view()) {
+                        c.adapter.ask_colors(cap);
+                    }
+                }
+                RouterEvent::Colors(id, colors) => {
+                    let client = self.conn_of(&id).and_then(|conn| self.clients.get(&conn));
+                    if client.is_some_and(|c| !c.hello.flags.view()) {
+                        self.colors_arrived(Some(&colors)); // a viewer's are not the program's
                     }
                 }
                 RouterEvent::Held(id, class) => {

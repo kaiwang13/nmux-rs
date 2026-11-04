@@ -6,6 +6,7 @@
 //! It owns what is queued for its connection, which the run loop writes out.
 
 use nmux_io::{OutBuf, Time};
+use nmux_vt::seq::COLOR_QUERY;
 use nmux_wire::{Bye, Control, FrameType, Size};
 use serde_json::Value;
 
@@ -118,6 +119,8 @@ pub struct ClientAdapter {
     /// When the notice in the title ends.
     pub notice_until: Option<Time>,
     title_dirty: bool,
+    /// Its terminal is to be asked its default colours.
+    colors_due: bool,
     /// It fell behind since this was last looked at: the hub starts a redraw.
     pub became_behind: bool,
     /// Why it was let go, once it has been: the hub closes it once what is queued has gone.
@@ -160,6 +163,7 @@ impl ClientAdapter {
             notice_text: None,
             notice_until: None,
             title_dirty: false,
+            colors_due: false,
             became_behind: false,
             dropped: None,
             sent_output: 0,
@@ -251,6 +255,10 @@ impl ClientAdapter {
         if self.title_dirty && self.at_ground {
             out.extend(osc0(&(self.title_prefix(t) + &tracker.title)));
             self.title_dirty = false;
+        }
+        if self.colors_due && self.at_ground {
+            out.extend_from_slice(COLOR_QUERY);
+            self.colors_due = false;
         }
         self.enqueue(&out, alt, cx.queue_cap);
         if self.bar && chunk.wipes {
@@ -462,6 +470,16 @@ impl ClientAdapter {
     fn raw(&mut self, buf: &[u8], cap: usize) {
         if self.phase != Phase::Paused {
             self.enqueue(buf, self.last_alt(), cap);
+        }
+    }
+
+    /// Its terminal is asked its default colours, which changed with its colour scheme. Like a title of nmux's own, the
+    /// question goes out between sequences, never inside one, and with the output that gets it there if need be.
+    pub fn ask_colors(&mut self, cap: usize) {
+        self.colors_due = true;
+        if self.at_ground && self.phase == Phase::Live && !self.behind {
+            self.colors_due = false;
+            self.enqueue(COLOR_QUERY, self.last_alt(), cap);
         }
     }
 

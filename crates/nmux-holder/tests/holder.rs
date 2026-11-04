@@ -5,7 +5,7 @@
 use nmux_holder::{ConnId, Effect, Event, Holder, HolderSpec, Started};
 use nmux_io::{Now, Time};
 use nmux_platform::{Lflags, Signal};
-use nmux_wire::{Control, Frame, FrameDecoder, Write, decode_data, encode_write};
+use nmux_wire::{Colors, Control, Frame, FrameDecoder, Write, decode_data, encode_write};
 use serde_json::{Value, json};
 
 const UID: u32 = 1000;
@@ -202,7 +202,7 @@ fn a_server_is_greeted_as_the_node_holder_greets_it_with_the_last_lflag_after() 
         concat!(
             r#"{"t":"H_HELLO","proto":1,"holderVersion":"0.2.0","gen":3,"pid":4241,"procStart":"100","#,
             r#""pty":{"cols":80,"rows":24},"ring":{"start":0,"end":2},"resizeLog":[{"offset":0,"cols":80,"rows":24}],"#,
-            r#""exited":null,"ptsName":"/dev/pts/9","caps":["flow"],"claude":{"pid":4242,"procStart":"101"}}"#
+            r#""exited":null,"ptsName":"/dev/pts/9","caps":["flow","colors"],"claude":{"pid":4242,"procStart":"101"}}"#
         )
     );
     assert_eq!(
@@ -827,6 +827,22 @@ fn a_cursor_report_is_asked_of_the_server_and_answers_leave_in_order() {
     assert_eq!(h.pty(), b"\x1b[3;7R\x1b[?1;2c");
     h.control(conn, Control::QueryReply { id: 1, bytes: b"again".to_vec() });
     assert_eq!(h.pty(), b"", "an answer counts once");
+}
+
+#[test]
+fn the_default_colours_are_answered_as_the_server_last_said_them() {
+    let mut h = H::plain();
+    let conn = h.connect();
+    h.attach(conn, 0, true);
+    h.output(b"\x1b]11;?\x07");
+    assert_eq!(h.pty(), b"", "none were recorded");
+    let dark = Colors { fg: Some("rgb:c5c5/c8c8/c6c6".into()), bg: Some("rgb:1e1e/2222/2727".into()) };
+    h.control(conn, Control::Colors(dark));
+    h.output(b"\x1b]10;?\x07\x1b]11;?\x07");
+    assert_eq!(h.pty(), b"\x1b]10;rgb:c5c5/c8c8/c6c6\x1b\\\x1b]11;rgb:1e1e/2222/2727\x1b\\");
+    h.control(conn, Control::Colors(Colors { fg: Some("rgb:1/2/3".into()), bg: Some("rgb:ffff/ffff/ffff".into()) }));
+    h.output(b"\x1b]11;?\x07");
+    assert_eq!(h.pty(), b"\x1b]11;rgb:ffff/ffff/ffff\x1b\\");
 }
 
 #[test]

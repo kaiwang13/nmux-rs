@@ -83,6 +83,42 @@ pub fn is_query(t: &Token<'_>) -> bool {
     query_kind(t).is_some()
 }
 
+/// The mode a program sets to be told when the terminal's colour scheme changes, as `CSI ? 997 ; 1 n` (dark) or `2 n`
+/// (light).
+pub const SCHEME_MODE: u32 = 2031;
+
+/// `CSI ? 996 n`: the program asks for the colour scheme. Unlike the queries above it goes on to the terminals, as only
+/// they know, and their answer comes back as input.
+pub fn is_scheme_query(t: &Token<'_>) -> bool {
+    matches!(t.kind, Kind::Csi(Csi { prefix: Some(b'?'), intermediates: b"", final_byte: b'n', params, .. })
+        if params.as_bytes() == b"996")
+}
+
+/// What asks a terminal for its default foreground and background colours: OSC 10 and 11.
+pub const COLOR_QUERY: &[u8] = b"\x1b]10;?\x1b\\\x1b]11;?\x1b\\";
+
+/// A terminal's answer to OSC 10 or 11 in its input, ended by BEL or ST: which of the two, and the colour as it said it.
+pub fn color_report(input: &[u8]) -> Option<(u32, &[u8])> {
+    let rest = input.strip_prefix(b"\x1b]")?;
+    let body = rest.strip_suffix(b"\x07").or_else(|| rest.strip_suffix(b"\x1b\\"))?;
+    let at = body.iter().position(|&b| b == b';')?;
+    let n = match &body[..at] {
+        b"10" => 10,
+        b"11" => 11,
+        _ => return None,
+    };
+    Some((n, &body[at + 1..]))
+}
+
+/// The scheme in a terminal's report, `CSI ? 997 ; n n`: 1 is dark and 2 light.
+pub fn scheme_report(input: &[u8]) -> Option<u8> {
+    match input.strip_prefix(b"\x1b[?997;")?.strip_suffix(b"n")? {
+        b"1" => Some(1),
+        b"2" => Some(2),
+        _ => None,
+    }
+}
+
 /// `CSI ? Pm h` or `l`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DecPrivate<'a> {

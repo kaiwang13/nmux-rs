@@ -1,5 +1,6 @@
 //! What the whole session knows from the program's output: which screen it is on, its modes, its title and pen, and the
-//! sizes the pty has had, applied at the offsets they took effect. `tracker.js`.
+//! sizes the pty has had, applied at the offsets they took effect. `tracker.js`. And what it has been told of the
+//! terminal's colour scheme, which only nmux-rs passes on.
 
 use nmux_vt::ModeState;
 
@@ -66,6 +67,46 @@ impl Pen {
     }
 }
 
+/// The program's side of the terminal's colour-scheme reports, `CSI ? 997 ; 1 n` (dark) and `2 n` (light), which come
+/// in as a terminal's input. A program hears one when it asked with `CSI ? 996 n`, and while it has mode 2031 set, one
+/// that says something new: several terminals attached all report a change, and each one that attaches is asked.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Scheme {
+    /// The program's own queries not answered yet: each takes the next report.
+    pub asked: u32,
+    /// The last scheme it heard since it last set or reset mode 2031.
+    pub told: Option<u8>,
+}
+
+impl Scheme {
+    /// A program asks a few times at most: more are queries no terminal was attached to answer.
+    const ASKED_MAX: u32 = 4;
+
+    /// The program asked.
+    pub fn ask(&mut self) {
+        self.asked = (self.asked + 1).min(Self::ASKED_MAX);
+    }
+
+    /// The program set or reset mode 2031: whatever it hears next is news to it.
+    pub fn forget(&mut self) {
+        self.told = None;
+    }
+
+    /// A terminal reported `scheme`: whether the program hears it, `wanted` saying it has mode 2031 set.
+    pub fn hear(&mut self, scheme: u8, wanted: bool) -> bool {
+        let heard = if self.asked > 0 {
+            self.asked -= 1;
+            true
+        } else {
+            wanted && self.told != Some(scheme)
+        };
+        if heard {
+            self.told = Some(scheme);
+        }
+        heard
+    }
+}
+
 /// A resize the holder applied, which takes effect when the stream reaches its offset.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Applied {
@@ -106,6 +147,8 @@ pub struct Tracker {
     pub last_resize_offset: Option<u64>,
     /// See [`Census`].
     pub census: Census,
+    /// See [`Scheme`].
+    pub scheme: Scheme,
     pending: Vec<Applied>,
 }
 
@@ -126,6 +169,7 @@ impl Tracker {
             last_reset_offset: None,
             last_resize_offset: None,
             census: Census::default(),
+            scheme: Scheme::default(),
             pending: Vec::new(),
         }
     }
@@ -172,6 +216,7 @@ impl Tracker {
         self.modes = ModeState::new();
         self.title.clear();
         self.pen.clear();
+        self.scheme = Scheme::default();
         self.pending.clear();
         self.pty_cols = cols;
         if self.applied_rows.last() != Some(&rows) {

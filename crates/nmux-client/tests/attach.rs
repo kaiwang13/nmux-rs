@@ -224,6 +224,21 @@ fn what_is_typed_while_the_terminal_is_asked_its_colours_is_the_sessions_and_the
 }
 
 #[test]
+fn colours_a_terminal_says_once_it_is_attached_go_to_the_server() {
+    let mut c = Client::new(AttachFlags::default());
+    c.on(Event::Start);
+    c.advance(200);
+    c.input("\x1b[3;1R");
+    c.on(Event::Connected(&Identity::default()));
+    c.control(Control::Welcome(welcome()));
+    c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+    c.control(Control::SnapshotEnd);
+    c.sent();
+    c.input("\x1b]11;rgb:ffff/ffff/ffff\x1b\\");
+    assert_eq!(c.sent(), [Sent::Input("\x1b]11;rgb:ffff/ffff/ffff\x1b\\".to_owned())]);
+}
+
+#[test]
 fn a_terminal_that_does_not_answer_is_measured_after_a_moment_and_full_says_it_is_new() {
     let mut c = Client::new(AttachFlags { full: true, ..AttachFlags::default() });
     c.on(Event::Start);

@@ -87,6 +87,18 @@ fn queries_are_dropped_titles_clipboard_and_decsc_are_annotated_offsets_are_chun
 }
 
 #[test]
+fn a_question_about_the_colour_scheme_goes_on_to_the_terminals_and_is_counted() {
+    let mut s = Setup::new(40);
+    s.tracker.scheme.told = Some(1);
+    let out = s.feed("\x1b[?996n\x1b[?996n");
+    assert!(kinds(&out).is_empty(), "not a query the holder answers");
+    assert_eq!(out[0].bytes, b"\x1b[?996n\x1b[?996n");
+    assert_eq!(s.tracker.scheme.asked, 2);
+    s.feed("\x1b[?2031h");
+    assert_eq!(s.tracker.scheme.told, None, "turning reports on makes the next one news");
+}
+
+#[test]
 fn a_reset_with_n_equal_to_rows_annotates_both_homes_and_is_reported() {
     let mut s = Setup::new(40);
     let out = s.feed(&format!("x{}repaint", reset(40)));

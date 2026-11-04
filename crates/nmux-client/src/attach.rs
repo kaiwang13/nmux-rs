@@ -569,7 +569,9 @@ impl Attach {
                 return;
             }
             if is_color_reply(&bytes) {
-                // A terminal that answered after it was given up on.
+                // Its colours, which the server asked for when its colour scheme changed, or which it gave after it was
+                // given up on: the server keeps them for the program, and never passes them on as typing.
+                forward.extend_from_slice(&bytes);
                 continue;
             }
             match self.keys.action_for(kind, &s) {

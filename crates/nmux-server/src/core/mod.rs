@@ -18,7 +18,7 @@ use std::path::PathBuf;
 use nmux_history::write::Spool;
 use nmux_holder::{Level, Log};
 use nmux_io::{Now, OutBuf, Time, TimerId, Timers};
-use nmux_wire::{Frame, HHello, Layout, Size};
+use nmux_wire::{Colors, Frame, HHello, Layout, Size};
 use serde_json::{Map, Value};
 
 use crate::clients::arbiter::Arbiter;
@@ -250,6 +250,8 @@ pub struct Server {
     spool: Option<Spool>,
     controller: Controller,
     agent_lenders: Vec<(String, String)>,
+    /// The colours of the terminals that attached, the last one's over those before: see `colors_arrived`.
+    attached_colors: Option<Colors>,
     stop: stop::Stopping,
     respawn: Option<session::Respawning>,
     orphan: Option<session::Orphaned>,
@@ -387,6 +389,7 @@ impl Server {
             mark_token,
             spool: o.spool,
             agent_lenders: Vec::new(),
+            attached_colors: None,
             stop: stop::Stopping::default(),
             respawn: None,
             orphan: None,

@@ -421,6 +421,7 @@ impl Pipeline {
             _ if is_full_reset(t) => {
                 tracker.g0 = b'B';
                 tracker.shifted = false;
+                tracker.scheme.forget();
             }
             _ => {}
         }
@@ -435,7 +436,15 @@ impl Pipeline {
             self.push_token(t, Some(EditKind::Drop(query)));
             return;
         }
+        if seq::is_scheme_query(t) {
+            tracker.scheme.ask(); // the terminals answer it, as input
+            self.push_token(t, None);
+            return;
+        }
         if let Some(dp) = dec_private(t) {
+            if dp.modes().any(|m| m == seq::SCHEME_MODE) {
+                tracker.scheme.forget();
+            }
             let alt_modes = dp.modes().any(|m| ALT_MODES.contains(&m));
             if !tracker.alt && dp.set && dp.modes().any(|m| m == 47 || m == 1047) {
                 tracker.census.alt47 += 1;

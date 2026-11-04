@@ -14,6 +14,14 @@ sockets say they have drained, which the run loop here says itself.
 Only here: `nmux __attach --json SPEC` (`crates/nmux-client/src/embed.rs`), the attach client in the words of a program that
 embeds nmux and runs this binary. Node's client takes such words as functions, through its SDK.
 
+Only here: the terminal's colour scheme and colours. A program that sets mode 2031 hears a terminal's reports of a new scheme
+(`CSI ? 997 ; n n`), and one that asks with `CSI ? 996 n` is answered by a terminal (`Scheme` in
+`crates/nmux-server/src/output/tracker.rs`); a terminal that attaches is asked for its scheme when the program wants it. The
+holder answers OSC 10 and 11 with the colours of the terminal that attached last, and a terminal whose scheme changes is asked
+its colours again. The server tells a holder that says `colors` among its caps with `COLORS` on pty.sock, and the attach client
+passes on the colours its terminal says once it is attached. Node's server drops every report, and its holder answers with the
+colours the session started with.
+
 ## For the server
 
 - Output is lexed twice: once by the pipeline, and again by the emulator from the chunk's bytes. One parse, as `docs/DESIGN.md`

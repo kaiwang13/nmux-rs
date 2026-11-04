@@ -174,6 +174,9 @@ pub enum Control {
     CloseMaster,
     /// The child has exited and the holder may go.
     Release,
+    /// The default colours of the terminal that attached last, which the holder answers OSC 10 and 11 with from now on.
+    /// Only for a holder that says `colors` among its caps: see [`crate::HHello::colors`].
+    Colors(Colors),
     /// The answer to a [`Control::QueryFwd`].
     QueryReply {
         /// The query's.

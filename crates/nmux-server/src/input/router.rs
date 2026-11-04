@@ -1,16 +1,19 @@
 //! The input router, `input.js`: each client's bytes go through its own tokenizer, then the key decoder, the policy and the
 //! gates, to the holder. In order: the policy's detach keys, by class, never forwarded and their release and repeat events
-//! swallowed for half a second; keys that decode to nothing; what only looks like a terminal's own reply; focus reports, only
-//! to a program that asked; the gates; Ctrl+C and Ctrl+D through the policy's guard when it has one; and the rest forwarded.
+//! swallowed for half a second; keys that decode to nothing; what only looks like a terminal's own reply, but for a
+//! colour-scheme report the program is to hear; focus reports, only to a program that asked; the gates; Ctrl+C and Ctrl+D through the policy's guard when it has one; and the rest forwarded.
 //! While one client is in a bracketed paste, others' keys wait for its end, at most two seconds.
 
 use std::collections::HashMap;
 
 use nmux_io::Time;
 use nmux_vt::keys::{KeyClass, KeyState, classify, decode_input_token};
+use nmux_vt::seq::{color_report, scheme_report};
 use nmux_vt::{InputKind, InputToken, InputTokenizer};
+use nmux_wire::Colors;
 
 use crate::config::InputConfig;
+use crate::output::Scheme;
 
 /// `c_cc` bytes: in cooked mode, SIGINT, EOF, SIGTSTP, SIGQUIT, XON and XOFF.
 const CC_BYTES: [u8; 6] = [0x03, 0x04, 0x1a, 0x1c, 0x11, 0x13];
@@ -81,6 +84,10 @@ pub enum Event {
     Notice(Option<String>, &'static str, &'static str),
     /// A guarded key was held back for this client.
     Held(String, KeyClass),
+    /// This client's terminal reported another colour scheme than it did before: its colours changed with it.
+    SchemeChanged(String),
+    /// This client's terminal said one of its default colours, which is kept for the program.
+    Colors(String, Colors),
 }
 
 /// What routing needs from the session, each time.
@@ -93,6 +100,10 @@ pub struct Ctx<'a> {
     pub writer: &'a mut dyn Writer,
     /// The program asked for focus reports.
     pub focus_wanted: bool,
+    /// What the program has asked and been told of the terminal's colour scheme.
+    pub scheme: &'a mut Scheme,
+    /// The program asked to be told when the colour scheme changes: mode 2031.
+    pub scheme_wanted: bool,
 }
 
 impl std::fmt::Debug for Ctx<'_> {
@@ -100,6 +111,8 @@ impl std::fmt::Debug for Ctx<'_> {
         f.debug_struct("Ctx")
             .field("gates", &self.gates)
             .field("focus_wanted", &self.focus_wanted)
+            .field("scheme", &self.scheme)
+            .field("scheme_wanted", &self.scheme_wanted)
             .finish_non_exhaustive()
     }
 }
@@ -110,6 +123,8 @@ struct ClientInput {
     keys: KeyState,
     swallow_until: Option<Time>,
     allow_gated: bool,
+    /// The colour scheme its terminal reported last.
+    scheme: Option<u8>,
 }
 
 /// A token kept while another client pastes.
@@ -192,8 +207,10 @@ impl Router {
     /// A client that may type: an attached terminal, or a control connection that sent INPUT.
     pub fn add_client(&mut self, id: &str, allow_gated: bool) {
         let tok = InputTokenizer::new(self.config.esc_flush_ms, self.config.paste_idle_close_ms);
-        self.clients
-            .insert(id.to_owned(), ClientInput { tok, keys: KeyState::default(), swallow_until: None, allow_gated });
+        self.clients.insert(
+            id.to_owned(),
+            ClientInput { tok, keys: KeyState::default(), swallow_until: None, allow_gated, scheme: None },
+        );
     }
 
     /// A client left. One in the middle of a paste has it closed.
@@ -316,6 +333,19 @@ impl Router {
             }
             return;
         }
+        if let Some((n, said)) = color_report(bytes) {
+            // never the program's input: what it is told when it asks is the holder's to answer
+            let said = Some(String::from_utf8_lossy(said).into_owned());
+            let colors = if n == 10 { Colors { fg: said, bg: None } } else { Colors { fg: None, bg: said } };
+            self.events.push(Event::Colors(id.to_owned(), colors));
+            return;
+        }
+        if let Some(scheme) = scheme_report(bytes)
+            && let Some(st) = self.clients.get_mut(id)
+            && st.scheme.replace(scheme).is_some_and(|was| was != scheme)
+        {
+            self.events.push(Event::SchemeChanged(id.to_owned()));
+        }
         let tok = InputToken { kind, bytes };
         let seq = tok.seq();
         let events = match self.clients.get_mut(id) {
@@ -338,7 +368,8 @@ impl Router {
         if events.is_empty() || classes.contains(&KeyClass::Ignored) {
             return; // 2. nothing for the program, or a signal byte that decodes to nothing
         }
-        if reply_shaped(bytes) || (is_focus(bytes) && !cx.focus_wanted) {
+        let heard = scheme_report(bytes).is_some_and(|scheme| cx.scheme.hear(scheme, cx.scheme_wanted));
+        if (reply_shaped(bytes) && !heard) || (is_focus(bytes) && !cx.focus_wanted) {
             return; // 3, 4
         }
         let gate = self.gate(allow_gated, now, cx); // 8. gates, before C and D: the guard's writes are gated too

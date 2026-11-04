@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 
 use nmux_term::{BufferView, LineBuf, cells};
 use nmux_vt::ModeState;
+use nmux_vt::seq::SCHEME_MODE;
 
 use super::emulator::Emulator;
 use super::tracker::Tracker;
@@ -135,9 +136,13 @@ pub fn join_bytes<B: FnMut(usize) -> Option<String>>(join: Join<'_, B>) -> Vec<u
 }
 
 /// The last parts of a join: the modes, the keypad, the cursor's shape, the title, the pen and the cursor's visibility.
+/// A program told of the colour scheme has the terminal asked for its own, which it hears if it is news.
 fn ending(o: &mut String, tracker: &Tracker, modes: &[u32], every: bool, keypad: bool, title_always: bool) {
     let m = &tracker.modes;
     o.push_str(&mode_bytes(m, modes, every));
+    if m.raw(SCHEME_MODE) == 1 {
+        o.push_str("\x1b[?996n");
+    }
     if keypad && m.keypad() {
         o.push_str("\x1b=");
     }

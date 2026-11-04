@@ -3,8 +3,11 @@
 
 use nmux_history::write::Spool;
 use nmux_holder::Level;
+use nmux_holder::valid_color;
 use nmux_io::{OutBuf, Time};
-use nmux_wire::{Control, ErrorMessage, Exit as WireExit, Frame, HHello, HOLDER_PROTO, Size, Write, decode_data};
+use nmux_wire::{
+    Colors, Control, ErrorMessage, Exit as WireExit, Frame, HHello, HOLDER_PROTO, Size, Write, decode_data,
+};
 use serde_json::{Map, Value, json};
 
 use super::{Bookmark, Due, Effect, Server};
@@ -34,15 +37,21 @@ pub struct HolderLink {
     pub out: OutBuf,
     hello: Option<HHello>,
     watch_seq: u32,
+    /// The colours it was told last.
+    colors: Option<Colors>,
 }
 
 impl HolderLink {
     fn new() -> Self {
-        Self { out: OutBuf::new(), hello: None, watch_seq: 0 }
+        Self { out: OutBuf::new(), hello: None, watch_seq: 0, colors: None }
     }
 
     fn flow(&self) -> bool {
         self.hello.as_ref().is_some_and(HHello::flow)
+    }
+
+    fn takes_colors(&self) -> bool {
+        self.hello.as_ref().is_some_and(HHello::colors)
     }
 
     fn send(&mut self, m: &Control) {
@@ -502,6 +511,7 @@ impl Server {
             let flow = link.flow();
             link.send(&Control::Attach { from_offset: from, pid: self.pid, flow });
         }
+        self.tell_holder_colors();
         if self.controller.on_attached() {
             self.set_phase("RUNNING", Some(&["STARTING"]));
         }
@@ -1000,6 +1010,34 @@ impl Server {
         let Some(target) = target.filter(|t| t.starts_with('/') && t.len() <= 1024 && *t != link) else { return };
         self.agent_lenders.push((id.to_owned(), target.to_owned()));
         self.effects.push(Effect::PointAgent(target.to_owned()));
+    }
+
+    /// A terminal attached with its default colours. A program that asks for them (OSC 10 and 11) is answered with these
+    /// from now on, as a program started in that terminal would be, and so is one started by a new holder. What a terminal
+    /// did not say is kept from before. Only colours in the one form the holder writes into a pty count.
+    pub(super) fn colors_arrived(&mut self, colors: Option<&Colors>) {
+        let valid = |v: &Option<String>| v.clone().filter(|v| valid_color(v));
+        let Some((fg, bg)) =
+            colors.map(|c| (valid(&c.fg), valid(&c.bg))).filter(|(fg, bg)| fg.is_some() || bg.is_some())
+        else {
+            return;
+        };
+        let mut now = self.attached_colors.clone().or_else(|| self.spec.term_colors.clone()).unwrap_or_default();
+        now.fg = fg.or(now.fg);
+        now.bg = bg.or(now.bg);
+        self.spec.term_colors = Some(now.clone());
+        self.attached_colors = Some(now);
+        self.tell_holder_colors();
+    }
+
+    /// The holder is told the colours of the terminals that attached, if it takes them and has not been told these. A
+    /// holder this server only adopted keeps what it has until a terminal attaches.
+    fn tell_holder_colors(&mut self) {
+        let Some(colors) = self.attached_colors.as_ref() else { return };
+        if let Some(h) = self.holder.as_mut().filter(|h| h.takes_colors() && h.colors.as_ref() != Some(colors)) {
+            h.send(&Control::Colors(colors.clone()));
+            h.colors = Some(colors.clone());
+        }
     }
 
     /// A terminal left: the one before it takes over, if it was the newest.

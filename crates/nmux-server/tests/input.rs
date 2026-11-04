@@ -3,10 +3,12 @@
 use nmux_io::Time;
 use nmux_server::config::InputConfig;
 use nmux_server::input::router::{Ctx, Event, GateEffect, Policy, Router, Writer};
+use nmux_server::output::Scheme;
 use nmux_server::session::controller::Controller;
 use nmux_server::spec::{GuardSpec, Managed};
 use nmux_vt::InputToken;
 use nmux_vt::keys::KeyClass;
+use nmux_wire::Colors;
 
 /// The controller, with its guard's offers recorded instead of written.
 struct Recorded {
@@ -60,6 +62,8 @@ struct Setup {
     holder: Holder,
     gates: Vec<String>,
     now: Time,
+    scheme: Scheme,
+    scheme_wanted: bool,
 }
 
 impl Setup {
@@ -84,26 +88,46 @@ impl Setup {
             holder: Holder::default(),
             gates: gates.iter().map(|g| (*g).to_owned()).collect(),
             now: Time::ZERO,
+            scheme: Scheme::default(),
+            scheme_wanted: false,
         }
     }
 
     fn input(&mut self, client: &str, s: &str) {
         client.clone_into(&mut self.policy.client);
-        let mut cx =
-            Ctx { gates: &self.gates, policy: &mut self.policy, writer: &mut self.holder, focus_wanted: false };
+        let mut cx = Ctx {
+            gates: &self.gates,
+            policy: &mut self.policy,
+            writer: &mut self.holder,
+            focus_wanted: false,
+            scheme: &mut self.scheme,
+            scheme_wanted: self.scheme_wanted,
+        };
         self.r.on_input(client, s.as_bytes(), self.now, &mut cx);
     }
 
     fn tick(&mut self, ms: u64) {
         self.now = self.now.after(ms);
-        let mut cx =
-            Ctx { gates: &self.gates, policy: &mut self.policy, writer: &mut self.holder, focus_wanted: false };
+        let mut cx = Ctx {
+            gates: &self.gates,
+            policy: &mut self.policy,
+            writer: &mut self.holder,
+            focus_wanted: false,
+            scheme: &mut self.scheme,
+            scheme_wanted: self.scheme_wanted,
+        };
         self.r.on_time(self.now, &mut cx);
     }
 
     fn remove(&mut self, client: &str) {
-        let mut cx =
-            Ctx { gates: &self.gates, policy: &mut self.policy, writer: &mut self.holder, focus_wanted: false };
+        let mut cx = Ctx {
+            gates: &self.gates,
+            policy: &mut self.policy,
+            writer: &mut self.holder,
+            focus_wanted: false,
+            scheme: &mut self.scheme,
+            scheme_wanted: self.scheme_wanted,
+        };
         self.r.remove_client(client, self.now, &mut cx);
     }
 
@@ -196,6 +220,27 @@ fn ignored_signal_forms_reply_shaped_input_and_focus_reports_are_dropped() {
     }
     assert_eq!(s.bytes(), "");
     assert_eq!(s.policy.offers, []);
+}
+
+#[test]
+fn a_terminal_saying_its_colours_or_a_new_colour_scheme_is_heard_by_the_session_and_never_typed() {
+    let mut s = Setup::new(&[], false);
+    s.input("A", "\x1b]11;rgb:ffff/ffff/ffff\x1b\\\x1b]10;rgb:0/0/0\x07");
+    s.input("A", "\x1b[?997;1n");
+    s.input("B", "\x1b[?997;2n");
+    s.input("A", "\x1b[?997;1n");
+    assert_eq!(s.bytes(), "", "none of it is the program's: it has not asked");
+    s.input("A", "\x1b[?997;2n");
+    let colors = |fg: Option<&str>, bg: Option<&str>| Colors { fg: fg.map(str::to_owned), bg: bg.map(str::to_owned) };
+    assert_eq!(
+        s.r.events,
+        [
+            Event::Colors("A".into(), colors(None, Some("rgb:ffff/ffff/ffff"))),
+            Event::Colors("A".into(), colors(Some("rgb:0/0/0"), None)),
+            Event::SchemeChanged("A".into()),
+        ],
+        "a terminal's first report is where it starts, and only a change after it is one"
+    );
 }
 
 #[test]
