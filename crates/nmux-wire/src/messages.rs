@@ -55,6 +55,10 @@ pub enum Control {
         /// Output it dropped.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         skipped: Option<u64>,
+        /// The kitty keyboard flags a server told the terminal and are still on it, when there are any: what it dropped
+        /// may have said others.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        keyboard: Option<u8>,
     },
     // ---- ctl.sock, from the server ------------------------------------------------------------------------------------
     /// The answer to a HELLO that is let in.
@@ -279,6 +283,10 @@ pub struct Hello {
     /// The terminal's own colours, which a tint behind the screen is worked out from. Only an attach client sends them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub colors: Option<Colors>,
+    /// The kitty keyboard flags a server told the terminal and are still on it, when there are any: a join takes them off
+    /// before it says the program's, and output from where the terminal left off goes on from them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keyboard: Option<u8>,
     /// How the client takes part.
     pub flags: Flags,
     /// Fields this side does not name.

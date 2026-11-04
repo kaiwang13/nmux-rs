@@ -10,6 +10,7 @@
 //! let go of.
 
 use nmux_io::Time;
+use nmux_vt::kitty;
 use nmux_vt::marks::{Mark, parse_mark};
 use nmux_vt::seq::{
     self, QueryKind, RowForm, ScrollbackHostile, absolute_row, dec_private, is_bare_home, is_cursor_down_1, is_decsc,
@@ -89,6 +90,10 @@ pub enum EditKind {
         /// RIS or DECSTR.
         reset: bool,
     },
+    /// The program's kitty keyboard flags are these from here, on the screen it is on: where it changed them, which no
+    /// terminal is sent, after it changed screens, and before RIS. A terminal is told them as nmux tells it, never as the
+    /// program did.
+    Keyboard(u8),
 }
 
 /// An edit and where its bytes are in the chunk.
@@ -441,6 +446,11 @@ impl Pipeline {
             self.push_token(t, None);
             return;
         }
+        if kitty::op(t).is_some() {
+            tracker.modes.apply(t);
+            self.push_token(t, Some(EditKind::Keyboard(tracker.modes.keyboard())));
+            return;
+        }
         if let Some(dp) = dec_private(t) {
             if dp.modes().any(|m| m == seq::SCHEME_MODE) {
                 tracker.scheme.forget();
@@ -462,7 +472,14 @@ impl Pipeline {
                 EditKind::AltExit
             };
             self.push_token(t, Some(kind));
+            let keyboard = tracker.modes.keyboard();
+            if keyboard != 0 {
+                self.push(t.end(), b"", Some(EditKind::Keyboard(keyboard)), false); // the flags of the screen it is on now
+            }
             return;
+        }
+        if tracker.modes.keyboard() != 0 && matches!(t.kind, Kind::Esc { intermediates: b"", final_byte: b'c' }) {
+            self.push(t.start, b"", Some(EditKind::Keyboard(0)), false); // RIS takes them off every stack
         }
         tracker.modes.apply(t); // RIS, DECSCUSR
         if let Kind::Csi(Csi { prefix: None, intermediates: b"", final_byte: b'm', params, .. }) = t.kind {

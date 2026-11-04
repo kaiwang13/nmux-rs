@@ -164,6 +164,7 @@ fn every_form_of_ctrl_z_detaches_the_client_and_is_never_forwarded() {
         "\x1b[18;0;26;0;0;1_",
         "\x1b[90;44;0;1;8;1_",
         "\x1c",
+        "\x1b[92;5u",
     ] {
         let mut s = Setup::new(&[], false);
         s.input("A", z);
@@ -190,6 +191,7 @@ fn ctrl_c_and_ctrl_d_go_to_the_guard_once_never_straight_to_the_holder() {
         ("\x1b[99;5u", KeyClass::C),
         ("\x1b[27;6;67~", KeyClass::C),
         ("\x04", KeyClass::D),
+        ("\x1b[100;5u", KeyClass::D),
         ("\x1b[67;46;3;1;8;2_", KeyClass::C), // a win32 repeat of 2 is one press
     ] {
         let mut s = Setup::new(&[], false);
@@ -197,6 +199,14 @@ fn ctrl_c_and_ctrl_d_go_to_the_guard_once_never_straight_to_the_holder() {
         assert_eq!(s.policy.offers, [(class, "A".to_owned())], "{form:?}");
         assert_eq!(s.bytes(), "", "{form:?}");
     }
+}
+
+#[test]
+fn a_kitty_key_release_of_ctrl_c_is_not_a_second_press() {
+    let mut s = Setup::new(&[], false);
+    s.input("A", "\x1b[99;5u\x1b[99;5:3u");
+    assert_eq!(s.policy.offers, [(KeyClass::C, "A".to_owned())]);
+    assert_eq!(s.bytes(), "\x1b[99;5:3u", "the program asked for releases");
 }
 
 #[test]
@@ -213,6 +223,8 @@ fn ignored_signal_forms_reply_shaped_input_and_focus_reports_are_dropped() {
         "\x1bP>|xterm\x1b\\",
         "\x1b]11;rgb:ffff/ffff/ffff\x07",
         "\x1b[?997;1n",
+        "\x1b[?0u",
+        "\x1b[?13u",
         "\x1b[I",
         "\x1b[O",
     ] {

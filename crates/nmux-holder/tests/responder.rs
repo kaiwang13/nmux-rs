@@ -72,10 +72,17 @@ fn decrqm_reads_the_number_as_parse_int_does() {
 }
 
 #[test]
-fn unanswered_queries_osc_11_kitty_flags_window_ops_and_xtgettcap() {
+fn unanswered_queries_osc_11_window_ops_and_xtgettcap() {
     let mut s = Setup::new(None);
-    s.feed("\x1b]11;?\x07\x1b[?u\x1b[18t\x1bP+q544e\x1b\\");
+    s.feed("\x1b]11;?\x07\x1b[18t\x1bP+q544e\x1b\\");
     assert!(s.writes.is_empty() && s.forwards.is_empty());
+}
+
+#[test]
+fn the_kitty_keyboard_flags_are_answered_as_the_program_set_them_on_the_screen_it_is_on() {
+    let mut s = Setup::new(None);
+    s.feed("\x1b[?u\x1b[>1u\x1b[?u\x1b[=4;2u\x1b[?u\x1b[?1049h\x1b[?u\x1b[?1049l\x1b[<u\x1b[?u");
+    assert_eq!(s.writes.concat(), "\x1b[?0u\x1b[?1u\x1b[?5u\x1b[?0u\x1b[?0u");
 }
 
 #[test]

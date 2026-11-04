@@ -39,7 +39,7 @@ pub struct Client {
     /// A join or a redraw for it is under way.
     pub(super) joining: Option<Join>,
     /// A redraw it asked for while something else was being sent to it.
-    pub(super) asked: Option<(Option<bool>, u64)>,
+    pub(super) asked: Option<(Option<bool>, u64, u8)>,
     pub(super) attached_at: Time,
     /// What has been drawn behind its screen.
     pub(super) ambient: super::ambient::Drawn,
@@ -64,6 +64,7 @@ impl Server {
             view: hello.flags.view(),
         };
         let mut adapter = ClientAdapter::new(hello.cols, hello.rows, flags);
+        adapter.keyboard = hello.keyboard.unwrap_or(0);
         adapter.out = out;
         adapter.bar = hello.flags.bar();
         if self.attention {
@@ -152,7 +153,9 @@ impl Server {
                     self.remember(conn, *received, *drain == Some(true));
                     self.bye(conn, "USER", false, "", ByeExtra::default());
                 }
-                Control::Resync { alt, skipped } => self.request_resync(conn, *alt, skipped.unwrap_or(0)),
+                Control::Resync { alt, skipped, keyboard } => {
+                    self.request_resync(conn, *alt, skipped.unwrap_or(0), keyboard.unwrap_or(0));
+                }
                 _ => {}
             },
             _ => {}

@@ -86,17 +86,19 @@ impl Server {
         self.advance_join(conn);
     }
 
-    /// The client wants its screen drawn again.
-    pub(super) fn request_resync(&mut self, conn: ConnId, alt: Option<bool>, skipped: u64) {
+    /// The client wants its screen drawn again. It says what keyboard flags its terminal holds, as it dropped what came
+    /// since it asked, and is sent nothing more until the redraw.
+    pub(super) fn request_resync(&mut self, conn: ConnId, alt: Option<bool>, skipped: u64, keyboard: u8) {
         let Some(c) = self.clients.get_mut(&conn) else { return };
         if c.joining.is_some() {
-            c.asked = Some((alt, skipped));
+            c.asked = Some((alt, skipped, keyboard));
             return;
         }
         let a = &mut c.adapter;
         if alt == Some(false) {
             a.alt = false;
         }
+        a.keyboard = keyboard;
         if skipped > 0 {
             a.has_gaps = true;
         }
@@ -115,7 +117,7 @@ impl Server {
             return;
         }
         match c.asked.take() {
-            Some((alt, skipped)) => self.request_resync(conn, alt, skipped),
+            Some((alt, skipped, keyboard)) => self.request_resync(conn, alt, skipped, keyboard),
             None if c.adapter.behind => self.start_resync(conn, true, false),
             None => {}
         }
@@ -294,7 +296,9 @@ impl Server {
         let name = self.name();
         let mut away: Option<String> = None;
         let bar = self.join_bar(conn);
-        let client = Client { rows: rows as usize, cols: cols as usize, cursor_row, alt, keep_main, over_screen, bar };
+        let keyboard = self.clients.get(&conn).map_or(0, |c| c.adapter.keyboard);
+        let client =
+            Client { rows: rows as usize, cols: cols as usize, cursor_row, alt, keep_main, over_screen, bar, keyboard };
         let limit = self.config.snapshot.join_history;
         let bytes = {
             let banner = |n: usize| {
@@ -329,6 +333,7 @@ impl Server {
         let tracker = self.tracker.clone();
         let Some(c) = self.clients.get_mut(&conn) else { return };
         c.adapter.arm_join(&tracker);
+        c.adapter.keyboard = tracker.modes.keyboard(); // as the join leaves it
         c.adapter.send_control(&Control::SnapshotBegin { lines: lines as u64, truncated_before: truncated });
         let timer = self.timers.set(self.now.time, timeout, Due::SnapshotTimeout(conn));
         if let Some(j) = self.clients.get_mut(&conn).and_then(|c| c.joining.as_mut()) {
@@ -346,7 +351,7 @@ impl Server {
             return;
         }
         let (skipped, lost) = (c.adapter.skipped, c.adapter.lost);
-        let (cols, rows, alt) = (c.adapter.cols, c.adapter.rows, c.adapter.alt);
+        let (cols, rows, alt, keyboard) = (c.adapter.cols, c.adapter.rows, c.adapter.alt, c.adapter.keyboard);
         let text = announce.then(|| {
             if lost { self.messages.lost_output(skipped) } else { self.messages.skipped_output(skipped, &name) }
         });
@@ -358,6 +363,7 @@ impl Server {
             keep_main,
             over_screen: false,
             bar: self.join_bar(conn),
+            keyboard,
         };
         let banner = |_| text.clone();
         let bytes = join_bytes(JoinBytes {
@@ -371,6 +377,7 @@ impl Server {
         let tracker = self.tracker.clone();
         let Some(c) = self.clients.get_mut(&conn) else { return };
         c.adapter.arm_resync(&tracker);
+        c.adapter.keyboard = tracker.modes.keyboard(); // as the redraw leaves it
         c.adapter.send_control(&Control::ResyncBegin);
         if let Some(j) = c.joining.as_mut() {
             j.stage = Stage::Sending { bytes, at: 0, framed: false, away: None };

@@ -321,6 +321,8 @@ impl Server {
                 }
                 if !self.repaint {
                     self.clean_slate();
+                } else if let Some(gone) = self.keyboard_gone() {
+                    self.chunks(vec![Chunk { edits: vec![gone], ground_after: true, ..Chunk::default() }]);
                 }
                 self.adopt(hello, false);
             }
@@ -763,14 +765,18 @@ impl Server {
         if self.emulator.normal().cursor_x() > 0 {
             bytes.extend_from_slice(b"\r\n");
         }
-        let edits = if leave_alt.is_empty() {
-            Vec::new()
-        } else {
-            vec![Edit { kind: EditKind::AltExit, start: 0, end: leave_alt.len() }]
-        };
+        let mut edits: Vec<Edit> = self.keyboard_gone().into_iter().collect();
+        if !leave_alt.is_empty() {
+            edits.push(Edit { kind: EditKind::AltExit, start: 0, end: leave_alt.len() });
+        }
         let wipes = !leave_alt.is_empty();
         let chunk = Chunk { bytes, edits, ground_after: true, wipes, ..Chunk::default() };
         self.chunks(vec![chunk]);
+    }
+
+    /// The last program's kitty keyboard flags, which a terminal that was told them is told are gone.
+    fn keyboard_gone(&self) -> Option<Edit> {
+        (self.tracker.modes.keyboard() != 0).then_some(Edit { kind: EditKind::Keyboard(0), start: 0, end: 0 })
     }
 
     /// A new child running the same command; clients stay attached.

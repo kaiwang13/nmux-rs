@@ -59,6 +59,7 @@ fn kinds(chunks: &[Chunk]) -> Vec<&'static str> {
             EditKind::Mark { .. } => "mark",
             EditKind::Erase => "erase",
             EditKind::Region { .. } => "region",
+            EditKind::Keyboard(_) => "keyboard",
         })
         .collect()
 }
@@ -96,6 +97,27 @@ fn a_question_about_the_colour_scheme_goes_on_to_the_terminals_and_is_counted() 
     assert_eq!(s.tracker.scheme.asked, 2);
     s.feed("\x1b[?2031h");
     assert_eq!(s.tracker.scheme.told, None, "turning reports on makes the next one news");
+}
+
+#[test]
+fn a_programs_keyboard_flags_are_edits_saying_the_flags_of_the_screen_it_is_on_from_there() {
+    let mut s = Setup::new(40);
+    let out = s.feed("\x1b[>1u\x1b[=2;2ua\x1b[?1049h\x1b[>4u\x1b[?1049l\x1b[<u");
+    let said: Vec<(u8, usize)> = out
+        .iter()
+        .flat_map(|c| &c.edits)
+        .filter_map(|e| match e.kind {
+            EditKind::Keyboard(f) => Some((f, e.end - e.start)),
+            _ => None,
+        })
+        .collect();
+    // a push, a set adding 2, the alternate screen's own push, the main screen's flags once it is back (no bytes), a pop
+    assert_eq!(said, [(1, 5), (3, 7), (4, 5), (3, 0), (0, 4)]);
+    assert_eq!(s.tracker.modes.keyboard(), 0);
+    let ris = s.feed("\x1b[>1u\x1bc");
+    assert_eq!(kinds(&ris), ["keyboard", "keyboard", "region"], "RIS is told as none, before it");
+    assert_eq!(ris[0].edits[1].kind, EditKind::Keyboard(0));
+    assert_eq!(ris[0].edits[1].start, ris[0].edits[1].end);
 }
 
 #[test]

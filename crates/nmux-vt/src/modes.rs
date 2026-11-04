@@ -1,10 +1,11 @@
 //! DEC private mode tracker, shared by the holder's query responder for its DECRQM answers and the server's tracker for
 //! its join prelude. [`ModeState::state`] answers exactly what xterm.js 6.x answers to `CSI ? Ps $ p`, measured against
 //! `@xterm/headless` 6.0.0 and Cursor's 6.1.0-beta.291. [`ModeState::raw`] is the last explicit set or reset seen in the
-//! stream.
+//! stream. It keeps each screen's kitty keyboard flags too, which the holder says when asked and a join restates.
 
 use std::collections::BTreeMap;
 
+use crate::kitty::{self, Stack};
 use crate::seq::dec_private;
 use crate::token::{Csi, Kind, Token};
 
@@ -69,6 +70,8 @@ pub struct ModeState {
     raw_modes: BTreeMap<u32, u8>,
     cursor_style: Option<u32>,
     keypad: bool,
+    /// The kitty keyboard flags of the main screen and of the alternate one.
+    keyboard: [Stack; 2],
 }
 
 impl Default for ModeState {
@@ -88,6 +91,7 @@ impl ModeState {
             raw_modes: BTreeMap::new(),
             cursor_style: None,
             keypad: false,
+            keyboard: [Stack::default(), Stack::default()],
         }
     }
 
@@ -101,7 +105,10 @@ impl ModeState {
                 // DECSCUSR: the first number, as xterm.js reads it, and as `parseInt(params, 10) || 0` does.
                 self.cursor_style = Some(leading_number(params.as_bytes()));
             }
-            Kind::Csi(_) => self.apply_private(tok),
+            Kind::Csi(_) => match kitty::op(tok) {
+                Some(op) => self.keyboard[usize::from(self.alt)].apply(op),
+                None => self.apply_private(tok),
+            },
             _ => {}
         }
     }
@@ -171,5 +178,10 @@ impl ModeState {
     /// Application keypad, set by DECKPAM and ?66 alike.
     pub fn keypad(&self) -> bool {
         self.keypad
+    }
+
+    /// The kitty keyboard flags in force, on the screen the stream is on.
+    pub fn keyboard(&self) -> u8 {
+        self.keyboard[usize::from(self.alt)].flags()
     }
 }

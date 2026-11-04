@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 
 use nmux_term::{BufferView, LineBuf, cells};
 use nmux_vt::ModeState;
+use nmux_vt::kitty;
 use nmux_vt::seq::SCHEME_MODE;
 
 use super::emulator::Emulator;
@@ -72,6 +73,8 @@ pub struct Client {
     pub over_screen: bool,
     /// nmux's bar, for a terminal that has it on the row below `rows`. Its scroll region then ends above it.
     pub bar: Option<String>,
+    /// The kitty keyboard flags nmux has told it, which a join in place takes off before it changes screens.
+    pub keyboard: u8,
 }
 
 /// The scroll region of a terminal's `rows`, with nmux's bar below them.
@@ -135,14 +138,15 @@ pub fn join_bytes<B: FnMut(usize) -> Option<String>>(join: Join<'_, B>) -> Vec<u
     if join.emulator.tracking() { tracking_join(join) } else { fixed_join(join) }
 }
 
-/// The last parts of a join: the modes, the keypad, the cursor's shape, the title, the pen and the cursor's visibility.
-/// A program told of the colour scheme has the terminal asked for its own, which it hears if it is news.
+/// The last parts of a join: the modes, the keyboard flags, the keypad, the cursor's shape, the title, the pen and the
+/// cursor's visibility. A program told of the colour scheme has the terminal asked for its own, which it hears if it is news.
 fn ending(o: &mut String, tracker: &Tracker, modes: &[u32], every: bool, keypad: bool, title_always: bool) {
     let m = &tracker.modes;
     o.push_str(&mode_bytes(m, modes, every));
     if m.raw(SCHEME_MODE) == 1 {
         o.push_str("\x1b[?996n");
     }
+    o.push_str(&kitty::tell(0, m.keyboard()));
     if keypad && m.keypad() {
         o.push_str("\x1b=");
     }
@@ -180,7 +184,7 @@ fn fixed_join<B: FnMut(usize) -> Option<String>>(mut j: Join<'_, B>) -> Vec<u8> 
     let skip = rp.saturating_sub(rc);
     let above = rc.saturating_sub(rp);
     let clamp = |r: isize| r.clamp(1, isize::try_from(rc).unwrap_or(isize::MAX)).unsigned_abs();
-    let mut o = String::new();
+    let mut o = kitty::tell(client.keyboard, 0);
     if let Some(alt) = client.alt {
         o.push_str("\x1b[?2026l");
         if alt {
@@ -275,7 +279,8 @@ fn tracking_join<B: FnMut(usize) -> Option<String>>(mut join: Join<'_, B>) -> Ve
     let bar = client.bar.as_deref();
     // the terminal's: the old screen goes up from its last row, bar and all
     let rows = if bar.is_some() { rc + 1 } else { rc };
-    let mut o = String::from("\x1b[?2026l"); // a connection can die in the middle of a synchronized frame
+    let mut o = kitty::tell(client.keyboard, 0);
+    o.push_str("\x1b[?2026l"); // a connection can die in the middle of a synchronized frame
     if in_place {
         if client.alt == Some(true) {
             o.push_str("\x1b[?1049l");

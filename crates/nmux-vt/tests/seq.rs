@@ -20,7 +20,7 @@ fn with_token<T>(s: &[u8], check: impl FnOnce(&Token<'_>) -> T) -> T {
 
 #[test]
 fn query_kind_table() {
-    use QueryKind::{Cpr, Da1, Da2, Decrqm, Decxcpr, Dsr5, OscColor, Other, Xtversion};
+    use QueryKind::{Cpr, Da1, Da2, Decrqm, Decxcpr, Dsr5, Keyboard, OscColor, Other, Xtversion};
     let table: &[(&[u8], Option<QueryKind>)] = &[
         (b"\x1b[c", Some(Da1)),
         (b"\x1b[0c", Some(Da1)),
@@ -41,7 +41,7 @@ fn query_kind_table() {
         (b"\x1b[?2026;2$y", None),
         (b"\x1b[14t", Some(Other)),
         (b"\x1b[22;2t", Some(Other)),
-        (b"\x1b[?u", Some(Other)),
+        (b"\x1b[?u", Some(Keyboard)),
         (b"\x1b[?1u", None),
         (b"\x1b[u", None),
         (b"\x1b]10;?\x07", Some(OscColor)),

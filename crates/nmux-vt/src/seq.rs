@@ -21,6 +21,8 @@ pub enum QueryKind {
     Decxcpr,
     /// `OSC 10`, `11` or `12` asking for a default colour.
     OscColor,
+    /// `CSI ? u`: the kitty keyboard flags in force.
+    Keyboard,
     /// A query nobody answers, which must not reach a client either.
     Other,
 }
@@ -37,6 +39,7 @@ impl QueryKind {
             Self::Cpr => "CPR",
             Self::Decxcpr => "DECXCPR",
             Self::OscColor => "OSCCOLOR",
+            Self::Keyboard => "KEYBOARD",
             Self::Other => "OTHER",
         }
     }
@@ -64,7 +67,7 @@ fn csi_query(csi: &Csi<'_>) -> Option<QueryKind> {
         (None, b"", b'n') if p == b"6" => Some(QueryKind::Cpr),
         (Some(b'?'), b"", b'n') if p == b"6" => Some(QueryKind::Decxcpr),
         (None, b"", b't') => Some(QueryKind::Other), // window ops: XTWINOPS reports and the title stack
-        (Some(b'?'), b"", b'u') if p.is_empty() => Some(QueryKind::Other), // kitty keyboard flags
+        (Some(b'?'), b"", b'u') if p.is_empty() => Some(QueryKind::Keyboard),
         _ => None,
     }
 }

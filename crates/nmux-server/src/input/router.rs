@@ -164,6 +164,7 @@ fn reply_shaped(seq: &[u8]) -> bool {
             (Some(b'?'), b'n') => {
                 body.starts_with(b"?997;") && body.len() > 5 && body_is(&body[5..], |b| b.is_ascii_digit())
             }
+            (Some(b'?'), b'u') => body.len() > 1 && body_is(&body[1..], |b| b.is_ascii_digit()), // kitty keyboard flags
             (_, b'R') => {
                 let b = body.strip_prefix(b"?").unwrap_or(body);
                 let mut parts = b.split(|&c| c == b';');

@@ -197,7 +197,7 @@ fn a_redraw_that_never_comes_does_not_silence_the_terminal() {
 fn what_is_typed_while_the_terminal_is_asked_its_colours_is_the_sessions_and_the_colours_are_said() {
     let mut c = Client::new(AttachFlags::default());
     c.on(Event::Start);
-    assert!(c.written.starts_with("\x1b]10;?\x1b\\\x1b]11;?\x1b\\"));
+    assert!(c.written.starts_with("\x1b[?u\x1b]10;?\x1b\\\x1b]11;?\x1b\\"));
     c.input("ab\x1b]10;rgb:cccc/cccc/cccc\x1b\\c");
     c.input("\x1b]11;rgb:1e1e/1e1e/1e1e\x07");
     assert!(c.written.ends_with("\x1b[6n"), "answered: the cursor is measured at once");
@@ -213,6 +213,7 @@ fn what_is_typed_while_the_terminal_is_asked_its_colours_is_the_sessions_and_the
     assert_eq!(hello["cursorRow"], 3);
     assert_eq!(hello["terminal"], "t");
     assert_eq!(hello["resume"], Value::Null);
+    assert_eq!(hello["keyboard"], Value::Null, "no keyboard flags on it");
     assert_eq!(
         hello["flags"],
         serde_json::json!({ "shrink": false, "allowGated": false, "allowSetup": false, "view": false, "bar": false, "truecolor": false })
@@ -236,6 +237,93 @@ fn colours_a_terminal_says_once_it_is_attached_go_to_the_server() {
     c.sent();
     c.input("\x1b]11;rgb:ffff/ffff/ffff\x1b\\");
     assert_eq!(c.sent(), [Sent::Input("\x1b]11;rgb:ffff/ffff/ffff\x1b\\".to_owned())]);
+}
+
+#[test]
+fn a_terminal_without_the_kitty_protocol_has_its_keys_put_in_the_form_the_program_asked_for() {
+    let mut c = Client::live(AttachFlags::default());
+    c.sent();
+    c.input("a\x03");
+    assert_eq!(c.sent(), [Sent::Input("a\x03".to_owned())], "no flags, no change");
+    c.on(Event::Frame(Frame::Output(b"\x1b[>1u")));
+    c.input("aA\r\x03\x1bx\x1b\r");
+    assert_eq!(c.sent(), [Sent::Input("aA\r\x1b[99;5u\x1b[120;3u\x1b[13;3u".to_owned())]);
+    c.input("\x1b");
+    c.advance(50);
+    assert_eq!(c.sent(), [Sent::Input("\x1b[27u".to_owned())], "Esc, which can be read as nothing else");
+    c.on(Event::Frame(Frame::Output(b"\x1b[=9;1u")));
+    c.input("aA\r");
+    assert_eq!(c.sent(), [Sent::Input("\x1b[97u\x1b[97;2u\x1b[13u".to_owned())], "every key");
+    c.on(Event::Frame(Frame::Output(b"\x1b[<u")));
+    c.input("\x03");
+    assert_eq!(c.sent(), [Sent::Input("\x03".to_owned())]);
+}
+
+#[test]
+fn a_terminal_that_speaks_the_kitty_protocol_says_so_and_its_keys_go_as_they_come() {
+    let mut c = Client::new(AttachFlags::default());
+    c.on(Event::Start);
+    c.input("\x1b[?0u\x1b]10;rgb:cccc/cccc/cccc\x1b\\\x1b]11;rgb:1e1e/1e1e/1e1e\x07");
+    c.input("\x1b[3;1R");
+    c.on(Event::Connected(&Identity::default()));
+    c.control(Control::Welcome(welcome()));
+    c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+    c.control(Control::SnapshotEnd);
+    c.on(Event::Frame(Frame::Output(b"\x1b[>1u")));
+    c.sent();
+    c.input("\x1b[99;5u\x03");
+    assert_eq!(c.sent(), [Sent::Input("\x1b[99;5u\x03".to_owned())]);
+}
+
+#[test]
+fn a_terminal_still_holding_keyboard_flags_a_server_told_it_says_so_when_it_says_hello_again() {
+    let mut c = Client::live(AttachFlags::default());
+    c.on(Event::Frame(Frame::Output(b"\x1b[>5u")));
+    c.on(Event::Lost);
+    c.advance(500);
+    c.sent();
+    c.on(Event::Connected(&Identity::default()));
+    let sent = c.sent();
+    let Sent::Control(hello) = &sent[0] else { panic!("{sent:?}") };
+    assert_eq!(hello["keyboard"], 5);
+    // the join takes them off, and the terminal has none to say the next time
+    c.control(Control::Welcome(welcome()));
+    c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+    c.on(Event::Frame(Frame::Output(b"\x1b[<u")));
+    c.control(Control::SnapshotEnd);
+    c.on(Event::Lost);
+    c.advance(1000);
+    c.sent();
+    c.on(Event::Connected(&Identity::default()));
+    let sent = c.sent();
+    let Sent::Control(hello) = &sent[0] else { panic!("{sent:?}") };
+    assert_eq!(hello["keyboard"], Value::Null);
+}
+
+#[test]
+fn an_overlay_over_the_programs_alternate_screen_takes_its_keyboard_flags_off_there_before_leaving_it() {
+    let mut c = Client::live(AttachFlags::default());
+    c.on(Event::Frame(Frame::Output(b"\x1b[?1049h\x1b[>1u")));
+    c.input("\x1c?");
+    c.sent();
+    let from = c.written.len();
+    c.input("x");
+    assert!(c.written[from..].starts_with("\x1b[<u\x1b[?1049l"), "{:?}", &c.written[from..]);
+    let sent = c.sent();
+    let Some(Sent::Control(resync)) = sent.iter().find(|s| is_t(s, "RESYNC")) else { panic!("{sent:?}") };
+    assert_eq!(resync["keyboard"], Value::Null, "it holds none now");
+}
+
+#[test]
+fn an_overlay_over_the_main_screen_leaves_its_keyboard_flags_where_they_are() {
+    let mut c = Client::live(AttachFlags::default());
+    c.on(Event::Frame(Frame::Output(b"\x1b[>1u")));
+    c.input("\x1c?");
+    let from = c.written.len();
+    c.input("x");
+    assert!(!c.written[from..].contains("\x1b[<"), "{:?}", &c.written[from..]);
+    c.on(Event::Terminate);
+    assert_eq!(count(&c.written, "\x1b[<u"), 1, "taken off when it leaves");
 }
 
 #[test]
@@ -385,7 +473,7 @@ fn leaving_says_so_in_one_dim_line_and_puts_the_terminal_back() {
         serde_json::json!({ "t": "DETACH", "received": 13 }),
         "the last thing it sends"
     );
-    assert!(c.written.contains("\x1b[?1049l\x1b[<u\x1b[24;1H\r\n"));
+    assert!(c.written.contains("\x1b[<u\x1b[?1049l\x1b[24;1H\r\n"), "off the screen it was pushed on");
     assert!(c.written.contains("\x1b[2m── nmux · detached from s 00:00 · still running · nmux a s ──\x1b[0m\r\n"));
     assert_eq!(count(&c.written, "nmux: warning X: careful\r\n"), 1, "{}", c.written);
     assert!(!c.written.contains("again"));

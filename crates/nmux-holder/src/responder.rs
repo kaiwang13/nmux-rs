@@ -4,6 +4,9 @@
 //! The default colours (OSC 10 and 11) come from the terminal of whoever started the session, recorded in the spec, and
 //! then from each terminal that attaches, as the server says; they are never asked for live. Unset or malformed, those
 //! queries stay unanswered. OSC 12, the cursor colour, never is answered.
+//!
+//! The kitty keyboard flags are answered with what the program has set, as a terminal that speaks the protocol answers:
+//! every terminal attached gets keys in the form the flags ask for, whether or not it speaks it itself.
 
 use std::collections::VecDeque;
 
@@ -131,6 +134,7 @@ impl Responder {
                 let value = value.filter(|v| valid_color(v))?;
                 self.push(true, Some(format!("\x1b]{n};{value}\x1b\\").into_bytes()))
             }
+            QueryKind::Keyboard => self.push(true, Some(format!("\x1b[?{}u", modes.keyboard()).into_bytes())),
             QueryKind::Other => return None,
         };
         None

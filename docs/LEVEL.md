@@ -22,6 +22,14 @@ its colours again. The server tells a holder that says `colors` among its caps w
 passes on the colours its terminal says once it is attached. Node's server drops every report, and its holder answers with the
 colours the session started with.
 
+Only here: the kitty keyboard protocol (`crates/nmux-vt/src/kitty.rs`). The holder answers `CSI ? u` with the flags the
+program has set on the screen it is on, which Node's holder leaves unanswered, so a program that asks for the protocol gets
+it. The program's pushes, pops and sets never reach a terminal: each terminal is told the flags in force as one entry of
+nmux's own, taken off before the screen changes, before RIS and when a new program starts. A join says them; a join in place
+first takes off what the terminal held, and an attach client coming back says in its HELLO (`keyboard`) what it still holds.
+The attach client asks its terminal `CSI ? u` along with its colours, and puts the keys of one that does not answer in the
+form the flags ask for. Node's server passes a program's pushes and pops on as they are.
+
 ## For the server
 
 - Output is lexed twice: once by the pipeline, and again by the emulator from the chunk's bytes. One parse, as `docs/DESIGN.md`

@@ -262,3 +262,46 @@ fn paused_renders_nothing() {
     s.render("hidden");
     assert_eq!(s.output(), "");
 }
+
+#[test]
+fn a_terminal_is_told_the_programs_keyboard_flags_as_one_entry_taken_off_before_it_changes_screens() {
+    let mut s = Setup::new(40, 40, 0, CAP);
+    s.a.go_live();
+    let mut seen = 0;
+    let mut sent = |s: &mut Setup, what: &str| {
+        s.render(what);
+        let all = s.output();
+        let new = all[seen..].to_owned();
+        seen = all.len();
+        new
+    };
+    assert_eq!(
+        sent(&mut s, "\x1b[>1u\x1b[>3ua"),
+        "\x1b[>1u\x1b[=3;1ua",
+        "the program's push, then a set of nmux's entry"
+    );
+    assert_eq!(
+        sent(&mut s, "\x1b[?1049hb\x1b[>8u"),
+        "\x1b[<u\x1b[?1049hb\x1b[>8u",
+        "off before the other screen, which has its own"
+    );
+    assert_eq!(
+        sent(&mut s, "\x1b[?1049l"),
+        "\x1b[<u\x1b[?1049l\x1b7\x1b[r\x1b8\x1b[>3u",
+        "and on again with the main screen's"
+    );
+    assert_eq!(sent(&mut s, "\x1b[<u\x1b[<u\x1b[<u"), "\x1b[=1;1u\x1b[<u", "a pop of nothing says nothing");
+    assert_eq!(s.a.keyboard, 0);
+    assert_eq!(sent(&mut s, "\x1b[>1u\x1bc"), "\x1b[>1u\x1b[<u\x1bc");
+}
+
+#[test]
+fn a_terminal_that_fell_behind_was_told_nothing_it_did_not_get() {
+    let mut s = Setup::new(40, 40, 65530, 65536);
+    s.a.go_live();
+    s.render("\x1b[>1u");
+    s.render(&"x".repeat(70_000));
+    assert!(s.a.behind);
+    s.render("\x1b[<u\x1b[>4u");
+    assert_eq!(s.a.keyboard, 1, "what reached it");
+}

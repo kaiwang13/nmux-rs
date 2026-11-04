@@ -10,7 +10,8 @@
 //! moves to the last row and prints one dim line.
 //!
 //! Keys go through the [`KeyTable`] first, so a detach works even while the host is hung; everything else is sent as INPUT
-//! and filtered by the server.
+//! and filtered by the server. A terminal that does not speak the kitty keyboard protocol has its keys sent in the form the
+//! program's flags ask for, as one that does would send them, so that what nmux told the program it can ask for holds.
 //!
 //! Overlays (help, who is attached) live on the alternate screen, so leaving one restores the main screen exactly and
 //! nothing can reach scrollback. Output arriving meanwhile is held. If there is too much of it, or the session is on the
@@ -25,7 +26,7 @@
 
 use nmux_io::{Now, OutBuf, Time, TimerId, Timers};
 use nmux_time::{Zone, wall};
-use nmux_vt::{InputKind, InputTokenizer};
+use nmux_vt::{InputKind, InputTokenizer, kitty};
 use nmux_wire::{
     Bye, CTL_PROTO, ClientInfo, Colors as WireColors, Control, Flags, Frame, FrameType, Hello, name_of_state,
 };
@@ -34,7 +35,10 @@ use serde_json::Value;
 use crate::keytable::{Action, KeySpec, KeyTable};
 use crate::reconnect::{ReconnectPolicy, RejoinPolicy};
 use crate::termcolors::{Colors, QUERY, is_color_reply, parse_color_replies, without_replies};
-use crate::terminal::{AltTracker, KittyTracker, bar_gone, detach_bytes, modes_off, parse_cpr};
+use crate::terminal::{
+    AltTracker, KEYBOARD_QUERY, KittyTracker, bar_gone, detach_bytes, kitty_pop, modes_off, parse_cpr,
+    without_keyboard_reply,
+};
 
 /// A terminal shorter than this keeps every row for the session, and shows no bar.
 pub const MIN_BAR_ROWS: u32 = 6;
@@ -247,6 +251,8 @@ pub struct Attach {
     rows: u32,
     gone: bool,
     kitty: KittyTracker,
+    /// It answered the question about its kitty keyboard flags: it puts keys in the form they ask for itself.
+    kitty_keys: bool,
     screen: AltTracker,
     colors: Colors,
     colors_buf: Option<Vec<u8>>,
@@ -313,6 +319,7 @@ impl Attach {
             rows: o.rows,
             gone: false,
             kitty: KittyTracker::default(),
+            kitty_keys: false,
             screen: AltTracker::default(),
             colors: Colors::default(),
             colors_buf: None,
@@ -451,17 +458,22 @@ impl Attach {
         self.write(bytes);
     }
 
-    /// Leaves an overlay: what was on the alternate screen, the overlay replaced.
-    fn leave_overlay(&mut self) {
+    /// Leaves an overlay: what was on the alternate screen, the overlay replaced. Over the program's alternate screen, the
+    /// keyboard flags it was told come off first, on the screen they were told on.
+    fn leave_overlay(&mut self, over_alt: bool) {
+        if over_alt {
+            self.write_str(&kitty_pop(self.kitty.depth()));
+            self.kitty.popped();
+        }
         self.write_str("\x1b[?1049l");
         self.screen.alt = false;
     }
 
     fn restore(&mut self) {
         let rows = if self.rows == 0 { 24 } else { self.rows };
-        let bytes = detach_bytes(rows, self.screen.alt, self.kitty.depth, self.has_bar());
+        let bytes = detach_bytes(rows, self.screen.alt, self.kitty.depth(), self.has_bar());
         self.write_str(&bytes);
-        self.kitty.depth = 0;
+        self.kitty.popped();
         self.screen.alt = false;
     }
 
@@ -512,12 +524,14 @@ impl Attach {
 
     // ---- starting ----------------------------------------------------------------------------------------------------
 
-    /// Asks the terminal its colours, and waits a moment for the answer. What is typed meanwhile is the session's.
+    /// Asks the terminal its keyboard flags and its colours, and waits a moment for the answer. What is typed meanwhile is
+    /// the session's.
     fn start(&mut self, now: Now) {
         self.effects.push(Effect::Raw(true));
         self.effects.push(Effect::Reading(true));
         self.colors_buf = Some(Vec::new());
         self.colors_timer = Some(self.timers.set(now.time, COLORS_TIMEOUT_MS, Timer::Colors));
+        self.write_str(KEYBOARD_QUERY);
         self.write_str(QUERY);
     }
 
@@ -525,6 +539,8 @@ impl Attach {
         let Some(buf) = self.colors_buf.take() else { return };
         self.cancel(Timer::Colors);
         self.colors = parse_color_replies(&buf);
+        let (buf, kitty_keys) = without_keyboard_reply(&buf);
+        self.kitty_keys = kitty_keys;
         let typed = without_replies(&buf);
         self.last_silence_check = now.time;
         self.silence_timer = Some(self.timers.set(now.time, SILENCE_CHECK_MS, Timer::Silence));
@@ -576,7 +592,7 @@ impl Attach {
             }
             match self.keys.action_for(kind, &s) {
                 Action::Ignore => {}
-                Action::Program | Action::Literal => forward.extend_from_slice(&bytes),
+                Action::Program | Action::Literal => forward.extend_from_slice(&self.as_program_asks(kind, bytes)),
                 Action::Named(action) => {
                     if !forward.is_empty() {
                         self.send_input(&std::mem::take(&mut forward));
@@ -591,6 +607,14 @@ impl Attach {
         if !forward.is_empty() {
             self.send_input(&forward);
         }
+    }
+
+    /// A key in the form the program's kitty keyboard flags ask for: as it came, from a terminal that puts it so itself.
+    fn as_program_asks(&self, kind: InputKind, bytes: Vec<u8>) -> Vec<u8> {
+        if self.kitty_keys || !matches!(kind, InputKind::Seq | InputKind::LoneEsc) {
+            return bytes;
+        }
+        kitty::encode(&bytes, self.kitty.flags()).unwrap_or(bytes)
     }
 
     /// Whether this terminal has the bar now: one too short for it keeps every row, and so does one whose server does not
@@ -680,10 +704,10 @@ impl Attach {
         }
         self.handed = true;
         self.effects.push(Effect::Reading(false));
-        let off = modes_off(self.screen.alt, self.kitty.depth);
+        let off = modes_off(self.screen.alt, self.kitty.depth());
         self.write_str(&format!("{off}\x1b[?1l\x1b>\x1b[?1049h\x1b[H\x1b[2J"));
         self.screen.alt = false;
-        self.kitty.depth = 0;
+        self.kitty.popped();
     }
 
     fn lend_done(&mut self, now: Now) {
@@ -718,7 +742,7 @@ impl Attach {
 
     fn close_overlay(&mut self, now: Now) {
         let Some(o) = self.overlay.take() else { return };
-        self.leave_overlay();
+        self.leave_overlay(o.over_alt);
         if !o.over_alt && o.skipped == 0 {
             for b in o.held {
                 self.show(&b);
@@ -728,7 +752,8 @@ impl Attach {
         self.awaiting_redraw = true;
         // A server that never answers must not silence this terminal.
         self.redraw_timer = Some(self.timers.set(now.time, REDRAW_WAIT_MS, Timer::Redraw));
-        self.send_control(&Control::Resync { alt: Some(false), skipped: Some(o.skipped as u64) });
+        let keyboard = Some(self.kitty.flags()).filter(|&f| f != 0);
+        self.send_control(&Control::Resync { alt: Some(false), skipped: Some(o.skipped as u64), keyboard });
     }
 
     fn redraw_arrived(&mut self) {
@@ -814,6 +839,7 @@ impl Attach {
             agent: Some(id.agent.clone()),
             resume: Some(self.resume.clone().unwrap_or(Value::Null)),
             colors: Some(WireColors { fg: self.colors.fg.clone(), bg: self.colors.bg.clone() }),
+            keyboard: Some(self.kitty.flags()).filter(|&f| f != 0),
             flags: Flags {
                 shrink: Some(self.flags.shrink),
                 allow_gated: Some(self.flags.allow_setup),
@@ -1017,9 +1043,9 @@ impl Attach {
             self.pending_input.clear();
         }
         self.same_screen = false;
-        if self.overlay.take().is_some() {
+        if let Some(o) = self.overlay.take() {
             // The join redraws everything.
-            self.leave_overlay();
+            self.leave_overlay(o.over_alt);
         }
         self.phase = Phase::Reconnecting;
         if !self.title_saved {
@@ -1134,8 +1160,8 @@ impl Attach {
         }
         let was_refused = self.phase == Phase::Refused;
         self.phase = Phase::Done;
-        if self.overlay.take().is_some() {
-            self.leave_overlay();
+        if let Some(o) = self.overlay.take() {
+            self.leave_overlay(o.over_alt);
         }
         self.restore_title();
         for t in [Timer::Reconnect, Timer::Silence, Timer::Lend, Timer::Colors] {

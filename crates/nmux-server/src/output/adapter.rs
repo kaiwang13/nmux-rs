@@ -1,11 +1,13 @@
 //! One client's view of the output, `adapter.js`: rows moved down for a terminal taller than the pty, scroll margins put
 //! back after the alternate screen, titles with nmux's notices in front, and the cap on what is queued for it. A client past
 //! the cap is never disconnected: output for it stops ([`ClientAdapter::behind`]) until it has been brought up to date.
-//! OSC 52 is not passed on yet.
+//! OSC 52 is not passed on yet. The program's kitty keyboard flags reach a terminal as one entry of nmux's own on the screen
+//! it is on, taken off before it changes screens.
 //!
 //! It owns what is queued for its connection, which the run loop writes out.
 
 use nmux_io::{OutBuf, Time};
+use nmux_vt::kitty;
 use nmux_vt::seq::COLOR_QUERY;
 use nmux_wire::{Bye, Control, FrameType, Size};
 use serde_json::Value;
@@ -121,6 +123,8 @@ pub struct ClientAdapter {
     title_dirty: bool,
     /// Its terminal is to be asked its default colours.
     colors_due: bool,
+    /// The kitty keyboard flags its terminal has been told, on the screen it is on.
+    pub keyboard: u8,
     /// It fell behind since this was last looked at: the hub starts a redraw.
     pub became_behind: bool,
     /// Why it was let go, once it has been: the hub closes it once what is queued has gone.
@@ -164,6 +168,7 @@ impl ClientAdapter {
             notice_until: None,
             title_dirty: false,
             colors_due: false,
+            keyboard: 0,
             became_behind: false,
             dropped: None,
             sent_output: 0,
@@ -230,8 +235,10 @@ impl ClientAdapter {
                 }
                 EditKind::Margins { .. } => out.extend(self.margins(e, raw)),
                 EditKind::Region { .. } => out.extend(self.region(e, raw)),
+                EditKind::Keyboard(flags) => out.extend(self.tell_keyboard(*flags).bytes()),
                 EditKind::AltEnter { .. } => {
                     alt = true;
+                    out.extend(self.tell_keyboard(0).bytes());
                     out.extend_from_slice(raw);
                     if self.bar {
                         out.extend(format!("\x1b7{}\x1b8", self.full_region()).bytes());
@@ -239,6 +246,7 @@ impl ClientAdapter {
                 }
                 EditKind::AltExit => {
                     alt = false;
+                    out.extend(self.tell_keyboard(0).bytes());
                     out.extend_from_slice(raw);
                     out.extend(format!("\x1b7{}\x1b8", self.full_region()).bytes()); // drop vim's scroll margins
                 }
@@ -264,6 +272,13 @@ impl ClientAdapter {
         if self.bar && chunk.wipes {
             self.bar_hit = true;
         }
+    }
+
+    /// What tells its terminal these keyboard flags.
+    fn tell_keyboard(&mut self, flags: u8) -> String {
+        let bytes = kitty::tell(self.keyboard, flags);
+        self.keyboard = flags;
+        bytes
     }
 
     /// A client taller than the pty shows it on its bottom rows, so a scroll region moves down with it, and DECSTBM homes

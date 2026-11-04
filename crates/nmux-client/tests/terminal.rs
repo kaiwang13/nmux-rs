@@ -3,7 +3,7 @@
 
 use nmux_client::reconnect::{ReconnectPolicy, RejoinPolicy};
 use nmux_client::termcolors::{Colors, is_color, is_color_reply, parse_color_replies, without_replies};
-use nmux_client::terminal::{KittyTracker, detach_bytes, parse_cpr};
+use nmux_client::terminal::{KittyTracker, detach_bytes, parse_cpr, without_keyboard_reply};
 use nmux_client::text::{Leaving, Words, help};
 use nmux_io::Time;
 use serde_json::json;
@@ -76,15 +76,28 @@ fn a_cursor_report_is_found_wherever_it_is() {
 fn kitty_keyboard_modes_are_counted_so_detaching_pops_only_what_was_pushed() {
     let mut k = KittyTracker::default();
     k.feed(b"\x1b[>1u\x1b[>");
-    assert_eq!(k.depth, 1);
+    assert_eq!((k.depth(), k.flags()), (1, 1));
     k.feed(b"3u\x1b[<u\x1b[>1u\x1b[>1u");
-    assert_eq!(k.depth, 3);
+    assert_eq!(k.depth(), 3);
+    k.feed(b"\x1b[=5;1u");
+    assert_eq!((k.depth(), k.flags()), (3, 5), "a set changes the entry on top");
     k.feed(b"\x1b[<5u");
-    assert_eq!(k.depth, 0);
-    assert!(detach_bytes(24, true, 2, false).ends_with("\x1b[?1049l\x1b[<2u\x1b[24;1H\r\n"));
+    assert_eq!((k.depth(), k.flags()), (0, 0));
+    k.feed(b"\x1b[>1u\x1bc");
+    assert_eq!(k.depth(), 0, "RIS takes everything off");
+    // off the alternate screen they were pushed on, before it is left
+    assert!(detach_bytes(24, true, 2, false).ends_with("\x1b[<2u\x1b[?1049l\x1b[24;1H\r\n"));
     assert!(detach_bytes(0, false, 1, false).ends_with("\x1b7\x1b[r\x1b8\x1b[<u\x1b[1;1H\r\n"));
     // with nmux's bar on it, the last row is cleared to be the fresh line, rather than scrolled up into the screen
     assert!(detach_bytes(24, false, 0, true).ends_with("\x1b7\x1b[r\x1b8\x1b[24;1H\x1b[2K"));
+}
+
+#[test]
+fn a_terminal_that_answers_the_keyboard_question_speaks_the_protocol_and_its_answer_is_not_typing() {
+    assert_eq!(without_keyboard_reply(b"a\x1b[?0ub"), (b"ab".to_vec(), true));
+    assert_eq!(without_keyboard_reply(b"\x1b[?13u"), (Vec::new(), true));
+    assert_eq!(without_keyboard_reply(b"a\x1b[?ub"), (b"a\x1b[?ub".to_vec(), false), "a question, not an answer");
+    assert_eq!(without_keyboard_reply(b"\x1b[?1;2c"), (b"\x1b[?1;2c".to_vec(), false));
 }
 
 #[test]

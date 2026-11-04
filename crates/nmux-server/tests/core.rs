@@ -66,6 +66,10 @@ fn text(outs: &[Out]) -> String {
         .collect()
 }
 
+fn count(s: &str, part: &str) -> usize {
+    s.matches(part).count()
+}
+
 fn controls(outs: &[Out]) -> Vec<&Control> {
     outs.iter().filter_map(|o| if let Out::Control(c) = o { Some(&**c) } else { None }).collect()
 }
@@ -497,6 +501,70 @@ fn a_program_that_asks_for_the_colour_scheme_is_answered_by_a_terminal_once_per_
     assert_eq!(written(&mut h), "\x1b[?997;2n", "the answer");
     type_in(&mut h, a, "\x1b[?997;2n");
     assert_eq!(written(&mut h), "", "and only one");
+}
+
+/// A terminal attaches still holding these kitty keyboard flags from a server, maybe coming back to where it was.
+fn attach_holding(h: &mut H, keyboard: u8, resume: Option<Value>) -> ConnId {
+    let conn = h.conn();
+    let hello = Hello {
+        proto: CTL_PROTO,
+        role: "attach".into(),
+        cols: 80,
+        rows: 24,
+        pid: 1,
+        resume,
+        keyboard: Some(keyboard).filter(|&k| k != 0),
+        ..Hello::default()
+    };
+    h.say(conn, &Control::Hello(hello));
+    h.tick(0);
+    conn
+}
+
+#[test]
+fn a_join_says_the_programs_keyboard_flags_and_first_takes_off_what_a_terminal_still_had() {
+    let mut h = H::new(&json!({}), false);
+    h.start(&hello(1, (0, 0)));
+    h.data(0, "\x1b[>1u\x1b[>5u$ ");
+    let a = h.attach(80, 24, None, None);
+    let join = text(&h.sent(a));
+    assert_eq!(count(&join, "\x1b[>"), 1, "one entry of nmux's own, not the program's two: {join:?}");
+    assert!(join.contains("\x1b[>5u"));
+    h.data(12, "\x1b[<u");
+    assert_eq!(text(&h.sent(a)), "\x1b[=1;1u");
+
+    let b = attach_holding(&mut h, 3, None);
+    let join = text(&h.sent(b));
+    assert!(join.starts_with("\x1b[<u"), "{join:?}");
+    assert_eq!(count(&join, "\x1b[>1u"), 1);
+}
+
+#[test]
+fn a_terminal_coming_back_is_told_what_changed_from_the_flags_it_says_it_still_has() {
+    for (holding, told) in [(1, "\x1b[<u"), (0, "")] {
+        let mut h = H::new(&json!({}), true);
+        h.start(&hello(2, (0, 14)));
+        h.data(0, "\x1b[>1u01234");
+        h.data(10, "\x1b[<u");
+        let c = attach_holding(&mut h, holding, Some(json!({ "gen": 2, "offset": 10, "cols": 80, "rows": 24 })));
+        assert_eq!(text(&h.sent(c)), told, "holding {holding}");
+    }
+}
+
+#[test]
+fn a_redraw_asked_for_takes_off_what_the_terminal_says_it_still_holds() {
+    for (holding, takes_off) in [(None, false), (Some(1), true)] {
+        let mut h = H::new(&json!({}), false);
+        h.start(&hello(1, (0, 0)));
+        h.data(0, "\x1b[?1049h\x1b[>1u");
+        let c = h.attach(80, 24, None, None);
+        h.sent(c);
+        h.say(c, &Control::Resync { alt: Some(false), skipped: Some(0), keyboard: holding });
+        let got = read_until(&mut h, c, |_, got| text(got).contains("\x1b[?1049h"));
+        let redraw = text(&got);
+        assert_eq!(redraw.starts_with("\x1b[<u"), takes_off, "holding {holding:?}: {redraw:?}");
+        assert_eq!(count(&redraw, "\x1b[>1u"), 1, "and says them again on the alternate screen");
+    }
 }
 
 /// A holder that takes the colours of the terminals that attach.
@@ -991,7 +1059,7 @@ fn a_client_below_the_floor_stays_paused_whatever_it_asks_for() {
     h.sent(c);
     h.say(c, &Control::Resize { cols: 30, rows: 10, bar: None });
     assert_eq!(phase(&mut h, k), "PAUSED");
-    h.say(c, &Control::Resync { alt: None, skipped: None });
+    h.say(c, &Control::Resync { alt: None, skipped: None, keyboard: None });
     h.holder_control(&Control::Gap { from: 70, to: 170 });
     h.tick(100);
     assert_eq!(phase(&mut h, k), "PAUSED");
