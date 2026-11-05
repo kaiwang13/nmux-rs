@@ -91,16 +91,32 @@ pub fn first_row_of(name: &str) -> Option<u64> {
     name.strip_prefix(PREFIX)?.parse().ok()
 }
 
-/// A row with its colours taken out: a cursor moved forward is that many spaces, and every other `CSI … letter` goes.
+/// A row with its colours and links taken out: a cursor moved forward is that many spaces, and every other
+/// `CSI … letter` goes, and every OSC.
 pub fn plain(row: &str) -> Cow<'_, str> {
     if !row.contains('\x1b') {
         return Cow::Borrowed(row);
     }
     let mut out = String::with_capacity(row.len());
     let mut rest = row;
-    while let Some(at) = rest.find("\x1b[") {
+    while let Some(at) = rest.find('\x1b') {
         out.push_str(&rest[..at]);
-        let after = &rest[at + 2..];
+        if let Some(osc) = rest[at..].strip_prefix("\x1b]") {
+            match osc.find(['\x07', '\x1b']) {
+                Some(end) if osc.as_bytes()[end] == 0x07 => rest = &osc[end + 1..],
+                Some(end) if osc[end..].starts_with("\x1b\\") => rest = &osc[end + 2..],
+                _ => {
+                    out.push_str("\x1b]");
+                    rest = osc;
+                }
+            }
+            continue;
+        }
+        let Some(after) = rest[at..].strip_prefix("\x1b[") else {
+            out.push('\x1b');
+            rest = &rest[at + 1..];
+            continue;
+        };
         let params = after.bytes().take_while(|b| b.is_ascii_digit() || *b == b';').count();
         match after.as_bytes().get(params) {
             Some(b'C') if after[..params].bytes().all(|b| b.is_ascii_digit()) => {

@@ -40,4 +40,7 @@ fn plain_turns_moves_into_spaces_and_drops_the_rest() {
     assert_eq!(plain("\x1b[31mred\x1b[0m\x1b[3Cgap\x1b[Cone\x1b[0Czero"), "red   gap one zero");
     assert_eq!(plain("\x1b[38;5;1mx\x1b[m"), "x");
     assert_eq!(plain("a\x1b[?25hb"), "a\x1b[?25hb", "what the Node code leaves, this leaves");
+    assert_eq!(plain("a \x1b]8;;http://x\x1b\\\x1b[0;1mlink\x1b]8;;\x07\x1b[0m b"), "a link b", "a link is text");
+    assert_eq!(plain("\x1b]133;A\x07$ x\x1bOq"), "$ x\x1bOq");
+    assert_eq!(plain("a\x1b]8;;unended"), "a\x1b]8;;unended", "what is not one stays");
 }

@@ -1,8 +1,9 @@
 //! What the whole session knows from the program's output: which screen it is on, its modes, its title and pen, and the
 //! sizes the pty has had, applied at the offsets they took effect. `tracker.js`. And what it has been told of the
-//! terminal's colour scheme, which only nmux-rs passes on.
+//! terminal's colour scheme, and the colours and progress the program set, which only nmux-rs keeps.
 
 use nmux_vt::ModeState;
+use nmux_vt::osc::Shown;
 
 /// Sequences that damage a client's own scrollback, and repaints that did not add up: counted, for `nmux status`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize)]
@@ -149,6 +150,8 @@ pub struct Tracker {
     pub census: Census,
     /// See [`Scheme`].
     pub scheme: Scheme,
+    /// The colours it set, and the progress it shows.
+    pub shown: Shown,
     pending: Vec<Applied>,
 }
 
@@ -170,6 +173,7 @@ impl Tracker {
             last_resize_offset: None,
             census: Census::default(),
             scheme: Scheme::default(),
+            shown: Shown::default(),
             pending: Vec::new(),
         }
     }

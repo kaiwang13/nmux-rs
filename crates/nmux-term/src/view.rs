@@ -100,6 +100,10 @@ impl BufferView<'_> {
             if c.attr != last {
                 last = c.attr;
                 attr = attrs.get(c.attr);
+                if attr.link != 0 || attr.mark != 0 {
+                    attr.link = into.add_string(attrs.string(attr.link));
+                    attr.mark = into.add_string(attrs.string(attr.mark));
+                }
             }
             into.set(x, c.content, attr);
         }
@@ -156,7 +160,8 @@ impl Terminal {
             + self.alt.history.memory()
             + rows(&self.normal)
             + rows(&self.alt)
-            + self.attrs.len() * 24
+            + self.attrs.len() * 40
+            + self.attrs.strings_memory()
     }
 
     /// Feeds bytes through a lexer of the terminal's own, for when nothing else lexes the stream. A server, which has

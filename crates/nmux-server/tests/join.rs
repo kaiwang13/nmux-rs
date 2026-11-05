@@ -430,3 +430,43 @@ fn a_pending_wrap_on_an_alternate_screen_with_history_of_its_own_writes_back_its
     let want = lines(&s.emulator.term().active());
     assert_eq!(got[got.len() - 4..], want[want.len() - 4..]);
 }
+
+/// A tracking session whose shell marks its prompts with this token, keeping a history.
+fn marked(cols: u32, rows: u32) -> Fed {
+    let mut s = Fed::tracking(cols, rows, 10_000, true);
+    s.pipeline = nmux_server::output::Pipeline::new(false, 0, Some("tok".into()), true);
+    s
+}
+
+#[test]
+fn a_terminal_that_joins_has_the_links_and_prompt_marks_of_what_it_is_shown() {
+    let mut s = marked(30, 4);
+    let prompt = |code: u32| format!("\x1b]133;D;{code};nmux=tok\x07\x1b]133;A;redraw=0\x07$ \x1b]133;B;nmux=tok\x07");
+    s.feed(&prompt(0));
+    s.feed("ls\r\n\x1b]133;C;cmdline_url=ls;nmux=tok\x07\x1b]8;;file:///etc/a\x07a\x1b]8;;\x07 b\r\n");
+    s.feed(&prompt(1));
+    let (term, bytes) = join(&s, 30, 4);
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(!text.contains("nmux=tok"), "a terminal is sent the standard marks: {text:?}");
+    let got =
+        nmux_term::cells::serialize_rows(&term.normal(), 0, term.normal().len(), None, nmux_term::cells::Extras::ALL);
+    let got: Vec<&str> = got.iter().map(String::as_str).filter(|r| !r.is_empty()).collect();
+    assert_eq!(
+        got,
+        [
+            "\x1b]133;D;0\x07\x1b]133;A;redraw=0\x07$ \x1b]133;B\x07ls",
+            "\x1b]133;C;cmdline_url=ls\x07\x1b]8;;file:///etc/a\x1b\\a\x1b]8;;\x1b\\ b",
+            "\x1b]133;D;1\x07\x1b]133;A;redraw=0\x07$ ",
+        ],
+        "the terminal holds what the session's emulator does"
+    );
+}
+
+#[test]
+fn the_history_keeps_links_and_not_marks() {
+    let mut s = marked(20, 3);
+    s.feed("\x1b]133;A;redraw=0\x07$ \x1b]133;B;nmux=tok\x07x\r\n\x1b]8;;http://k\x07kept\x1b]8;;\x07\r\n");
+    s.kept();
+    let rows: Vec<&str> = s.keeper.as_ref().unwrap().rows.iter().map(|r| r.1.as_str()).collect();
+    assert_eq!(rows, ["$ x", "\x1b]8;;http://k\x1b\\kept\x1b]8;;\x1b\\"]);
+}

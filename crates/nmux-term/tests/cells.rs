@@ -1,7 +1,9 @@
 //! `test/unit/cells.test.js`, translated, and the rest of what the server reads: rows as text, lines that keep their
 //! identity, and row numbers that stay true.
 
-use nmux_term::cells::{continues, cut_line, first_written_line, logical_lines, serialize_flow, serialize_rows};
+use nmux_term::cells::{
+    Extras, continues, cut_line, first_written_line, logical_lines, serialize_flow, serialize_rows,
+};
 use nmux_term::{LineBuf, Terminal};
 
 fn term(cols: usize, rows: usize) -> Terminal {
@@ -29,7 +31,7 @@ fn cell_keys(t: &Terminal, y: usize) -> String {
 fn round_trip(src: &str) -> (String, bool) {
     let mut a = term(40, 5);
     a.write(src.as_bytes());
-    let row = serialize_rows(&a.normal(), 0, 1, None).remove(0);
+    let row = serialize_rows(&a.normal(), 0, 1, None, Extras::NONE).remove(0);
     let mut b = term(40, 5);
     b.write(row.as_bytes());
     let same = cell_keys(&a, 0) == cell_keys(&b, 0);
@@ -60,14 +62,14 @@ fn serialize_rows_round_trips() {
 fn trailing_cells_are_trimmed_and_attributes_reset() {
     let mut a = term(40, 5);
     a.write(b"\x1b[1mbold");
-    assert_eq!(serialize_rows(&a.normal(), 0, 1, None), ["\x1b[0;1mbold\x1b[0m"]);
+    assert_eq!(serialize_rows(&a.normal(), 0, 1, None, Extras::NONE), ["\x1b[0;1mbold\x1b[0m"]);
 }
 
 #[test]
 fn max_cols_truncates_dropping_a_cut_wide_character() {
     let mut a = term(40, 5);
     a.write("abc你".as_bytes());
-    assert_eq!(serialize_rows(&a.normal(), 0, 1, Some(4)), ["abc"]);
+    assert_eq!(serialize_rows(&a.normal(), 0, 1, Some(4), Extras::NONE), ["abc"]);
 }
 
 #[test]
@@ -78,7 +80,7 @@ fn lines_whole_however_they_wrapped() {
     assert_eq!(logical_lines(&n, 0, 3, false), ["abcdefghij", "xy"]);
     assert!(continues(&n, 0, 5));
     assert!(!continues(&n, 1, 5));
-    assert_eq!(serialize_flow(&n, 0, 3, 5), "abcdefghij\r\nxy");
+    assert_eq!(serialize_flow(&n, 0, 3, 5, Extras::NONE), "abcdefghij\r\nxy");
     assert_eq!(first_written_line(&n, 4), 0);
 }
 

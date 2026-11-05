@@ -30,6 +30,14 @@ first takes off what the terminal held, and an attach client coming back says in
 The attach client asks its terminal `CSI ? u` along with its colours, and puts the keys of one that does not answer in the
 form the flags ask for. Node's server passes a program's pushes and pops on as they are.
 
+Only here: what a program set that a terminal attaching later should still show. The colours a program sets (OSC 4, 10, 11
+and 12, and their resets) and a task's progress (OSC 9;4) are kept with its other settings and said in a join; a terminal
+that leaves, or a new program, takes the progress off, and the colours stay, as they would after the program had run there
+(`crates/nmux-vt/src/osc.rs`). A cell keeps the hyperlink it is in (OSC 8) and the prompt marks printed just before it
+(OSC 133), through the history, a reflow and a compaction (`crates/nmux-term/src/attr.rs`): a join writes both, and the kept
+history the links, which `plain` takes out again. Node's emulator keeps neither, and its join and history show a link as
+underlined text.
+
 ## For the server
 
 - Output is lexed twice: once by the pipeline, and again by the emulator from the chunk's bytes. One parse, as `docs/DESIGN.md`

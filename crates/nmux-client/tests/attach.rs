@@ -327,6 +327,22 @@ fn an_overlay_over_the_main_screen_leaves_its_keyboard_flags_where_they_are() {
 }
 
 #[test]
+fn a_terminal_that_leaves_has_a_tasks_progress_taken_off_and_keeps_the_colours() {
+    let mut c = Client::live(AttachFlags::default());
+    c.on(Event::Frame(Frame::Output(b"\x1b]11;#101010\x07\x1b]9;4;1;")));
+    c.on(Event::Frame(Frame::Output(b"40\x1b\\")));
+    c.on(Event::Terminate);
+    assert_eq!(count(&c.written, "\x1b]9;4;0\x07"), 1, "{:?}", c.written);
+    assert!(["\x1b]104", "\x1b]11;rgb", "\x1b]111"].iter().all(|r| !c.written.contains(r)), "the colours stay");
+
+    let mut c = Client::live(AttachFlags::default());
+    c.on(Event::Frame(Frame::Output(b"\x1b]9;4;3\x07\x1b]9;4;0\x07\x1b]9;hello\x07")));
+    let from = c.written.len();
+    c.on(Event::Terminate);
+    assert!(!c.written[from..].contains("\x1b]9;4"), "none showing");
+}
+
+#[test]
 fn a_terminal_that_does_not_answer_is_measured_after_a_moment_and_full_says_it_is_new() {
     let mut c = Client::new(AttachFlags { full: true, ..AttachFlags::default() });
     c.on(Event::Start);

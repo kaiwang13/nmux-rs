@@ -4,7 +4,7 @@ use crate::attr::{Attr, CM_MASK, CM_P16, CM_P256, CM_RGB, PCOLOR_MASK, Pen, RGB_
 use crate::buffer::{Buffer, LineRef, take_id};
 use crate::charset;
 use crate::line::{Cell, NULL_CONTENT, Row, WIDTH_SHIFT, signed};
-use crate::parser::{LinkChange, Osc};
+use crate::parser::{KEPT_MAX, Osc, OscChange};
 use crate::terminal::{CursorShape, MouseEncoding, MouseProtocol, PrintEnd, Terminal};
 use crate::width::{char_properties, join_width, joins};
 
@@ -80,8 +80,30 @@ impl Terminal {
     /// `print`: code points of printable text.
     pub(crate) fn print(&mut self, codes: &[u32]) {
         let from = self.printing_row();
+        let codes = if self.waiting_marks.is_empty() || codes.is_empty() { codes } else { self.place_marks(codes) };
         self.put_codes(codes);
         self.printed_to(from);
+    }
+
+    /// The first character takes the marks waiting for it; the rest is left to print.
+    #[cold]
+    #[inline(never)]
+    fn place_marks<'a>(&mut self, codes: &'a [u32]) -> &'a [u32] {
+        self.marks_taken(|t| t.put_codes(&codes[..1]));
+        &codes[1..]
+    }
+
+    /// Prints with the pen holding the marks waiting, which the character printed takes.
+    fn marks_taken(&mut self, print: impl FnOnce(&mut Self)) {
+        let marks = std::mem::take(&mut self.waiting_marks);
+        self.pen.mark = self.attrs.intern_string(&marks);
+        self.strings_added();
+        self.pen_changed();
+        print(self);
+        self.pen.mark = 0;
+        self.pen_changed();
+        self.waiting_marks = marks;
+        self.waiting_marks.clear(); // its room is kept for the next
     }
 
     fn put_codes(&mut self, codes: &[u32]) {
@@ -172,8 +194,18 @@ impl Terminal {
     /// `print` for printable ASCII, a row at a time where `print` would go a character at a time to the same end.
     pub(crate) fn print_ascii(&mut self, bytes: &[u8]) {
         let from = self.printing_row();
+        let bytes =
+            if self.waiting_marks.is_empty() || bytes.is_empty() { bytes } else { self.place_marks_ascii(bytes) };
         self.put_ascii(bytes);
         self.printed_to(from);
+    }
+
+    /// [`Terminal::place_marks`] for ASCII.
+    #[cold]
+    #[inline(never)]
+    fn place_marks_ascii<'a>(&mut self, bytes: &'a [u8]) -> &'a [u8] {
+        self.marks_taken(|t| t.put_ascii(&bytes[..1]));
+        &bytes[1..]
     }
 
     fn put_ascii(&mut self, bytes: &[u8]) {
@@ -859,10 +891,36 @@ impl Terminal {
         }
     }
 
-    /// OSC 8 opened or closed a hyperlink. xterm keeps the link in the extended attributes, and a cell in a link reads
-    /// as underlined.
-    pub(crate) fn link(&mut self, change: LinkChange) {
-        self.pen.url = change == LinkChange::Open;
+    /// OSC 8 opened or closed a hyperlink, or OSC 133 marked where the next character goes. xterm keeps a link in the
+    /// extended attributes, and a cell in a link reads as underlined. It ignores marks, which wait here in the pen for the
+    /// next character printed: the cell that takes them is where they were.
+    pub(crate) fn osc_done(&mut self, change: OscChange) {
+        match change {
+            OscChange::Open(link) => {
+                self.pen.url = true;
+                self.pen.link = link.map_or(0, |l| self.attrs.intern_string(&l));
+                self.strings_added();
+            }
+            OscChange::Close => {
+                self.pen.url = false;
+                self.pen.link = 0;
+            }
+            OscChange::Mark(mark) => {
+                let waiting = &mut self.waiting_marks;
+                if mark.starts_with("\x1b]133;A") {
+                    // where the input of a prompt that took none would have started: drawn again, it starts anew
+                    *waiting = waiting.split_inclusive('\x07').filter(|m| !m.starts_with("\x1b]133;B")).collect();
+                }
+                if !waiting.ends_with(&mark) {
+                    // the same again is a prompt drawn again before anything was printed
+                    if waiting.len() + mark.len() > KEPT_MAX {
+                        waiting.clear(); // a program that marks and never prints: only the last are kept
+                    }
+                    waiting.push_str(&mark);
+                }
+                return;
+            }
+        }
         self.pen.update_extended();
         self.pen_changed();
     }
@@ -899,6 +957,7 @@ impl Terminal {
         b.scroll_top = 0;
         b.scroll_bottom = rows - 1;
         self.pen = Pen::default();
+        self.waiting_marks.clear();
         self.pen_changed();
         self.reset_core_modes();
         self.charsets = [None; 4];
@@ -942,6 +1001,7 @@ impl Terminal {
         self.alt = Buffer::new(cols, rows, scrollback, false);
         self.alt_active = false;
         self.pen = Pen::default();
+        self.waiting_marks.clear();
         self.pen_changed();
         self.charsets = [None; 4];
         self.glevel = 0;
@@ -1044,7 +1104,7 @@ impl Terminal {
 
     /// DECALN: the screen full of E, from the cursor's line, which origin mode puts at the top margin.
     fn screen_alignment(&mut self) {
-        let a = Attr { fg: self.pen.fg, bg: self.pen.bg & !bg::HAS_EXTENDED };
+        let a = Attr::words(self.pen.fg, self.pen.bg & !bg::HAS_EXTENDED);
         let cell = Cell { content: u32::from(b'E') | (1 << WIDTH_SHIFT), attr: self.attrs.intern(a) };
         self.set_cursor(0, 0);
         let rows = self.rows;

@@ -1,7 +1,8 @@
 //! Rows that have left the screen, packed as they leave it into blocks of bytes, with no allocation per row.
 //!
 //! A row is written as its text in UTF-8, with a byte or five for a cell that is not a plain character of its usual width,
-//! the runs of its attributes as the two words themselves, and the strings of its combined cells. Cells after the last
+//! the runs of its attributes as the two words themselves and the strings of their link and marks, and the strings of its
+//! combined cells. Cells after the last
 //! that differs from an empty one are not written. A row that comes back to a screen, or that a reflow has to change, is
 //! read back into cells; the bytes are what they were, so it comes back exactly as it went.
 //!
@@ -20,6 +21,9 @@ const NULL_BYTE: u8 = 0x01;
 const HALF_BYTE: u8 = 0x02;
 /// Any other cell: its content word follows.
 const RAW_BYTE: u8 = 0x03;
+
+/// Set in a run's background word, which never has it, when the strings of its link and marks follow.
+const STRINGS_BIT: u32 = 0x8000_0000;
 
 /// The size of a block, and so the most an offset in one needs.
 const BLOCK: usize = 1 << 16;
@@ -323,7 +327,15 @@ fn encode(row: &Row, attrs: &Attrs, out: &mut Vec<u8>) -> u32 {
                 let a = attrs.get(c.attr);
                 put_varint(out, col);
                 out.extend_from_slice(&a.fg.to_le_bytes());
-                out.extend_from_slice(&a.bg.to_le_bytes());
+                if a.link == 0 && a.mark == 0 {
+                    out.extend_from_slice(&a.bg.to_le_bytes());
+                } else {
+                    out.extend_from_slice(&(a.bg | STRINGS_BIT).to_le_bytes());
+                    for s in [attrs.string(a.link), attrs.string(a.mark)] {
+                        put_varint(out, s.len());
+                        out.extend_from_slice(s.as_bytes());
+                    }
+                }
             }
         }
     }
@@ -403,8 +415,7 @@ fn header(bytes: &[u8]) -> (Header, usize, usize, usize) {
     let mut keys_end = 0;
     let mut k = at;
     for _ in 0..runs {
-        get_varint(bytes, &mut k);
-        k += 8;
+        skip_run(bytes, &mut k);
     }
     for _ in 0..keys {
         let key = get_varint(bytes, &mut k);
@@ -413,6 +424,34 @@ fn header(bytes: &[u8]) -> (Header, usize, usize, usize) {
         keys_end = key + 1;
     }
     (Header { length, stored, keys_end }, runs, keys, runs_from)
+}
+
+/// A run's column, words and strings, read: the column, and the words with what marks the strings taken off.
+fn read_run<'a>(bytes: &'a [u8], at: &mut usize) -> (usize, u32, u32, [&'a str; 2]) {
+    let col = get_varint(bytes, at);
+    let fg = get_u32(bytes, at);
+    let bg = get_u32(bytes, at);
+    let mut strings = [""; 2];
+    if bg & STRINGS_BIT != 0 {
+        for s in &mut strings {
+            let len = get_varint(bytes, at);
+            *s = std::str::from_utf8(bytes.get(*at..*at + len).unwrap_or_default()).unwrap_or_default();
+            *at += len;
+        }
+    }
+    (col, fg, bg & !STRINGS_BIT, strings)
+}
+
+/// Past a run, reading only what says how long it is.
+fn skip_run(bytes: &[u8], at: &mut usize) {
+    get_varint(bytes, at);
+    *at += 4;
+    if get_u32(bytes, at) & STRINGS_BIT != 0 {
+        for _ in 0..2 {
+            let len = get_varint(bytes, at);
+            *at += len;
+        }
+    }
 }
 
 /// One cell of the byte stream, and where the next starts.
@@ -451,8 +490,7 @@ fn decode(bytes: &[u8], id: u64, wrapped: bool, into: &mut Row, attrs: &mut Attr
     into.used = h.stored.min(h.length);
     let runs_from = at;
     for _ in 0..runs {
-        get_varint(bytes, &mut at);
-        at += 8;
+        skip_run(bytes, &mut at);
     }
     for _ in 0..keys {
         let key = get_varint(bytes, &mut at);
@@ -463,13 +501,14 @@ fn decode(bytes: &[u8], id: u64, wrapped: bool, into: &mut Row, attrs: &mut Attr
     }
     let mut runs_left = runs;
     let mut run_at = runs_from;
-    let mut next_col = if runs_left > 0 { get_varint(bytes, &mut run_at) } else { usize::MAX };
+    let mut next = (runs_left > 0).then(|| read_run(bytes, &mut run_at));
     let mut attr = 0;
     for col in 0..h.stored {
-        if col == next_col {
-            attr = attrs.intern(Attr { fg: get_u32(bytes, &mut run_at), bg: get_u32(bytes, &mut run_at) });
+        if let Some((_, fg, bg, [link, mark])) = next.filter(|r| r.0 == col) {
+            let (link, mark) = (attrs.intern_string(link), attrs.intern_string(mark));
+            attr = attrs.intern(Attr { fg, bg, link, mark });
             runs_left -= 1;
-            next_col = if runs_left > 0 { get_varint(bytes, &mut run_at) } else { usize::MAX };
+            next = (runs_left > 0).then(|| read_run(bytes, &mut run_at));
         }
         let content = next_cell(bytes, &mut at);
         if let Some(c) = into.cells.get_mut(col) {
@@ -483,8 +522,7 @@ fn visit(bytes: &[u8], wrapped: bool, into: &mut crate::cells::LineBuf) {
     into.clear(h.length, wrapped);
     let runs_from = at;
     for _ in 0..runs {
-        get_varint(bytes, &mut at);
-        at += 8;
+        skip_run(bytes, &mut at);
     }
     for _ in 0..keys {
         let key = get_varint(bytes, &mut at);
@@ -495,13 +533,13 @@ fn visit(bytes: &[u8], wrapped: bool, into: &mut crate::cells::LineBuf) {
     }
     let mut runs_left = runs;
     let mut run_at = runs_from;
-    let mut next_col = if runs_left > 0 { get_varint(bytes, &mut run_at) } else { usize::MAX };
+    let mut next = (runs_left > 0).then(|| read_run(bytes, &mut run_at));
     let mut attr = Attr::DEFAULT;
     for col in 0..h.stored {
-        if col == next_col {
-            attr = Attr { fg: get_u32(bytes, &mut run_at), bg: get_u32(bytes, &mut run_at) };
+        if let Some((_, fg, bg, [link, mark])) = next.filter(|r| r.0 == col) {
+            attr = Attr { fg, bg, link: into.add_string(link), mark: into.add_string(mark) };
             runs_left -= 1;
-            next_col = if runs_left > 0 { get_varint(bytes, &mut run_at) } else { usize::MAX };
+            next = (runs_left > 0).then(|| read_run(bytes, &mut run_at));
         }
         let content = next_cell(bytes, &mut at);
         into.set(col, content, attr);
@@ -516,7 +554,7 @@ mod tests {
     type Put = fn(&mut Row, usize);
 
     fn row_of(i: usize, attrs: &mut Attrs) -> Row {
-        let red = attrs.intern(Attr { fg: 0x0100_0001, bg: 0 });
+        let red = attrs.intern(Attr::words(0x0100_0001, 0));
         let mut row = Row::new(200, Cell::NULL, i % 3 == 0, i as u64);
         for (x, c) in format!("row {i} {}", "x".repeat(i % 150)).chars().enumerate() {
             row.set_codepoint(x, u32::from(c), 1, if x % 7 == 0 { red } else { 0 });
@@ -559,7 +597,7 @@ mod tests {
     #[test]
     fn a_row_comes_back_as_it_went() {
         let mut attrs = Attrs::default();
-        let red = attrs.intern(Attr { fg: 0x0100_0001, bg: 0 });
+        let red = attrs.intern(Attr::words(0x0100_0001, 0));
         let mut row = Row::new(10, Cell::NULL, true, 7);
         row.set_codepoint(0, u32::from('a'), 1, 0);
         row.set_codepoint(1, u32::from('中'), 2, red);

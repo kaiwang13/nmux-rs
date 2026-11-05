@@ -242,15 +242,22 @@ const fn build() -> [u8; STATES * 256] {
     t
 }
 
-/// What a string of OSC 8 asks for, worked out as it arrives so that none of it has to be kept: xterm's `OscParser`
-/// with only the one handler that changes cells.
-#[derive(Clone, Copy, Debug, Default)]
+/// What a string of OSC 8 asks for, worked out as it arrives: xterm's `OscParser` with only the one handler that changes
+/// cells, and what is kept of it and of OSC 133, which xterm ignores, for a terminal shown the cells again.
+#[derive(Clone, Debug, Default)]
 pub(crate) struct Osc {
     state: OscState,
     /// The number before the first `;`, saturating; `None` until a digit arrives.
     id: Option<u64>,
     link: Link,
+    /// What follows the number of OSC 8 or 133, while it is no longer than [`KEPT_MAX`].
+    kept: String,
+    /// It was longer.
+    overlong: bool,
 }
+
+/// The most of a link or a mark kept: longer ones are links no terminal is shown again, and marks without their fields.
+pub(crate) const KEPT_MAX: usize = 4096;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum OscState {
@@ -277,16 +284,21 @@ struct Link {
 const PAYLOAD_LIMIT: u64 = 10_000_000;
 
 /// What an OSC string did to the pen.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum LinkChange {
-    Open,
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum OscChange {
+    /// A link opened, with its `params;uri` when it is not too long to keep.
+    Open(Option<String>),
     Close,
+    /// OSC 133: a prompt mark, as a terminal is sent it.
+    Mark(String),
 }
 
 impl Osc {
     /// `start`: an OSC begins.
     pub fn start(&mut self) {
-        *self = Osc { state: OscState::Id, ..Osc::default() };
+        let mut kept = std::mem::take(&mut self.kept);
+        kept.clear(); // its room is kept for the next
+        *self = Osc { state: OscState::Id, kept, ..Osc::default() };
     }
 
     /// `put`: printable code points of the string.
@@ -307,6 +319,15 @@ impl Osc {
                 self.id = Some(id.saturating_mul(10).saturating_add(u64::from(code - 0x30)));
             }
         }
+        if self.state == OscState::Payload && matches!(self.id, Some(8 | 133)) && !self.overlong {
+            for &code in codes {
+                if self.kept.len() >= KEPT_MAX {
+                    self.overlong = true;
+                    break;
+                }
+                self.kept.push(char::from_u32(code).unwrap_or('\u{FFFD}'));
+            }
+        }
         if self.state == OscState::Payload && self.id == Some(8) {
             for &code in codes {
                 let link = &mut self.link;
@@ -322,11 +343,17 @@ impl Osc {
         }
     }
 
-    /// `end`: what the string asked of the pen, if it was OSC 8 and asked anything.
-    pub fn end(&mut self, success: bool) -> Option<LinkChange> {
-        let done = *self;
-        *self = Osc::default();
-        if done.state == OscState::Start || done.state == OscState::Abort || !success || done.id != Some(8) {
+    /// `end`: what the string asked of the pen, if it was OSC 8 and asked anything, or the mark if it was OSC 133.
+    pub fn end(&mut self, success: bool) -> Option<OscChange> {
+        let done = std::mem::take(self);
+        if done.state == OscState::Start || done.state == OscState::Abort || !success {
+            return None;
+        }
+        if done.id == Some(133) && done.state == OscState::Payload {
+            let kept = if done.overlong { done.kept.split(';').next().unwrap_or_default() } else { &done.kept };
+            return Some(OscChange::Mark(format!("\x1b]133;{kept}\x07")));
+        }
+        if done.id != Some(8) {
             return None;
         }
         let link = done.link;
@@ -334,11 +361,11 @@ impl Osc {
             return None;
         }
         if link.uri_set {
-            Some(LinkChange::Open)
+            Some(OscChange::Open((!done.overlong).then_some(done.kept)))
         } else if link.id_set {
             None
         } else {
-            Some(LinkChange::Close)
+            Some(OscChange::Close)
         }
     }
 }

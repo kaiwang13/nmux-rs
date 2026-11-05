@@ -319,10 +319,14 @@ impl Server {
                 if let Some(shell) = self.shell.as_mut() {
                     shell.reset(&mut self.emulator);
                 }
-                if !self.repaint {
+                if self.repaint {
+                    let bytes = self.tracker.shown.gone().as_bytes().to_vec();
+                    let edits: Vec<Edit> = self.keyboard_gone().into_iter().collect();
+                    if !bytes.is_empty() || !edits.is_empty() {
+                        self.chunks(vec![Chunk { bytes, edits, ground_after: true, ..Chunk::default() }]);
+                    }
+                } else {
                     self.clean_slate();
-                } else if let Some(gone) = self.keyboard_gone() {
-                    self.chunks(vec![Chunk { edits: vec![gone], ground_after: true, ..Chunk::default() }]);
                 }
                 self.adopt(hello, false);
             }
@@ -756,12 +760,13 @@ impl Server {
         self.respawn_due();
     }
 
-    /// A new program starts on a line of its own, with nothing the last one left set. Everyone sees this, so the emulator
-    /// does too.
+    /// A new program starts on a line of its own, with nothing the last one left set, nor its progress. Everyone sees
+    /// this, so the emulator does too.
     fn clean_slate(&mut self) {
         let leave_alt: &[u8] = if self.tracker.alt { b"\x1b[?1049l" } else { b"" };
         let mut bytes = leave_alt.to_vec();
         bytes.extend_from_slice(CLEAN_MODES.as_bytes());
+        bytes.extend_from_slice(self.tracker.shown.gone().as_bytes());
         if self.emulator.normal().cursor_x() > 0 {
             bytes.extend_from_slice(b"\r\n");
         }

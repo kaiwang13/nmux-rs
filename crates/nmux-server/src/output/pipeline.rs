@@ -490,6 +490,7 @@ impl Pipeline {
         }
         if matches!(t.kind, Kind::Esc { intermediates: b"", final_byte: b'c' }) {
             tracker.pen.clear();
+            tracker.shown.reset_colors();
         }
         if !tracker.alt {
             let ar = absolute_row(t);
@@ -564,6 +565,7 @@ impl Pipeline {
                 self.push_token(t, Some(EditKind::Clipboard));
                 return;
             }
+            (Some(4 | 9..=12 | 104 | 110..=112), Kind::Osc(data)) => tracker.shown.apply(data), // and on to the terminals
             (Some(133), Kind::Osc(data)) => {
                 if let Some(found) = self.mark_token.as_deref().and_then(|token| parse_mark(data, token)) {
                     self.push_token(t, Some(EditKind::Mark { mark: found.mark, standard: found.standard }));

@@ -1,8 +1,13 @@
 //! Character attributes in the two words xterm.js keeps them in (`Constants.ts`, `AttributeData.ts`), the pen that writes
 //! them, and the table that interns them so a cell needs only a number for them.
+//!
+//! Beside the two words a cell keeps what xterm has no use for and a terminal shown the cell again does: the hyperlink it is
+//! in (OSC 8), and the prompt marks (OSC 133) that came just before it was printed, each as a number for a string the table
+//! keeps. A mark goes where its cell goes, and goes when the cell is written over or erased: a line editor that prints what
+//! was typed again takes the mark of where the typing started with it.
 
 use std::collections::HashMap;
-use std::hash::{BuildHasherDefault, Hasher};
+use std::hash::{BuildHasherDefault, Hash, Hasher};
 
 /// The colour mode bits of either word.
 pub const CM_MASK: u32 = 0x0300_0000;
@@ -48,18 +53,40 @@ pub mod bg {
     pub const OVERLINE: u32 = 0x4000_0000;
 }
 
-/// The attributes of a cell: xterm's two words.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+/// The attributes of a cell: xterm's two words, and the strings of its link and marks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Attr {
     /// Foreground colour and the flags kept with it.
     pub fg: u32,
     /// Background colour and the flags kept with it.
     pub bg: u32,
+    /// The hyperlink the cell is in, `params;uri`, by its number in the table that read the cell; 0 for none, or one too
+    /// long to keep.
+    pub link: u32,
+    /// The prompt marks that came just before the cell was printed, as a terminal is sent them, by number the same way.
+    pub mark: u32,
+}
+
+/// Most attributes have no link and no marks, and every change of the pen is looked up: those two go in only when set.
+impl Hash for Attr {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        state.write_u32(self.fg);
+        state.write_u32(self.bg);
+        if self.link | self.mark != 0 {
+            state.write_u32(self.link);
+            state.write_u32(self.mark);
+        }
+    }
 }
 
 impl Attr {
     /// No attributes at all.
-    pub const DEFAULT: Attr = Attr { fg: 0, bg: 0 };
+    pub const DEFAULT: Attr = Attr { fg: 0, bg: 0, link: 0, mark: 0 };
+
+    /// The two words alone.
+    pub fn words(fg: u32, bg: u32) -> Attr {
+        Attr { fg, bg, ..Attr::DEFAULT }
+    }
 
     /// Whether a cell with these attributes looks underlined, as `isUnderline` answers.
     pub fn is_underline(self) -> bool {
@@ -83,6 +110,10 @@ pub struct Pen {
     pub underline_style: u8,
     /// A hyperlink is open (OSC 8).
     pub url: bool,
+    /// Its string, by number: 0 when it was too long to keep.
+    pub link: u32,
+    /// The marks the character being printed takes, by number: only while it is printed.
+    pub mark: u32,
 }
 
 impl Pen {
@@ -109,12 +140,12 @@ impl Pen {
 
     /// The attributes of a cell written with this pen.
     pub fn attr(&self) -> Attr {
-        Attr { fg: self.fg, bg: self.cell_bg() }
+        Attr { fg: self.fg, bg: self.cell_bg(), link: self.link, mark: self.mark }
     }
 
     /// The attributes erasing fills with: the background colour only (`_eraseAttrData`).
     pub fn erase_attr(&self) -> Attr {
-        Attr { fg: 0, bg: self.bg & (CM_MASK | RGB_MASK) }
+        Attr::words(0, self.bg & (CM_MASK | RGB_MASK))
     }
 }
 
@@ -142,17 +173,29 @@ impl Hasher for WordHasher {
     }
 }
 
-/// The attributes cells on the screens use, each once, so that a cell holds a number for them. History keeps the words
-/// themselves, so this table only has to cover two screens and is compacted when it holds many more than that.
+/// The attributes cells on the screens use, each once, so that a cell holds a number for them, and the strings of their
+/// links and marks. History keeps the words and the strings themselves, so this table only has to cover two screens and is
+/// compacted when it holds many more than that.
 #[derive(Debug)]
 pub(crate) struct Attrs {
     list: Vec<Attr>,
     index: HashMap<Attr, u32, BuildHasherDefault<WordHasher>>,
+    /// The strings, the first of them none.
+    strings: Vec<String>,
+    string_index: HashMap<String, u32>,
+    /// Their bytes.
+    string_bytes: usize,
 }
 
 impl Default for Attrs {
     fn default() -> Self {
-        Attrs { list: vec![Attr::DEFAULT], index: HashMap::default() }
+        Attrs {
+            list: vec![Attr::DEFAULT],
+            index: HashMap::default(),
+            strings: vec![String::new()],
+            string_index: HashMap::new(),
+            string_bytes: 0,
+        }
     }
 }
 
@@ -189,13 +232,52 @@ impl Attrs {
         self.list.len()
     }
 
-    /// Keeps only `used`, renumbered in that order; the default stays 0.
-    pub fn rebuild(&mut self, used: &[Attr]) {
+    /// The number for this string; the empty one is 0.
+    pub fn intern_string(&mut self, s: &str) -> u32 {
+        if s.is_empty() {
+            return 0;
+        }
+        if let Some(&id) = self.string_index.get(s) {
+            return id;
+        }
+        let id = u32::try_from(self.strings.len()).unwrap_or(u32::MAX);
+        self.strings.push(s.to_owned());
+        self.string_index.insert(s.to_owned(), id);
+        self.string_bytes += s.len();
+        id
+    }
+
+    /// The string with this number, empty for none.
+    pub fn string(&self, id: u32) -> &str {
+        self.strings.get(id as usize).map_or("", String::as_str)
+    }
+
+    /// The bytes of the strings: they are kept twice, and each costs a little more.
+    pub fn string_bytes(&self) -> usize {
+        self.string_bytes
+    }
+
+    /// The bytes the strings take, roughly.
+    pub fn strings_memory(&self) -> usize {
+        2 * self.string_bytes + 48 * self.strings.len()
+    }
+
+    /// Keeps only `used`, renumbered in that order, and the strings they and `keep` use; the default stays 0. Returns
+    /// the new numbers of `keep`'s strings.
+    pub fn rebuild(&mut self, used: &[Attr], keep: [u32; 2]) -> [u32; 2] {
+        let old = std::mem::take(&mut self.strings);
+        self.string_index.clear();
+        self.string_bytes = 0;
+        self.strings.push(String::new());
+        let renumber = |id: u32, this: &mut Attrs| this.intern_string(old.get(id as usize).map_or("", String::as_str));
+        let keep = [renumber(keep[0], self), renumber(keep[1], self)];
         self.list.clear();
         self.index.clear();
         self.list.push(Attr::DEFAULT);
         for &a in used {
+            let a = Attr { link: renumber(a.link, self), mark: renumber(a.mark, self), ..a };
             self.intern(a);
         }
+        keep
     }
 }

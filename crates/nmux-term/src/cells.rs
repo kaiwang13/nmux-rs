@@ -1,6 +1,7 @@
 //! Rows as text: `src/server/output/cells.js`, which turns rows into strings that recreate the same cells when written at
-//! column 1 of a line with default attributes. What it writes goes into spool files that Node and Rust servers both
-//! write and read, so it is the same byte for byte, mistakes included (see [`cut_line`]).
+//! column 1 of a line with default attributes. What it writes is the same byte for byte, mistakes included (see
+//! [`cut_line`]), and with [`Extras`] it writes more, which `cells.js` cannot see: the hyperlinks cells are in, and the
+//! prompt marks before them.
 
 use std::fmt::Write;
 
@@ -28,13 +29,33 @@ impl CellView {
     }
 }
 
+/// What a row is written with besides its text and colours.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Extras {
+    /// The hyperlinks cells are in, as OSC 8: a cell underlined only by being in one is not underlined.
+    pub links: bool,
+    /// The prompt marks before cells, as OSC 133.
+    pub marks: bool,
+}
+
+impl Extras {
+    /// What `cells.js` writes.
+    pub const NONE: Extras = Extras { links: false, marks: false };
+    /// Links, for text that is kept or read: a mark means nothing outside the terminal the session draws in.
+    pub const LINKS: Extras = Extras { links: true, marks: false };
+    /// Everything, for a terminal shown the rows again.
+    pub const ALL: Extras = Extras { links: true, marks: true };
+}
+
 /// A row read out of a buffer, to be looked at a cell at a time. One is reused for many rows, so reading them allocates
-/// nothing once it has grown.
+/// nothing once it has grown. The links and marks of its cells are numbered in its own list of strings, from 1.
 #[derive(Clone, Debug, Default)]
 pub struct LineBuf {
     cells: Vec<CellView>,
     combined: Vec<(u32, String)>,
     combined_len: usize,
+    strings: Vec<String>,
+    strings_len: usize,
     wrapped: bool,
 }
 
@@ -48,7 +69,34 @@ impl LineBuf {
         self.cells.clear();
         self.cells.resize(length, CellView { content: 1 << WIDTH_SHIFT, attr: Attr::DEFAULT });
         self.combined_len = 0;
+        self.strings_len = 0;
         self.wrapped = wrapped;
+    }
+
+    /// The number for a link or marks in this row, 0 for none: rows have few, so they are looked for one by one.
+    pub(crate) fn add_string(&mut self, s: &str) -> u32 {
+        if s.is_empty() {
+            return 0;
+        }
+        let at = if let Some(at) = self.strings[..self.strings_len].iter().position(|k| k == s) {
+            at
+        } else {
+            if self.strings_len < self.strings.len() {
+                let slot = &mut self.strings[self.strings_len];
+                slot.clear();
+                slot.push_str(s);
+            } else {
+                self.strings.push(s.to_owned());
+            }
+            self.strings_len += 1;
+            self.strings_len - 1
+        };
+        u32::try_from(at + 1).unwrap_or(0)
+    }
+
+    /// A link's `params;uri`, or a cell's marks, by the number a cell has for it; empty for 0.
+    pub fn string(&self, id: u32) -> &str {
+        (id as usize).checked_sub(1).and_then(|i| self.strings[..self.strings_len].get(i)).map_or("", String::as_str)
     }
 
     pub(crate) fn set(&mut self, col: usize, content: u32, attr: Attr) {
@@ -275,6 +323,34 @@ fn chars_empty(line: &LineBuf, at: isize, cell: CellView) -> bool {
 
 /// `serializeRows` for one row: `max_cols` truncates it.
 pub fn serialize_row(line: &LineBuf, max_cols: Option<usize>, out: &mut String) {
+    serialize_row_with(line, max_cols, Extras::NONE, out);
+}
+
+/// [`attr_key`] for a cell written with `extras`.
+pub fn attr_key_with(a: Attr, extras: Extras, out: &mut String) {
+    attr_key(as_shown(a, extras), out);
+}
+
+/// What opens the link with this `params;uri`.
+pub fn link_start(link: &str, out: &mut String) {
+    let _ = write!(out, "\x1b]8;{link}\x1b\\");
+}
+
+/// What ends a hyperlink.
+pub const LINK_END: &str = "\x1b]8;;\x1b\\";
+
+/// The attributes as SGR shows them, written with `extras`: a cell underlined only by the link it is in is not
+/// underlined where the link is written as one. Every underline SGR makes sets the flag.
+fn as_shown(a: Attr, extras: Extras) -> Attr {
+    if extras.links && a.link != 0 && a.fg & fg::UNDERLINE == 0 {
+        Attr { bg: a.bg & !bg::HAS_EXTENDED, ..a }
+    } else {
+        a
+    }
+}
+
+/// [`serialize_row`], with `extras`. A link is closed where the row ends.
+pub fn serialize_row_with(line: &LineBuf, max_cols: Option<usize>, extras: Extras, out: &mut String) {
     let width = max_cols.map_or(line.len(), |m| m.min(line.len()));
     let mut cell = CellView::default();
     let mut at = -1;
@@ -283,6 +359,7 @@ pub fn serialize_row(line: &LineBuf, max_cols: Option<usize>, out: &mut String) 
     let mut key = String::new();
     let mut key_of = None;
     let mut skip = 0usize;
+    let mut open = 0u32;
     let mut x = 0usize;
     while signed(x) <= last && x < width {
         let c = line.cells[x];
@@ -296,11 +373,12 @@ pub fn serialize_row(line: &LineBuf, max_cols: Option<usize>, out: &mut String) 
         }
         if key_of != Some(c.attr) {
             key.clear();
-            attr_key(c.attr, &mut key);
+            attr_key(as_shown(c.attr, extras), &mut key);
             key_of = Some(c.attr);
         }
+        let marks = if extras.marks { line.string(c.attr.mark) } else { "" };
         let empty = line.chars_empty(x);
-        if empty && key.is_empty() {
+        if empty && key.is_empty() && marks.is_empty() {
             skip += 1;
             x += 1;
             continue;
@@ -308,6 +386,21 @@ pub fn serialize_row(line: &LineBuf, max_cols: Option<usize>, out: &mut String) 
         if skip > 0 {
             let _ = write!(out, "\x1b[{skip}C");
             skip = 0;
+        }
+        out.push_str(marks);
+        if extras.links && c.attr.link != open {
+            if open != 0 {
+                out.push_str(LINK_END);
+            }
+            open = c.attr.link;
+            if open != 0 {
+                link_start(line.string(open), out);
+            }
+        }
+        if empty && key.is_empty() {
+            skip += 1; // the mark is where it goes, and the cell has nothing to write
+            x += 1;
+            continue;
         }
         if key != cur {
             out.push_str("\x1b[0");
@@ -326,19 +419,28 @@ pub fn serialize_row(line: &LineBuf, max_cols: Option<usize>, out: &mut String) 
         }
         x += 1;
     }
+    if open != 0 {
+        out.push_str(LINK_END);
+    }
     if !cur.is_empty() {
         out.push_str("\x1b[0m");
     }
 }
 
-/// `serializeRows`: rows `from..to`, each as the bytes that draw it.
-pub fn serialize_rows<L: Lines + ?Sized>(lines: &L, from: usize, to: usize, max_cols: Option<usize>) -> Vec<String> {
+/// `serializeRows`: rows `from..to`, each as the bytes that draw it, with `extras`.
+pub fn serialize_rows<L: Lines + ?Sized>(
+    lines: &L,
+    from: usize,
+    to: usize,
+    max_cols: Option<usize>,
+    extras: Extras,
+) -> Vec<String> {
     let mut buf = LineBuf::new();
     (from..to)
         .map(|y| {
             let mut s = String::new();
             if lines.read_line(y, &mut buf) {
-                serialize_row(&buf, max_cols, &mut s);
+                serialize_row_with(&buf, max_cols, extras, &mut s);
             }
             s
         })
@@ -395,9 +497,9 @@ pub fn continues<L: Lines + ?Sized>(lines: &L, y: usize, cols: usize) -> bool {
     last >= cols - 1 || (last == cols - 2 && wide_next)
 }
 
-/// `serializeFlow`: rows as one stream, with no break where a row is carried on by the next.
-pub fn serialize_flow<L: Lines + ?Sized>(lines: &L, from: usize, to: usize, cols: usize) -> String {
-    let rows = serialize_rows(lines, from, to, None);
+/// `serializeFlow`: rows as one stream, with no break where a row is carried on by the next, with `extras`.
+pub fn serialize_flow<L: Lines + ?Sized>(lines: &L, from: usize, to: usize, cols: usize, extras: Extras) -> String {
+    let rows = serialize_rows(lines, from, to, None, extras);
     let mut out = String::new();
     for (i, row) in rows.iter().enumerate() {
         out.push_str(row);
@@ -408,7 +510,7 @@ pub fn serialize_flow<L: Lines + ?Sized>(lines: &L, from: usize, to: usize, cols
     out
 }
 
-/// `logicalLines`: rows as whole lines, however they wrapped, with their colours when `ansi`.
+/// `logicalLines`: rows as whole lines, however they wrapped, with their colours and links when `ansi`.
 pub fn logical_lines<L: Lines + ?Sized>(lines: &L, from: usize, to: usize, ansi: bool) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut buf = LineBuf::new();
@@ -417,7 +519,7 @@ pub fn logical_lines<L: Lines + ?Sized>(lines: &L, from: usize, to: usize, ansi:
         let mut text = String::new();
         if found {
             if ansi {
-                serialize_row(&buf, None, &mut text);
+                serialize_row_with(&buf, None, Extras::LINKS, &mut text);
             } else {
                 buf.translate(true, 0, None, &mut text);
             }
@@ -434,16 +536,27 @@ pub fn logical_lines<L: Lines + ?Sized>(lines: &L, from: usize, to: usize, ansi:
 ///
 /// It counts as JavaScript does, in UTF-16 units, and has the same mistake: its pattern only knows sequences with one
 /// number, so in the `\e[0;1;31m` that starts every coloured run each byte counts as a character and the line is cut
-/// short. A character cut in half becomes U+FFFD, as a lone surrogate does when it is written out.
+/// short. A character cut in half becomes U+FFFD, as a lone surrogate does when it is written out. An OSC, which `cells.js`
+/// never wrote, takes no room and is never cut, and a link open where the line is cut is closed.
 pub fn cut_line(line: &str, chars: u64) -> String {
     let mut seen = 0u64;
     let mut out = String::new();
     let mut styled = false;
+    let mut linked = false;
     let bytes = line.as_bytes();
     let mut i = 0;
     while i < line.len() {
         if seen >= chars {
             break;
+        }
+        if let Some(len) = osc_len(&bytes[i..]) {
+            let piece = &line[i..i + len];
+            if let Some(link) = piece.strip_prefix("\x1b]8;") {
+                linked = !link.split(';').nth(1).is_some_and(|uri| uri.starts_with(['\x07', '\x1b']));
+            }
+            out.push_str(piece);
+            i += len;
+            continue;
         }
         if bytes[i] == 0x1b && bytes.get(i + 1) == Some(&b'[') {
             // A whole CSI: `\e[0;1;31m` is one escape, not nine characters.
@@ -484,10 +597,23 @@ pub fn cut_line(line: &str, chars: u64) -> String {
         out.push(ch);
         i += ch.len_utf8();
     }
+    if linked {
+        out.push_str(LINK_END);
+    }
     if styled {
         out.push_str("\x1b[0m");
     }
     out
+}
+
+/// The length of the OSC `s` starts with, ended by BEL or ST, if it does.
+fn osc_len(s: &[u8]) -> Option<usize> {
+    let rest = s.strip_prefix(b"\x1b]")?;
+    let end = rest.iter().position(|&b| b == 0x07 || b == 0x1b)?;
+    match rest[end] {
+        0x07 => Some(2 + end + 1),
+        _ => (rest.get(end + 1) == Some(&b'\\')).then_some(2 + end + 2),
+    }
 }
 
 #[cfg(test)]
@@ -497,12 +623,12 @@ mod tests {
     #[test]
     fn keys() {
         let mut s = String::new();
-        attr_key(Attr { fg: fg::BOLD | CM_P16 | 1, bg: CM_RGB | 0x0001_0203 }, &mut s);
+        attr_key(Attr::words(fg::BOLD | CM_P16 | 1, CM_RGB | 0x0001_0203), &mut s);
         assert_eq!(s, "1;31;48;2;1;2;3");
         s.clear();
-        attr_key(Attr { fg: 0, bg: bg::PROTECTED }, &mut s);
+        attr_key(Attr::words(0, bg::PROTECTED), &mut s);
         assert_eq!(s, "");
-        assert!(key_empty(Attr { fg: 0, bg: bg::PROTECTED }));
+        assert!(key_empty(Attr::words(0, bg::PROTECTED)));
     }
 
     #[test]

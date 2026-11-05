@@ -3,7 +3,8 @@
 
 use std::fmt::Write as _;
 
-use nmux_term::{BufferView, LineBuf, cells};
+use nmux_term::cells::{self, Extras};
+use nmux_term::{BufferView, LineBuf};
 use nmux_vt::ModeState;
 use nmux_vt::kitty;
 use nmux_vt::seq::SCHEME_MODE;
@@ -138,8 +139,8 @@ pub fn join_bytes<B: FnMut(usize) -> Option<String>>(join: Join<'_, B>) -> Vec<u
     if join.emulator.tracking() { tracking_join(join) } else { fixed_join(join) }
 }
 
-/// The last parts of a join: the modes, the keyboard flags, the keypad, the cursor's shape, the title, the pen and the
-/// cursor's visibility. A program told of the colour scheme has the terminal asked for its own, which it hears if it is news.
+/// The last parts of a join: the modes, the keyboard flags, the colours and progress the program set, the keypad, the
+/// cursor's shape, the title, the pen and the cursor's visibility. A program told of the colour scheme has the terminal asked for its own, which it hears if it is news.
 fn ending(o: &mut String, tracker: &Tracker, modes: &[u32], every: bool, keypad: bool, title_always: bool) {
     let m = &tracker.modes;
     o.push_str(&mode_bytes(m, modes, every));
@@ -147,6 +148,7 @@ fn ending(o: &mut String, tracker: &Tracker, modes: &[u32], every: bool, keypad:
         o.push_str("\x1b[?996n");
     }
     o.push_str(&kitty::tell(0, m.keyboard()));
+    o.push_str(&tracker.shown.restore());
     if keypad && m.keypad() {
         o.push_str("\x1b=");
     }
@@ -165,7 +167,7 @@ fn ending(o: &mut String, tracker: &Tracker, modes: &[u32], every: bool, keypad:
 
 /// The rows of a buffer, each placed with a cursor move after clearing it.
 fn place_rows(o: &mut String, b: &BufferView<'_>, from: usize, to: usize, first_row: usize, max_cols: Option<usize>) {
-    for (i, row) in cells::serialize_rows(b, from, to, max_cols).iter().enumerate() {
+    for (i, row) in cells::serialize_rows(b, from, to, max_cols, Extras::ALL).iter().enumerate() {
         cup(o, first_row + i, 1);
         o.push_str("\x1b[2K");
         o.push_str(row);
@@ -204,7 +206,7 @@ fn fixed_join<B: FnMut(usize) -> Option<String>>(mut j: Join<'_, B>) -> Vec<u8> 
         dim(&mut o, &line);
         o.push_str("\r\n");
     }
-    let hist = cells::serialize_rows(&b, g.h0, g.scr + skip, None);
+    let hist = cells::serialize_rows(&b, g.h0, g.scr + skip, None, Extras::ALL);
     if !hist.is_empty() {
         o.push_str(&hist.join("\r\n"));
         o.push_str("\r\n");
@@ -312,10 +314,10 @@ fn tracking_join<B: FnMut(usize) -> Option<String>>(mut join: Join<'_, B>) -> Ve
     } else if same {
         let pad = if over_screen { 0 } else { signed(rc) - isize::from(line.is_some()) - signed(shown_end - h0) };
         o.push_str(&"\r\n".repeat(pad.max(0).unsigned_abs()));
-        o.push_str(&cells::serialize_flow(&b, h0, shown_end, cp));
+        o.push_str(&cells::serialize_flow(&b, h0, shown_end, cp, Extras::ALL));
     } else {
         if scr + skip > h0 {
-            o.push_str(&cells::serialize_flow(&b, h0, scr + skip, cp));
+            o.push_str(&cells::serialize_flow(&b, h0, scr + skip, cp, Extras::ALL));
             o.push_str("\r\n");
         }
         o.push_str(&"\r\n".repeat(rc.saturating_sub(1 + below)));
@@ -388,7 +390,7 @@ fn pending_wrap(b: &BufferView<'_>, x: usize, y: usize, cols: usize, row: usize)
         cell = line.cell(cols - 2);
     }
     let mut key = String::new();
-    cells::attr_key(cell.attr, &mut key);
+    cells::attr_key_with(cell.attr, Extras::ALL, &mut key);
     let mut chars = String::new();
     line.chars(if wide { cols - 2 } else { cols - 1 }, &mut chars);
     if chars.is_empty() {
@@ -396,7 +398,14 @@ fn pending_wrap(b: &BufferView<'_>, x: usize, y: usize, cols: usize, row: usize)
     }
     let mut o = String::new();
     cup(&mut o, row, if wide { cols - 1 } else { cols });
+    let url = line.string(cell.attr.link);
+    if !url.is_empty() {
+        cells::link_start(url, &mut o); // written again, the cell would leave its link otherwise
+    }
     let _ = write!(o, "\x1b[0{}{key}m{chars}\x1b[0m", if key.is_empty() { "" } else { ";" });
+    if !url.is_empty() {
+        o.push_str(cells::LINK_END);
+    }
     o
 }
 

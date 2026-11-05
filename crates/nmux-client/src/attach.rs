@@ -36,7 +36,7 @@ use crate::keytable::{Action, KeySpec, KeyTable};
 use crate::reconnect::{ReconnectPolicy, RejoinPolicy};
 use crate::termcolors::{Colors, QUERY, is_color_reply, parse_color_replies, without_replies};
 use crate::terminal::{
-    AltTracker, KEYBOARD_QUERY, KittyTracker, bar_gone, detach_bytes, kitty_pop, modes_off, parse_cpr,
+    AltTracker, KEYBOARD_QUERY, KittyTracker, ProgressTracker, bar_gone, detach_bytes, kitty_pop, modes_off, parse_cpr,
     without_keyboard_reply,
 };
 
@@ -251,6 +251,7 @@ pub struct Attach {
     rows: u32,
     gone: bool,
     kitty: KittyTracker,
+    progress: ProgressTracker,
     /// It answered the question about its kitty keyboard flags: it puts keys in the form they ask for itself.
     kitty_keys: bool,
     screen: AltTracker,
@@ -319,6 +320,7 @@ impl Attach {
             rows: o.rows,
             gone: false,
             kitty: KittyTracker::default(),
+            progress: ProgressTracker::default(),
             kitty_keys: false,
             screen: AltTracker::default(),
             colors: Colors::default(),
@@ -454,6 +456,7 @@ impl Attach {
     /// Output from the session, unchanged.
     fn output(&mut self, bytes: &[u8]) {
         self.kitty.feed(bytes);
+        self.progress.feed(bytes);
         self.screen.feed(bytes);
         self.write(bytes);
     }
@@ -472,7 +475,8 @@ impl Attach {
     fn restore(&mut self) {
         let rows = if self.rows == 0 { 24 } else { self.rows };
         let bytes = detach_bytes(rows, self.screen.alt, self.kitty.depth(), self.has_bar());
-        self.write_str(&bytes);
+        let progress = self.progress.undo();
+        self.write_str(&(bytes + progress));
         self.kitty.popped();
         self.screen.alt = false;
     }

@@ -1,8 +1,10 @@
 //! What the client knows about the user's terminal from what it wrote there: `src/client/terminal.js`, without the I/O, which
 //! is the run loop's. Whether the session left it on the alternate screen, the kitty keyboard flags it was told and whether
-//! it speaks that protocol at all, what turns everything a program set off again, and the cursor report it answers with.
+//! it speaks that protocol at all, whether it shows a task's progress, what turns everything a program set off again, and
+//! the cursor report it answers with.
 
 use nmux_vt::kitty::{self, Stack};
+use nmux_vt::osc;
 
 const ALT_MODES: [&[u8]; 3] = [b"47", b"1047", b"1049"];
 
@@ -126,6 +128,47 @@ impl KittyTracker {
     /// The terminal was told to pop them all.
     pub fn popped(&mut self) {
         self.stack = Stack::default();
+    }
+}
+
+/// Whether relayed output left a task's progress showing (OSC 9;4), which detaching takes off. Colours stay: see
+/// `nmux_vt::osc`.
+#[derive(Debug, Default)]
+pub struct ProgressTracker {
+    shown: bool,
+    carry: Vec<u8>,
+}
+
+impl ProgressTracker {
+    /// An OSC this long that has not ended is not one of these.
+    const CARRY_MAX: usize = 4096;
+
+    /// Takes in more output.
+    pub fn feed(&mut self, buf: &[u8]) {
+        let shown = &mut self.shown;
+        let mut look = |data: &[u8]| {
+            osc::changes(data, |c| {
+                if let osc::Change::Progress(p) = c {
+                    *shown = p.is_some();
+                }
+            });
+        };
+        if self.carry.is_empty() {
+            let rest = osc::scan(buf, &mut look);
+            self.carry.extend_from_slice(&buf[rest..]);
+        } else {
+            let s = joined(&mut self.carry, buf);
+            let rest = osc::scan(&s, &mut look);
+            self.carry = s[rest..].to_vec();
+        }
+        if self.carry.len() > Self::CARRY_MAX {
+            self.carry.clear();
+        }
+    }
+
+    /// What takes it off the terminal, which then shows none.
+    pub fn undo(&mut self) -> &'static str {
+        if std::mem::take(&mut self.shown) { osc::PROGRESS_GONE } else { "" }
     }
 }
 

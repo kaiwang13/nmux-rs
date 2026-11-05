@@ -590,11 +590,13 @@ impl Emulator {
                     self.erased(observer);
                     continue;
                 }
-                EditKind::Mark { mark, .. } => {
-                    // the terminal has no use for it, and where it fell is the whole point
+                EditKind::Mark { mark, standard } => {
+                    // where it fell is the whole point; the terminal is given what a terminal is sent, for the next
+                    // character to keep
                     self.flush(&mut p, now, keeper.as_deref_mut(), observer);
                     let at = self.cursor();
                     observer.on_mark(self, mark, at, base + e.end as u64);
+                    self.term.write(standard);
                     continue;
                 }
                 EditKind::Row { form, row, col, render_rows } => {
@@ -718,7 +720,7 @@ impl Emulator {
         let first = usize::try_from(from - trimmed).unwrap_or(usize::MAX);
         let end = usize::try_from(to - trimmed).unwrap_or(usize::MAX);
         let normal = self.term.normal();
-        let texts = cells::serialize_rows(&normal, first, end, None);
+        let texts = cells::serialize_rows(&normal, first, end, None, cells::Extras::LINKS);
         let wrapped: Vec<bool> = (first..first + texts.len()).map(|y| normal.is_wrapped(y) == Some(true)).collect();
         let times = self.times_of(from, &wrapped);
         let line = keeper.append(texts, wrapped, offset, times);

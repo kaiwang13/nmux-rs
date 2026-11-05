@@ -20,6 +20,8 @@ use crate::width::JoinState;
 pub const MIN_COLS: usize = 2;
 /// Or shorter than this.
 pub const MIN_ROWS: usize = 1;
+/// The bytes of links and marks kept before the table of attributes is compacted, at the least.
+const STRING_LIMIT: usize = 1 << 20;
 
 /// The cursor's shape, as DECSCUSR sets it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -151,6 +153,10 @@ pub struct Terminal {
     /// Lines of earlier normal buffers that a reset threw away, so that row numbers go on.
     pub(crate) trimmed_before: u64,
     pub(crate) attr_limit: usize,
+    /// The bytes of links and marks the table of attributes may keep before it is compacted.
+    pub(crate) string_limit: usize,
+    /// Prompt marks (OSC 133) waiting for the next character printed, as a terminal is sent them.
+    pub(crate) waiting_marks: String,
     /// For [`Terminal::write`] only.
     pub(crate) lexer: Lexer,
     /// Printing has just stopped and nothing else has happened since, so more text carries on the same run; and what
@@ -204,6 +210,8 @@ impl Terminal {
             next_id,
             trimmed_before: 0,
             attr_limit: 4096,
+            string_limit: STRING_LIMIT,
+            waiting_marks: String::new(),
             lexer: crate::view::new_lexer(),
             print_run: None,
             printed: None,
@@ -318,7 +326,15 @@ impl Terminal {
         }
     }
 
-    /// Renumbers the attributes, keeping only those cells on the two screens use.
+    /// Compacts the table of attributes when its links and marks have grown past what is allowed them: they grow only when
+    /// one is added.
+    pub(crate) fn strings_added(&mut self) {
+        if self.attrs.string_bytes() > self.string_limit {
+            self.compact_attrs();
+        }
+    }
+
+    /// Renumbers the attributes, keeping only those cells on the two screens use, and the strings they and the pen use.
     fn compact_attrs(&mut self) {
         let mut remap = vec![u32::MAX; self.attrs.len()];
         remap[0] = 0;
@@ -334,7 +350,7 @@ impl Terminal {
                 }
             }
         }
-        self.attrs.rebuild(&used);
+        [self.pen.link, self.pen.mark] = self.attrs.rebuild(&used, [self.pen.link, self.pen.mark]);
         for b in [&mut self.normal, &mut self.alt] {
             for row in &mut b.screen {
                 let n = row.used.min(row.cells.len());
@@ -345,6 +361,7 @@ impl Terminal {
         }
         self.pen_changed();
         self.attr_limit = (self.attrs.len() * 2).max(4096);
+        self.string_limit = (self.attrs.string_bytes() * 2).max(STRING_LIMIT);
     }
 
     /// Where a write to xterm would end. xterm prints a run of text in one go when it arrives in one write, and in two
@@ -508,7 +525,7 @@ impl Terminal {
                 action::OSC_END => {
                     let change = self.osc.end(code != 0x18 && code != 0x1a);
                     if let Some(change) = change {
-                        self.link(change);
+                        self.osc_done(change);
                     }
                     if code == 0x1b {
                         next = State::Escape;

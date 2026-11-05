@@ -567,6 +567,35 @@ fn a_redraw_asked_for_takes_off_what_the_terminal_says_it_still_holds() {
     }
 }
 
+#[test]
+fn a_terminal_that_attaches_later_shows_the_colours_and_progress_the_program_set() {
+    let mut h = H::new(&json!({}), false);
+    h.start(&hello(1, (0, 0)));
+    let out = "\x1b]11;#101010\x07\x1b]4;1;red;2;?\x07\x1b]4;3;blue\x1b\\\x1b]9;4;1;30\x07$ ";
+    h.data(0, out);
+    let a = h.attach(80, 24, None, None);
+    let join = text(&h.sent(a));
+    assert!(join.contains("\x1b]4;3;blue\x07\x1b]11;#101010\x07\x1b]9;4;1;30\x07"), "{join:?}");
+    assert!(!join.contains("red"), "with a question in it, it went to no terminal");
+
+    let more = "\x1b]9;4;0\x07\x1b]104;3\x07\x1b]12;green\x07";
+    h.data(out.len() as u64, more);
+    assert_eq!(text(&h.sent(a)), more, "and on to a terminal attached, as it came");
+    let b = h.attach(80, 24, None, None);
+    let join = text(&h.sent(b));
+    assert!(
+        join.contains("\x1b]11;#101010\x07\x1b]12;green\x07\x1b[")
+            && !join.contains("\x1b]9;4")
+            && !join.contains("\x1b]4;"),
+        "{join:?}"
+    );
+
+    h.data((out.len() + more.len()) as u64, "\x1bc\x1b]9;4;3\x07");
+    let c = h.attach(80, 24, None, None);
+    let join = text(&h.sent(c));
+    assert!(join.contains("\x1b]9;4;3\x07") && !join.contains("\x1b]1"), "RIS took the colours: {join:?}");
+}
+
 /// A holder that takes the colours of the terminals that attach.
 fn colors_hello() -> HHello {
     HHello { caps: Some(vec!["flow".into(), "colors".into()]), ..hello(1, (0, 0)) }
