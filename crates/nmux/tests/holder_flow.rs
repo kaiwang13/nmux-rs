@@ -16,6 +16,12 @@ const RING: usize = 256 * 1024;
 const HIGH: usize = 64 * 1024;
 const PRINTS: &str = "head -c 8000000 /dev/zero | tr '\\0' x; echo; echo END";
 
+/// A frame from the holder.
+enum Got {
+    Data(u64, Vec<u8>),
+    Control(Box<Control>),
+}
+
 /// A holder this test started, and the test as its server.
 struct Holder {
     process: Child,
@@ -122,17 +128,24 @@ impl Holder {
         for r in self.reactor.ready().to_vec() {
             self.conn.conn().on_ready(&r);
         }
-        let mut frames: Vec<(u64, Vec<u8>)> = Vec::new();
-        let mut controls: Vec<Control> = Vec::new();
+        // in the order they came: output read in one go with the exit came before it or after it
+        let mut frames: Vec<Got> = Vec::new();
         let end = self.conn.conn().read(|f| match f {
             Frame::Data(p) => {
                 let d = decode_data(p).unwrap();
-                frames.push((d.offset, d.bytes.to_vec()));
+                frames.push(Got::Data(d.offset, d.bytes.to_vec()));
             }
-            Frame::Control(c) => controls.push(c),
+            Frame::Control(c) => frames.push(Got::Control(Box::new(c))),
             _ => {}
         });
-        for c in controls {
+        for frame in frames {
+            let c = match frame {
+                Got::Data(offset, bytes) => {
+                    self.on_data(offset, &bytes);
+                    continue;
+                }
+                Got::Control(c) => *c,
+            };
             match c {
                 Control::HHello(_) => self.hello = true,
                 Control::Gap { from, to } => self.gaps.push((from, to)),
@@ -140,9 +153,6 @@ impl Holder {
                 Control::Ping { seq } => self.send(&Control::Pong { seq }),
                 _ => {}
             }
-        }
-        for (offset, bytes) in frames {
-            self.on_data(offset, &bytes);
         }
         if self.auto_ack && self.end > 0 {
             self.ack(self.end);
