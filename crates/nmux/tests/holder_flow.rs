@@ -41,8 +41,13 @@ struct Holder {
 }
 
 impl Holder {
+    /// Where a holder of this name keeps its runtime directory.
+    fn dir(name: &str) -> PathBuf {
+        std::env::temp_dir().join(format!("nmuxf-{}-{name}", std::process::id()))
+    }
+
     fn start(name: &str, script: &str, timers: &Value) -> Self {
-        let dir = std::env::temp_dir().join(format!("nmuxf-{}-{name}", std::process::id()));
+        let dir = Self::dir(name);
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir(&dir).unwrap();
         fs::set_permissions(&dir, fs::Permissions::from_mode(0o700)).unwrap();
@@ -292,10 +297,16 @@ fn the_exit_of_a_child_that_printed_a_lot_and_left_does_not_overtake_its_output(
 #[test]
 fn something_the_child_left_behind_writing_while_the_holder_is_paused_nothing_arrives_twice() {
     // a child in a session of its own: setsid(1), or the system's perl where there is none (macOS); whole numbers, which BSD
-    // seq writes as 1e+06 from a million on without -f
-    let script = "if command -v setsid >/dev/null; then setsid seq -f %.0f 1 2000000 & \
-                  else /usr/bin/perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' seq -f %.0f 1 2000000 & fi; sleep 0.2; exit 0";
-    let mut h = Holder::start("left-behind", script, &json!({ "drainAfterMs": 600_000 }));
+    // seq writes as 1e+06 from a million on without -f. The shell leaves once the child is in its own session, which it
+    // marks: the hangup of the shell leaving would end a child still starting up.
+    let marked = Holder::dir("left-behind").join("detached");
+    let script = format!(
+        "M='{}'; if command -v setsid >/dev/null; then setsid sh -c ': > \"$0\"; exec seq -f %.0f 1 2000000' \"$M\" & \
+         else /usr/bin/perl -MPOSIX -e 'POSIX::setsid(); open my $f, \">\", shift; close $f; exec @ARGV' \"$M\" seq -f %.0f 1 2000000 & fi; \
+         while [ ! -e \"$M\" ]; do sleep 0.01; done; exit 0",
+        marked.display()
+    );
+    let mut h = Holder::start("left-behind", &script, &json!({ "drainAfterMs": 600_000 }));
     h.attach(Some(true));
     assert!(h.until(Duration::from_secs(15), |h| h.exit.is_some()), "the child to be seen gone");
     let mut numbers: Vec<u64> = Vec::new();
