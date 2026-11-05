@@ -32,6 +32,7 @@ fn defaults() -> Value {
         "history": { "spoolBytes": 0, "keep": false, "dir": null },
         "overlay": { "bar": true, "dayLines": false, "timeZone": null },
         "keys": { "leader": "C-\\", "bindings": { "d": "detach", "c": "clients", "h": "history", "s": "bar", "?": "help" }, "direct": {} },
+        "actions": {},
     })
 }
 
@@ -105,6 +106,19 @@ impl Config {
     /// `clients.osc52` where it gives the terminal a program's clipboard writes: `last-typist` or `all`.
     pub fn clipboard(&self) -> Option<String> {
         self.text("clients", "osc52").filter(|c| c == "last-typist" || c == "all")
+    }
+
+    /// `actions`: commands a key can run with the terminal lent to them, by the name a binding gives, each as the program
+    /// and its arguments. One that is not a list of texts, or is empty, is left out.
+    pub fn commands(&self) -> Vec<(String, Vec<String>)> {
+        let Some(Value::Object(map)) = self.sections.get("actions") else { return Vec::new() };
+        map.iter()
+            .filter_map(|(name, argv)| {
+                let argv: Vec<String> =
+                    argv.as_array()?.iter().map(|a| a.as_str().map(str::to_owned)).collect::<Option<_>>()?;
+                (!argv.is_empty()).then(|| (name.clone(), argv))
+            })
+            .collect()
     }
 
     /// The keys a client takes for itself.

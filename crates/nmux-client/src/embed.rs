@@ -4,12 +4,14 @@
 //! ```json
 //! { "sock": "/path/to/ctl.sock", "name": "api",
 //!   "flags": { "shrink": false, "allowSetup": false, "view": false, "full": false },
-//!   "config": { "size": { "floorCols": 80 }, "keys": { "leader": null, "direct": { "C-z": "detach" } } },
+//!   "config": { "size": { "floorCols": 80 }, "keys": { "leader": null, "direct": { "C-z": "detach", "C-]": "notes" } },
+//!               "actions": { "notes": ["acme", "notes", "api"] } },
 //!   "words": { "brand": "acme", "nestEnv": "ACME_ID", "detached": "── acme · detached from {name} {time} ──" } }
 //! ```
 //!
-//! `config` is laid out as nmux's configuration file is, and goes over the defaults in the same way. `words` names any of
-//! [`Words`]'s templates. The exit code is the client's, or 2 for a spec that cannot be used.
+//! `config` is laid out as nmux's configuration file is, and goes over the defaults in the same way: its `actions` are the
+//! commands its keys can run with the terminal lent to them ([`run_lent`]). `words` names any of [`Words`]'s templates. The
+//! exit code is the client's, or 2 for a spec that cannot be used.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -17,6 +19,7 @@ use std::path::PathBuf;
 use serde_json::Value;
 
 use crate::attach::AttachFlags;
+use crate::command::run_lent;
 use crate::config::Config;
 use crate::run::{Attaching, Env, attach};
 use crate::text::Words;
@@ -48,8 +51,14 @@ pub fn main(args: &[OsString]) -> i32 {
         .map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned()))
         .collect();
     let sock = PathBuf::from(sock);
-    let a = Attaching { sock: &sock, name, config: &config, flags, env: &env, actions: Vec::new(), words: &words };
-    attach(&a, &mut |_, _| {})
+    let commands = config.commands();
+    let actions = commands.iter().map(|(n, _)| n.clone()).collect();
+    let a = Attaching { sock: &sock, name, config: &config, flags, env: &env, actions, words: &words };
+    attach(&a, &mut |action, take| {
+        if let Some((_, argv)) = commands.iter().find(|(n, _)| n == action) {
+            run_lent(argv, name, &sock, take);
+        }
+    })
 }
 
 fn refuse(why: &str) -> i32 {

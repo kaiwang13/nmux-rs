@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use nmux_client::attach::{AttachFlags, MIN_BAR_ROWS};
+use nmux_client::command::run_lent;
 use nmux_client::config::Config;
 use nmux_client::control::{Incoming, SessionClient};
 use nmux_client::ctl::{CtlError, Reply, control_request};
@@ -253,17 +254,21 @@ impl Cli {
     fn enter(&self, s: &Session, flags: AttachFlags) -> Result<i32, CliError> {
         let sock = self.paths.ctl_sock(&s.id);
         let words = Words::default();
+        let commands = self.config.commands();
         let a = Attaching {
             sock: &sock,
             name: &s.name,
             config: &self.config,
             flags,
             env: &self.io.env,
-            actions: vec!["history".to_owned()],
+            actions: ["history".to_owned()].into_iter().chain(commands.iter().map(|(n, _)| n.clone())).collect(),
             words: &words,
         };
         let mut actions = |action: &str, take: &mut dyn FnMut() -> bool| {
             if action != "history" {
+                if let Some((_, argv)) = commands.iter().find(|(n, _)| n == action) {
+                    run_lent(argv, &s.name, &sock, take);
+                }
                 return;
             }
             // It said why on the terminal, and the join draws the screen again.

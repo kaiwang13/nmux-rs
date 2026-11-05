@@ -509,7 +509,12 @@ impl<'a> Loop<'a> {
                     other => self.held.push(other),
                 }
             }
-            self.core.handed()
+            let handed = self.core.handed();
+            if let (true, Some(raw)) = (handed, &self.raw) {
+                // as the terminal was before attaching: the taker sets its own modes, and a plain command needs none
+                let _ = raw.restore();
+            }
+            handed
         };
         actions(action, &mut take);
         let now = self.reactor.now();

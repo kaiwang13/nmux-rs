@@ -9,6 +9,7 @@
 //! terminal ([`question`]).
 
 pub mod attach;
+pub mod command;
 pub mod config;
 pub mod control;
 pub mod ctl;

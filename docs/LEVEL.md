@@ -44,6 +44,12 @@ default, `none`, takes none, where Node's default says `last-typist` and its ser
 terminal as the program makes it, never in a join or in output sent again; a read is a query nobody answers; and a write
 the pipeline cannot hold whole, longer than the lexer holds or stalled half way, reaches no terminal.
 
+Only here: commands a key runs with the terminal lent to them. The configuration's `actions` names each (`{ "notes": ["vim",
+"notes.md"] }`), a key is bound to that name as to `history`, and the command runs on the cooked terminal, on the alternate
+screen, told `NMUX_SESSION` and `NMUX_SOCK`; the terminal joins the session again when it ends
+(`crates/nmux-client/src/command.rs`). `nmux __attach` takes them in its spec's `config`, so a program that embeds nmux can
+show a screen of its own over a session. Node's client runs actions only as functions its SDK is given.
+
 ## For the server
 
 - Output is lexed twice: once by the pipeline, and again by the emulator from the chunk's bytes. One parse, as `docs/DESIGN.md`
