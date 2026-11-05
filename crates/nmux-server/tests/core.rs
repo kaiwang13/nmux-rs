@@ -1207,3 +1207,19 @@ fn a_client_that_grows_back_during_a_join_is_still_counted_for_the_size() {
         "the pty follows: {sent:?}"
     );
 }
+
+#[test]
+fn an_esc_a_control_request_types_reaches_the_program_though_the_client_leaves_at_once() {
+    // `nmux send NAME $'\x1b'` leaves as soon as it is answered: its ESC, held for more as a terminal's is, went with it
+    let mut h = H::new(&json!({}), false);
+    h.start(&hello(1, (0, 0)));
+    written(&mut h);
+    let c = h.control();
+    assert!(res(&h.req(c, "SEND", json!({ "text": "\x1b" }))).is_some_and(|r| r.ok));
+    h.event(Event::Closed(c));
+    assert_eq!(written(&mut h), "\x1b");
+    let k = h.control();
+    assert!(res(&h.req(k, "INPUT", json!({ "key": "esc" }))).is_some_and(|r| r.ok));
+    h.event(Event::Closed(k));
+    assert_eq!(written(&mut h), "\x1b");
+}

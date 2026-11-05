@@ -125,7 +125,7 @@ impl Server {
                 if !a.flags.view && (a.phase == Phase::Live || a.resyncing) {
                     c.last_input_at = Some(self.now.time);
                     let id = c.id.clone();
-                    self.route_input(&id, bytes);
+                    self.route_input(&id, bytes, false);
                 }
             }
             Frame::Control(m) => match m {
@@ -163,8 +163,8 @@ impl Server {
         }
     }
 
-    /// A client's input, through the router.
-    pub(super) fn route_input(&mut self, id: &str, bytes: &[u8]) {
+    /// A client's input, through the router; `whole` when nothing more of it will come, as with a control request's text.
+    pub(super) fn route_input(&mut self, id: &str, bytes: &[u8], whole: bool) {
         let gates = self.gates();
         let focus_wanted = self.controller.forwards_focus() && self.tracker.modes.raw(1004) == 1;
         let scheme_wanted = self.tracker.modes.raw(SCHEME_MODE) == 1;
@@ -180,6 +180,9 @@ impl Server {
             scheme_wanted,
         };
         self.router.on_input(id, bytes, self.now.time, &mut cx);
+        if whole {
+            self.router.flush(id, self.now.time, &mut cx);
+        }
     }
 
     pub(super) fn router_due(&mut self) {

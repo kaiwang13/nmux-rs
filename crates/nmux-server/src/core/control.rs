@@ -777,7 +777,7 @@ impl Server {
             c.typing = true;
             self.router.add_client(&id, false);
         }
-        self.route_input(&id, bytes);
+        self.route_input(&id, bytes, true);
         self.log(
             Level::Info,
             "control.input",

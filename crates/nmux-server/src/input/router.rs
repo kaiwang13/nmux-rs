@@ -240,6 +240,17 @@ impl Router {
         }
     }
 
+    /// What a client typed is whole, as a control request's text is: a lone ESC it ends with is typed now, not after the
+    /// wait for more that a terminal's needs, which a client that leaves at once would never see the end of.
+    pub fn flush(&mut self, id: &str, now: Time, cx: &mut Ctx<'_>) {
+        let Some(st) = self.clients.get_mut(id) else { return };
+        let mut toks = Vec::new();
+        st.tok.flush(|t| toks.push((t.kind, t.bytes.to_vec())));
+        for (kind, bytes) in toks {
+            self.route(id, kind, &bytes, now, cx);
+        }
+    }
+
     /// When [`Router::on_time`] has something to do.
     pub fn deadline(&self) -> Option<Time> {
         self.clients.values().filter_map(|c| c.tok.deadline().map(Time::from_ms)).chain(self.held_due).min()

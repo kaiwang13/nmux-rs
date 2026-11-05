@@ -157,6 +157,25 @@ fn a_paste_idle_for_paste_idle_close_ms_is_closed_with_a_synthetic_end() {
 }
 
 #[test]
+fn flush_lets_a_held_lone_esc_go_at_once_and_keeps_a_partial_sequence_or_a_paste() {
+    let mut h = Harness::new();
+    assert_eq!(h.feed(b"a\x1b"), [seq(b"a")]);
+    let mut toks = Vec::new();
+    h.tok.flush(own(&mut toks));
+    assert_eq!(toks, [(LoneEsc, b"\x1b".to_vec())]);
+    assert_eq!(h.tok.deadline(), None, "nothing is left for the timer");
+    h.tick(1000);
+    assert_eq!(h.timer_tokens, []);
+    for held in [&b"\x1b[12"[..], b"\x1b[200~pas"] {
+        let mut h = Harness::new();
+        h.feed(held);
+        let mut toks = Vec::new();
+        h.tok.flush(own(&mut toks));
+        assert!(toks.is_empty(), "{held:?} stays held");
+    }
+}
+
+#[test]
 fn close_ends_an_open_paste_and_drops_held_partial_bytes() {
     let mut h = Harness::new();
     h.feed(b"\x1b[200~pasted");

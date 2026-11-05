@@ -50,6 +50,10 @@ screen, told `NMUX_SESSION` and `NMUX_SOCK`; the terminal joins the session agai
 (`crates/nmux-client/src/command.rs`). `nmux __attach` takes them in its spec's `config`, so a program that embeds nmux can
 show a screen of its own over a session. Node's client runs actions only as functions its SDK is given.
 
+Only here: what a control request types (SEND, INPUT, RUN) is whole, so an ESC it ends with is a key, typed at once. Node's
+holds it 40 ms for more, as a terminal's, and drops it with the client if that leaves first, as `nmux send NAME $'\x1b'`
+does as soon as it is answered (`Router::flush`).
+
 ## For the server
 
 - Output is lexed twice: once by the pipeline, and again by the emulator from the chunk's bytes. One parse, as `docs/DESIGN.md`

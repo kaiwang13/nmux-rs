@@ -340,6 +340,23 @@ fn forwarded_keys_make_the_last_line_with_the_session_byte_total() {
 }
 
 #[test]
+fn input_said_to_be_whole_has_its_lone_esc_typed_at_once() {
+    let mut s = Setup::new(&[], false);
+    s.input("B", "\x1b");
+    let mut cx = Ctx {
+        gates: &s.gates,
+        policy: &mut s.policy,
+        writer: &mut s.holder,
+        focus_wanted: false,
+        scheme: &mut s.scheme,
+        scheme_wanted: s.scheme_wanted,
+    };
+    s.r.flush("B", s.now, &mut cx);
+    assert_eq!(s.holder.writes, [(b"\x1b".to_vec(), true)]);
+    assert_eq!(s.r.deadline(), None);
+}
+
+#[test]
 fn a_client_that_leaves_with_a_lone_esc_held_takes_it_along_and_leaves_nothing_waiting() {
     // `plain-session.test.js`: a control connection that typed something leaves nothing behind in the router. What it
     // held goes with it, as Node's tokenizer's close() lets it go: only a paste it opened is closed.

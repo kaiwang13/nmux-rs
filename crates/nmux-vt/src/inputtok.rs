@@ -262,6 +262,16 @@ impl InputTokenizer {
         }
     }
 
+    /// What came is whole, as a control request's text is, and nothing more of it will come: a lone ESC it ends with is a
+    /// key, handed to `sink` now rather than when the timer is due. A partial sequence stays held, as it would at the timer.
+    pub fn flush<F: FnMut(InputToken<'_>)>(&mut self, mut sink: F) {
+        if !self.in_paste && all_esc(&self.held) {
+            self.deadline = None;
+            sink(InputToken { kind: InputKind::LoneEsc, bytes: &self.held });
+            self.held.clear();
+        }
+    }
+
     /// The client is gone: close an open paste with a synthetic end, and drop any held partial sequence, which must never
     /// be forwarded or merged with another client's bytes.
     pub fn close<F: FnMut(InputToken<'_>)>(&mut self, mut sink: F) {
