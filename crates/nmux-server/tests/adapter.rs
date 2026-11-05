@@ -125,6 +125,18 @@ fn queries_and_osc_52_never_reach_clients_and_leaving_the_alternate_screen_reset
 }
 
 #[test]
+fn a_clipboard_write_reaches_a_client_only_while_it_is_given_it_and_a_read_never() {
+    let mut s = setup();
+    s.a.go_live();
+    s.a.clipboard = true;
+    s.render("a\x1b]52;c;Zm9v\x07b\x1b]52;c;?\x07c");
+    assert_eq!(s.output(), "a\x1b]52;c;Zm9v\x07bc");
+    s.a.clipboard = false;
+    s.render("\x1b]52;c;YmFy\x1b\\d");
+    assert_eq!(s.output(), "a\x1b]52;c;Zm9v\x07bcd");
+}
+
+#[test]
 fn titles_get_the_notice_for_8_s_and_the_needs_you_prefix_with_one_bell() {
     let mut s = setup();
     s.a.go_live();

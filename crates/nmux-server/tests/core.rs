@@ -596,6 +596,82 @@ fn a_terminal_that_attaches_later_shows_the_colours_and_progress_the_program_set
     assert!(join.contains("\x1b]9;4;3\x07") && !join.contains("\x1b]1"), "RIS took the colours: {join:?}");
 }
 
+/// A terminal attaches saying which of the program's clipboard writes it takes.
+fn attach_taking(h: &mut H, clipboard: Option<&str>, resume: Option<Value>) -> ConnId {
+    let conn = h.conn();
+    let hello = Hello {
+        proto: CTL_PROTO,
+        role: "attach".into(),
+        cols: 80,
+        rows: 24,
+        cursor_row: 1,
+        pid: 1,
+        terminal: Some(None),
+        resume,
+        clipboard: clipboard.map(str::to_owned),
+        ..Hello::default()
+    };
+    h.say(conn, &Control::Hello(hello));
+    h.tick(0);
+    h.sent(conn);
+    conn
+}
+
+#[test]
+fn a_clipboard_write_goes_to_the_terminal_that_typed_last_if_it_takes_them_and_to_one_that_takes_all() {
+    let mut h = H::new(&json!({}), false);
+    h.start(&hello(1, (0, 0)));
+    let typist = attach_taking(&mut h, Some("last-typist"), None);
+    let other = attach_taking(&mut h, Some("last-typist"), None);
+    let all = attach_taking(&mut h, Some("all"), None);
+    let none = attach_taking(&mut h, None, None);
+    let mut at = 0;
+    let mut write = |h: &mut H, n: u32| {
+        let out = format!("{n}\x1b]52;c;{}\x07\x1b]52;c;?\x07", ["QQ==", "Qg==", "Qw==", "RA=="][n as usize]);
+        h.data(at, &out);
+        at += out.len() as u64;
+        [typist, other, all, none].map(|c| text(&h.sent(c)))
+    };
+    let given = |n: u32| format!("{n}\x1b]52;c;{}\x07", ["QQ==", "Qg==", "Qw==", "RA=="][n as usize]);
+    let not = |n: u32| n.to_string();
+    assert_eq!(write(&mut h, 0), [not(0), not(0), given(0), not(0)], "nobody has typed");
+    type_in(&mut h, typist, "x");
+    assert_eq!(write(&mut h, 1), [given(1), not(1), given(1), not(1)]);
+    type_in(&mut h, other, "y");
+    assert_eq!(write(&mut h, 2), [not(2), given(2), given(2), not(2)]);
+    type_in(&mut h, none, "z");
+    assert_eq!(write(&mut h, 3), [not(3), not(3), given(3), not(3)], "the one that typed last takes none");
+    let later = attach_taking(&mut h, Some("all"), None);
+    type_in(&mut h, later, "w");
+    let join = text(&h.sent(later));
+    assert!(!join.contains("]52"), "a join sets no clipboard: {join:?}");
+}
+
+#[test]
+fn what_a_terminal_missed_while_away_is_sent_without_the_clipboard_writes_in_it() {
+    let mut h = H::new(&json!({}), true);
+    let missed = "a\x1b]52;c;QQ==\x07b";
+    h.start(&hello(2, (0, 10 + missed.len() as u64)));
+    h.data(0, "0123456789");
+    h.data(10, missed);
+    let back = h.conn();
+    let hello = Hello {
+        proto: CTL_PROTO,
+        role: "attach".into(),
+        cols: 80,
+        rows: 24,
+        pid: 1,
+        resume: Some(json!({ "gen": 2, "offset": 10, "cols": 80, "rows": 24 })),
+        clipboard: Some("all".into()),
+        ..Hello::default()
+    };
+    h.say(back, &Control::Hello(hello));
+    h.tick(0);
+    assert_eq!(text(&h.sent(back)), "ab", "only what came after, and no clipboard write");
+    h.data(10 + missed.len() as u64, "\x1b]52;c;Qg==\x07");
+    assert_eq!(text(&h.sent(back)), "\x1b]52;c;Qg==\x07", "and one written now");
+}
+
 /// A holder that takes the colours of the terminals that attach.
 fn colors_hello() -> HHello {
     HHello { caps: Some(vec!["flow".into(), "colors".into()]), ..hello(1, (0, 0)) }

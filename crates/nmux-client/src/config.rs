@@ -9,7 +9,8 @@ use serde_json::{Map, Value, json};
 use crate::keytable::KeySpec;
 
 /// The defaults, as `DEFAULTS` has them. `clients.dropMs` is `Infinity` there, which JSON cannot say: it is left out, and
-/// what reads it takes its absence for that.
+/// what reads it takes its absence for that. `clients.osc52` is `none` here, where Node, which passes on no clipboard
+/// write, has `last-typist`: a terminal is given a program's clipboard writes only where that is asked for.
 fn defaults() -> Value {
     json!({
         "size": {
@@ -20,7 +21,7 @@ fn defaults() -> Value {
         "snapshot": { "scrollback": 10000, "joinHistory": "all", "snapshotTimeoutMs": 30000, "chunkBytes": 65536 },
         "clients": {
             "pingMs": 5000, "stallMs": 20000, "queueCapBytes": 1_048_576,
-            "rejoinMax": 3, "rejoinWindowMs": 300_000, "osc52": "last-typist", "dsrProbe": true,
+            "rejoinMax": 3, "rejoinWindowMs": 300_000, "osc52": "none", "dsrProbe": true,
         },
         "input": { "escFlushMs": 40, "escHoldMs": 60, "escHoldMaxMs": 1500, "crossClientEscMs": 800, "answerCollisionMs": 1000, "pasteIdleCloseMs": 1500 },
         "stop": { "hangupWaitMs": 30000, "termWaitMs": 60000 },
@@ -99,6 +100,11 @@ impl Config {
             Value::String(s) if !s.is_empty() => Some(s.clone()),
             _ => None,
         }
+    }
+
+    /// `clients.osc52` where it gives the terminal a program's clipboard writes: `last-typist` or `all`.
+    pub fn clipboard(&self) -> Option<String> {
+        self.text("clients", "osc52").filter(|c| c == "last-typist" || c == "all")
     }
 
     /// The keys a client takes for itself.

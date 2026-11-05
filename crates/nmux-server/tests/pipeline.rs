@@ -87,6 +87,55 @@ fn queries_are_dropped_titles_clipboard_and_decsc_are_annotated_offsets_are_chun
     assert_eq!((c.start_offset, c.end_offset, c.ground_after), (0, c.bytes.len() as u64, true));
 }
 
+/// What reaches a terminal of these chunks that is given no clipboard write: all but what is dropped, and the writes.
+fn shown(chunks: &[Chunk]) -> String {
+    let mut out = Vec::new();
+    for c in chunks {
+        let mut pos = 0;
+        for e in c.edits.iter().filter(|e| matches!(e.kind, EditKind::Drop(_) | EditKind::Clipboard)) {
+            out.extend_from_slice(&c.bytes[pos..e.start]);
+            pos = e.end;
+        }
+        out.extend_from_slice(&c.bytes[pos..]);
+    }
+    String::from_utf8(out).unwrap()
+}
+
+#[test]
+fn a_clipboard_read_is_a_query_nobody_answers_and_a_write_too_long_or_too_slow_to_hold_whole_reaches_no_terminal() {
+    let mut s = Setup::new(40);
+    let out = s.feed("a\x1b]52;c;?\x07b");
+    assert_eq!(out[0].edits.iter().map(|e| &e.kind).collect::<Vec<_>>(), [&EditKind::Drop(QueryKind::Other)]);
+    assert_eq!(shown(&out), "ab");
+
+    // longer than the lexer holds, which cuts it where feeds end
+    let mut s = Setup::new(40);
+    let mut out = s.feed("a\x1b]52;c;");
+    for _ in 0..20 {
+        out.extend(s.feed(&"QUJD".repeat(16_384)));
+    }
+    out.extend(s.feed("QUJD\x07b"));
+    out.extend(s.tick(150));
+    assert!(kinds(&out).iter().all(|k| *k == "drop"), "{:?}", kinds(&out));
+    assert_eq!(shown(&out), "ab");
+
+    // a program that stopped half way for longer than a sequence is held: the rest comes as text, then its terminator
+    let mut s = Setup::new(40);
+    let mut out = s.feed("a\x1b]52;c;QUJD");
+    out.extend(s.tick(150));
+    out.extend(s.feed("QU"));
+    out.extend(s.feed("JD\x1b\\b\x07c"));
+    out.extend(s.tick(150));
+    assert_eq!(shown(&out), "ab\x07c", "a bell after it is the program's");
+
+    // nothing else that was held too long is touched
+    let mut s = Setup::new(40);
+    let mut out = s.feed("a\x1b]2;ti");
+    out.extend(s.tick(150));
+    out.extend(s.feed("tle\x07b"));
+    assert_eq!(shown(&out), "a\x1b]2;title\x07b");
+}
+
 #[test]
 fn a_question_about_the_colour_scheme_goes_on_to_the_terminals_and_is_counted() {
     let mut s = Setup::new(40);

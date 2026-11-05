@@ -11,7 +11,7 @@ use super::join::Join;
 use super::{Bookmark, ConnId, Due, Server};
 use crate::clients::arbiter::Seat;
 use crate::input::router::{Ctx, Event as RouterEvent};
-use crate::output::{ByeExtra, Chunk, ClientAdapter, ClientFlags, Context, Phase};
+use crate::output::{ByeExtra, Chunk, ClientAdapter, ClientFlags, Clipboard, Context, Phase};
 use crate::session::shell::ShellEvent;
 
 /// Terminals that left, remembered. Each one holds two pins.
@@ -62,6 +62,7 @@ impl Server {
             shrink: hello.flags.shrink(),
             allow_gated: hello.flags.allow_gated(),
             view: hello.flags.view(),
+            clipboard: Clipboard::of(hello.clipboard.as_deref()),
         };
         let mut adapter = ClientAdapter::new(hello.cols, hello.rows, flags);
         adapter.keyboard = hello.keyboard.unwrap_or(0);
@@ -358,13 +359,16 @@ impl Server {
         c.adapter.notice_ended(&cx);
     }
 
-    /// A chunk of output, to every client.
+    /// A chunk of output, to every client. A clipboard write in it goes to the terminals given it as it is written.
     pub(super) fn render_all(&mut self, chunk: &Chunk) {
         let cx =
             Context { titles: &self.titles, tracker: &self.tracker, queue_cap: self.config.clients.queue_cap_bytes };
+        let typist = self.router.last_typist.as_deref();
         let mut hit = Vec::new();
         for (conn, c) in &mut self.clients {
+            c.adapter.clipboard = c.adapter.flags.clipboard.given(typist == Some(c.id.as_str()));
             c.adapter.render(chunk, &cx);
+            c.adapter.clipboard = false;
             if std::mem::take(&mut c.adapter.bar_hit) {
                 hit.push(*conn);
             }

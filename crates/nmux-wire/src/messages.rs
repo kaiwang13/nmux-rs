@@ -287,6 +287,10 @@ pub struct Hello {
     /// before it says the program's, and output from where the terminal left off goes on from them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub keyboard: Option<u8>,
+    /// Which of the program's clipboard writes (OSC 52) the terminal is given: `last-typist`, those made while it is the
+    /// terminal that typed last, or `all`. Left out, or anything else, none. Only an attach client sends it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub clipboard: Option<String>,
     /// How the client takes part.
     pub flags: Flags,
     /// Fields this side does not name.

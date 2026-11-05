@@ -76,7 +76,7 @@ fn osc_query(data: &[u8]) -> Option<QueryKind> {
     let asked = data.split(|&b| b == b';').skip(1).any(|field| field == b"?");
     match osc_number_of(data) {
         Some(10..=12) if asked => Some(QueryKind::OscColor), // default fg, bg or cursor colour
-        Some(4) if asked => Some(QueryKind::Other),          // a palette colour
+        Some(4 | 52) if asked => Some(QueryKind::Other), // a palette colour, or the clipboard, which no program is shown
         _ => None,
     }
 }

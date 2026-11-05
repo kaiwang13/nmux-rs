@@ -256,6 +256,7 @@ impl<'a> Loop<'a> {
                 .env
                 .get("COLORTERM")
                 .is_some_and(|c| c.eq_ignore_ascii_case("truecolor") || c.eq_ignore_ascii_case("24bit")),
+            clipboard: config.clipboard(),
         });
         Ok(Self {
             reactor,

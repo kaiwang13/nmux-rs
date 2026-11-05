@@ -107,6 +107,9 @@ pub struct Options {
     pub bar: bool,
     /// The terminal shows any colour, as `COLORTERM` says.
     pub truecolor: bool,
+    /// `clients.osc52`: which of the program's clipboard writes the terminal is given, `last-typist` or `all`; none
+    /// otherwise.
+    pub clipboard: Option<String>,
 }
 
 /// Who this terminal is, as HELLO says it, read by the run loop as each connection opens.
@@ -277,6 +280,7 @@ pub struct Attach {
     /// This connection's server draws the bar: it said so, or has not said yet.
     server_bar: bool,
     truecolor: bool,
+    clipboard: Option<String>,
     rejoin: RejoinPolicy,
     reconnect: ReconnectPolicy,
     attached: Vec<ClientInfo>,
@@ -341,6 +345,7 @@ impl Attach {
             bar_shown: false,
             server_bar: true,
             truecolor: o.truecolor,
+            clipboard: o.clipboard.clone(),
             rejoin: RejoinPolicy::new(o.rejoin_max, o.rejoin_window_ms),
             reconnect: ReconnectPolicy::default(),
             attached: Vec::new(),
@@ -844,6 +849,7 @@ impl Attach {
             resume: Some(self.resume.clone().unwrap_or(Value::Null)),
             colors: Some(WireColors { fg: self.colors.fg.clone(), bg: self.colors.bg.clone() }),
             keyboard: Some(self.kitty.flags()).filter(|&f| f != 0),
+            clipboard: self.clipboard.clone(),
             flags: Flags {
                 shrink: Some(self.flags.shrink),
                 allow_gated: Some(self.flags.allow_setup),

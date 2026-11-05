@@ -1,8 +1,9 @@
 //! One client's view of the output, `adapter.js`: rows moved down for a terminal taller than the pty, scroll margins put
 //! back after the alternate screen, titles with nmux's notices in front, and the cap on what is queued for it. A client past
 //! the cap is never disconnected: output for it stops ([`ClientAdapter::behind`]) until it has been brought up to date.
-//! OSC 52 is not passed on yet. The program's kitty keyboard flags reach a terminal as one entry of nmux's own on the screen
-//! it is on, taken off before it changes screens.
+//! A program's clipboard write (OSC 52) reaches a terminal only while [`ClientAdapter::clipboard`] says it is given it. The
+//! program's kitty keyboard flags reach a terminal as one entry of nmux's own on the screen it is on, taken off before it
+//! changes screens.
 //!
 //! It owns what is queued for its connection, which the run loop writes out.
 
@@ -53,6 +54,40 @@ pub struct ClientFlags {
     pub allow_gated: bool,
     /// Only watches.
     pub view: bool,
+    /// Which of the program's clipboard writes its terminal is given.
+    pub clipboard: Clipboard,
+}
+
+/// Which of the program's clipboard writes a terminal is given, as its HELLO says: `clients.osc52` where it attached from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Clipboard {
+    /// None, which is what a client that says nothing gets.
+    #[default]
+    None,
+    /// Those made while it is the terminal that typed last.
+    LastTypist,
+    /// All of them.
+    All,
+}
+
+impl Clipboard {
+    /// What a HELLO's `clipboard` says.
+    pub fn of(hello: Option<&str>) -> Self {
+        match hello {
+            Some("last-typist") => Self::LastTypist,
+            Some("all") => Self::All,
+            _ => Self::None,
+        }
+    }
+
+    /// Whether a write is given to the terminal, which typed last or not.
+    pub fn given(self, typed_last: bool) -> bool {
+        match self {
+            Self::None => false,
+            Self::LastTypist => typed_last,
+            Self::All => true,
+        }
+    }
 }
 
 /// What the words of the adapter are.
@@ -138,6 +173,10 @@ pub struct ClientAdapter {
     pub bar: bool,
     /// Output may have written over its bar since this was last looked at: the hub has it drawn again.
     pub bar_hit: bool,
+    /// It is given the clipboard writes in the output being rendered now. The hub says so around output as the program
+    /// writes it, from [`ClientFlags::clipboard`] and who typed last, so that output a terminal is sent again later, such
+    /// as what it missed while away, never sets its clipboard.
+    pub clipboard: bool,
 }
 
 impl ClientAdapter {
@@ -174,6 +213,7 @@ impl ClientAdapter {
             sent_output: 0,
             bar: false,
             bar_hit: false,
+            clipboard: false,
         }
     }
 
@@ -223,7 +263,12 @@ impl ClientAdapter {
             pos = e.end;
             let raw = chunk.raw(e);
             match &e.kind {
-                EditKind::Drop(_) | EditKind::Clipboard => {} // queries never reach clients, and OSC 52 is not passed on
+                EditKind::Drop(_) => {} // queries never reach clients
+                EditKind::Clipboard => {
+                    if self.clipboard {
+                        out.extend_from_slice(raw);
+                    }
+                }
                 EditKind::Row { form, row, col, render_rows } => {
                     let d = self.rows.saturating_sub(*render_rows); // none for clients no taller than the screen drawn
                     let row = row + d;

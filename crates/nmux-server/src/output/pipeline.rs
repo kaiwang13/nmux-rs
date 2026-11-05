@@ -51,7 +51,7 @@ pub enum EditKind {
     AltExit,
     /// OSC 0 or 2.
     Title(String),
-    /// OSC 52.
+    /// A clipboard write, OSC 52, which reaches only a terminal that is given it. A read is a query.
     Clipboard,
     /// DECSC.
     Decsc,
@@ -228,6 +228,8 @@ pub struct Pipeline {
     hold_due: Option<Time>,
     partial_due: Option<Time>,
     resets: Vec<Reset>,
+    /// The rest of a clipboard write cut into pieces is still to come: see `clipboard_piece`.
+    clipboard_cut: bool,
 }
 
 impl Pipeline {
@@ -248,6 +250,7 @@ impl Pipeline {
             hold_due: None,
             partial_due: None,
             resets: Vec::new(),
+            clipboard_cut: false,
         }
     }
 
@@ -293,6 +296,7 @@ impl Pipeline {
             // a gap: nothing can carry on across it
             lexer.flush_partial(|t| self.token(tracker, &t, now));
             self.lexer_ground = true;
+            self.clipboard_cut = false;
             self.resolve_hold(tracker, false, None);
             out.extend(self.emit());
             lexer = Lexer::new(offset);
@@ -420,6 +424,9 @@ impl Pipeline {
 
     #[allow(clippy::too_many_lines)] // one decision per kind of token, in the order Node makes them
     fn annotate(&mut self, tracker: &mut Tracker, t: &Token<'_>, now: Time) {
+        if (self.clipboard_cut || matches!(t.kind, Kind::Partial)) && self.clipboard_piece(t) {
+            return;
+        }
         match t.kind {
             Kind::C0(b @ (0x0e | 0x0f)) => tracker.shifted = b == 0x0e,
             Kind::Esc { intermediates: b"(", final_byte } => tracker.g0 = final_byte,
@@ -575,6 +582,30 @@ impl Pipeline {
             _ => {}
         }
         self.push_token(t, None);
+    }
+
+    /// A clipboard write the lexer could not hold whole, too long or too slow in coming, reaches the pipeline in pieces,
+    /// which would each reach every terminal: none of them does. True when `t` is one.
+    #[cold]
+    fn clipboard_piece(&mut self, t: &Token<'_>) -> bool {
+        let piece = match t.kind {
+            // only the terminator of the write cut follows ESC with `\`: any other ESC starts a sequence
+            Kind::Partial if t.raw.first() == Some(&0x1b) && !t.raw.starts_with(b"\x1b\\") => {
+                t.raw.starts_with(b"\x1b]52;")
+            }
+            // the rest of one let go by the timer comes as text, and then its terminator, which a terminal would take as
+            // part of it too
+            Kind::Partial
+            | Kind::Text { .. }
+            | Kind::C0(0x07)
+            | Kind::Esc { intermediates: b"", final_byte: b'\\' } => self.clipboard_cut,
+            _ => false,
+        };
+        self.clipboard_cut = piece && !(t.raw.ends_with(b"\x07") || t.raw.ends_with(b"\x1b\\"));
+        if piece {
+            self.push_token(t, Some(EditKind::Drop(QueryKind::Other)));
+        }
+        piece
     }
 
     fn push_token(&mut self, t: &Token<'_>, edit: Option<EditKind>) {

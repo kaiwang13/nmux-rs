@@ -26,6 +26,11 @@ impl Client {
 
     /// A client whose terminal wants nmux's bar, or not.
     fn with(flags: AttachFlags, bar: bool) -> Self {
+        Self::taking(flags, bar, None)
+    }
+
+    /// And takes these of the program's clipboard writes.
+    fn taking(flags: AttachFlags, bar: bool, clipboard: Option<&str>) -> Self {
         let config = Config::default();
         let core = Attach::new(Options {
             name: "s".to_owned(),
@@ -45,6 +50,7 @@ impl Client {
             zone: Zone::utc(),
             bar,
             truecolor: false,
+            clipboard: clipboard.map(str::to_owned),
         });
         Self { core, now: Now { time: Time::from_ms(1000), wall_ms: 0 }, written: String::new(), effects: Vec::new() }
     }
@@ -214,6 +220,7 @@ fn what_is_typed_while_the_terminal_is_asked_its_colours_is_the_sessions_and_the
     assert_eq!(hello["terminal"], "t");
     assert_eq!(hello["resume"], Value::Null);
     assert_eq!(hello["keyboard"], Value::Null, "no keyboard flags on it");
+    assert_eq!(hello["clipboard"], Value::Null, "it takes no clipboard writes");
     assert_eq!(
         hello["flags"],
         serde_json::json!({ "shrink": false, "allowGated": false, "allowSetup": false, "view": false, "bar": false, "truecolor": false })
@@ -546,4 +553,26 @@ fn input_typed_while_joining_waits_for_the_join_and_pings_are_answered() {
     assert_eq!(sent[2], Sent::Input("ls\r".to_owned()));
     c.input("\x1c\x1c");
     assert_eq!(c.sent(), [Sent::Input("\x1c".to_owned())], "the leader twice is one, for the program");
+}
+
+#[test]
+fn a_terminal_is_given_the_programs_clipboard_writes_only_where_its_configuration_asks_for_them() {
+    let clipboard =
+        |osc52: Value| Config::from_value(&serde_json::json!({ "clients": { "osc52": osc52 } })).clipboard();
+    assert_eq!(Config::default().clipboard(), None);
+    assert_eq!(clipboard("last-typist".into()), Some("last-typist".to_owned()));
+    assert_eq!(clipboard("all".into()), Some("all".to_owned()));
+    for off in ["none", "everyone", ""] {
+        assert_eq!(clipboard(off.into()), None, "{off}");
+    }
+    assert_eq!(clipboard(true.into()), None);
+
+    let mut c = Client::taking(AttachFlags::default(), false, Some("last-typist"));
+    c.on(Event::Start);
+    c.advance(200);
+    c.input("\x1b[5;1R");
+    c.on(Event::Connected(&Identity::default()));
+    let sent = c.sent();
+    let Sent::Control(hello) = &sent[0] else { panic!("{sent:?}") };
+    assert_eq!(hello["clipboard"], "last-typist");
 }

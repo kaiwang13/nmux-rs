@@ -38,6 +38,12 @@ that leaves, or a new program, takes the progress off, and the colours stay, as 
 history the links, which `plain` takes out again. Node's emulator keeps neither, and its join and history show a link as
 underlined text.
 
+Only here: a program's clipboard writes (OSC 52). An attach client says in its HELLO (`clipboard`) which of them its
+terminal takes, from `clients.osc52`: `last-typist`, those written while it is the terminal that typed last, or `all`. The
+default, `none`, takes none, where Node's default says `last-typist` and its server passes on none at all. A write goes to a
+terminal as the program makes it, never in a join or in output sent again; a read is a query nobody answers; and a write
+the pipeline cannot hold whole, longer than the lexer holds or stalled half way, reaches no terminal.
+
 ## For the server
 
 - Output is lexed twice: once by the pipeline, and again by the emulator from the chunk's bytes. One parse, as `docs/DESIGN.md`
