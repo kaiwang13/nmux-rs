@@ -53,12 +53,17 @@ fn a_command_name_holding_spaces_and_parentheses_is_read_right() {
 
 #[test]
 fn read_environ_reads_a_childs_environment() {
-    let mut command = Command::new("/bin/sh");
-    command.args(["-c", "exec sleep 30"]).env_clear().env("NMUX_ID", "k3f9x2ab").env("A", "b=c");
+    // One exec, and the read that saw it done: while a process execs, the kernel shows an environment that is empty or cut
+    // short, and a shell that execs sleep would do that again after the first read.
+    let mut command = Command::new("/bin/sleep");
+    command.arg("30").env_clear().env("NMUX_ID", "k3f9x2ab").env("A", "b=c");
     let child = CommandChild(command.spawn().unwrap());
-    assert!(wait_for(Duration::from_secs(5), || read_environ(child.pid())
-        .is_some_and(|env| env.get("NMUX_ID").map(String::as_str) == Some("k3f9x2ab"))));
-    let env = read_environ(child.pid()).unwrap();
+    let mut env = None;
+    assert!(wait_for(Duration::from_secs(5), || {
+        env = read_environ(child.pid()).filter(|env| env.get("NMUX_ID").map(String::as_str) == Some("k3f9x2ab"));
+        env.is_some()
+    }));
+    let env = env.unwrap();
     assert_eq!(env.get("A").map(String::as_str), Some("b=c"), "a value holding = survives the split");
 }
 
