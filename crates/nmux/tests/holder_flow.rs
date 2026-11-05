@@ -296,13 +296,13 @@ fn the_exit_of_a_child_that_printed_a_lot_and_left_does_not_overtake_its_output(
 
 #[test]
 fn something_the_child_left_behind_writing_while_the_holder_is_paused_nothing_arrives_twice() {
-    // a child in a session of its own: setsid(1), or the system's perl where there is none (macOS); whole numbers, which BSD
-    // seq writes as 1e+06 from a million on without -f. The shell leaves once the child is in its own session, which it
-    // marks: the hangup of the shell leaving would end a child still starting up.
-    let marked = Holder::dir("left-behind").join("detached");
+    // a child in a session of its own, which goes on writing lines after the shell leaves. On macOS the shell's leaving
+    // takes the terminal from every process that has it, so the shell waits until the child has written a good many:
+    // the child marks that moment.
+    let marked = Holder::dir("left-behind").join("written");
     let script = format!(
-        "M='{}'; if command -v setsid >/dev/null; then setsid sh -c ': > \"$0\"; exec seq -f %.0f 1 2000000' \"$M\" & \
-         else /usr/bin/perl -MPOSIX -e 'POSIX::setsid(); open my $f, \">\", shift; close $f; exec @ARGV' \"$M\" seq -f %.0f 1 2000000 & fi; \
+        "M='{}'; /usr/bin/perl -MPOSIX -e 'POSIX::setsid(); $| = 1; for my $i (1 .. 2000000) {{ print \"$i\\n\"; \
+         if ($i == 5000) {{ open my $f, \">\", $ARGV[0]; close $f }} }}' \"$M\" & \
          while [ ! -e \"$M\" ]; do sleep 0.01; done; exit 0",
         marked.display()
     );
