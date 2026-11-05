@@ -9,7 +9,7 @@
 mod icu;
 
 use jiff::Timestamp;
-use jiff::tz::{Offset, TimeZone};
+use jiff::tz::{Offset, TimeZone, TimeZoneDatabase};
 
 /// A day in milliseconds.
 pub const DAY_MS: i64 = 86_400_000;
@@ -60,7 +60,12 @@ impl Zone {
             return Some(Self { name: name.to_owned(), id: None, rules: TimeZone::fixed(offset) });
         }
         let (id, resolved) = known(name, false)?;
-        let rules = TimeZone::get(id).or_else(|_| TimeZone::get(resolved)).ok()?;
+        // `Intl` takes, and resolves to, old names (`Asia/Calcutta`) that a system may not have, as Debian and Ubuntu leave
+        // them to tzdata-legacy: the copy of the database built in has them
+        let rules = [id, resolved].into_iter().find_map(|n| TimeZone::get(n).ok()).or_else(|| {
+            let built_in = TimeZoneDatabase::bundled();
+            [id, resolved].into_iter().find_map(|n| built_in.get(n).ok())
+        })?;
         Some(Self { name: name.to_owned(), id: Some(id), rules })
     }
 }
