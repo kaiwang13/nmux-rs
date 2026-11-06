@@ -687,11 +687,11 @@ fn a_resize_is_held_to_1_to_500_and_logged_from_the_end_of_the_ring() {
     let mut h = H::plain();
     let conn = h.connect();
     h.output(b"12345");
-    h.control(conn, Control::Resize { cols: 0, rows: 9999, bar: None });
+    h.control(conn, Control::Resize { cols: 0, rows: 9999, bar: None, over: None });
     assert!(h.acts().contains(&Effect::Resize { cols: 1, rows: 500 }));
     assert_eq!(h.controls(conn), [Control::Resized(nmux_wire::Resized { offset: 5, cols: 1, rows: 500 })]);
     for i in 0..100 {
-        h.control(conn, Control::Resize { cols: 100 + i, rows: 30, bar: None });
+        h.control(conn, Control::Resize { cols: 100 + i, rows: 30, bar: None, over: None });
     }
     h.ev(Event::ConnClosed(conn));
     let conn = h.accept(Some(UID));

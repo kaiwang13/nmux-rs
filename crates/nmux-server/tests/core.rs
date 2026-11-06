@@ -1017,7 +1017,7 @@ fn a_program_that_repaints_has_the_bar_drawn_after_a_change_of_size_and_its_scre
     let (c, mut term) = attached(&mut h, true);
     h.data(0, "$ ls\r\na  b\r\n$ ");
     seen(&mut h, c, &mut term);
-    h.say(c, &Control::Resize { cols: 50, rows: 15, bar: Some(true) });
+    h.say(c, &Control::Resize { cols: 50, rows: 15, bar: Some(true), over: None });
     h.tick(300);
     h.holder_control(&Control::Resized(Resized { offset: 14, cols: 50, rows: 15 }));
     h.tick(300);
@@ -1057,11 +1057,137 @@ fn a_terminal_bigger_than_the_session_has_its_bar_drawn_on_its_own_last_row_afte
     h.tick(300);
     seen(&mut h, a, &mut aterm);
     assert!(row(&aterm, 20).contains("nmux"), "the bar is drawn again when the pty changes size");
-    h.say(a, &Control::Resize { cols: 60, rows: 24, bar: Some(true) }); // a taller terminal, still above the session
+    h.say(a, &Control::Resize { cols: 60, rows: 24, bar: Some(true), over: None }); // a taller terminal, still above the session
     h.tick(300);
     let got = text(&seen(&mut h, a, &mut aterm));
     assert!(got.contains("\x1b[25;1H") && got.contains("nmux"), "the bar on its new last row: {got:?}");
     assert!(!got.contains("\x1b[2K$ "), "and a screen not its size is not written over: {got:?}");
+}
+
+/// A terminal 60 by 20 that has joined with nmux's bar over the session's last row, and what it shows.
+fn attached_over(h: &mut H) -> (ConnId, nmux_term::Terminal) {
+    let conn = h.conn();
+    let hello = Hello {
+        proto: CTL_PROTO,
+        role: "attach".into(),
+        cols: 60,
+        rows: 20,
+        cursor_row: 20,
+        pid: 1,
+        flags: Flags { over: Some(true), truecolor: Some(true), ..Flags::default() },
+        ..Hello::default()
+    };
+    h.say(conn, &Control::Hello(hello));
+    h.tick(0);
+    let mut term = nmux_term::Terminal::new(60, 20, 1000);
+    seen(h, conn, &mut term);
+    (conn, term)
+}
+
+#[test]
+fn the_bar_goes_over_the_last_row_an_agent_leaves_empty_and_none_of_it_reaches_the_scrollback() {
+    let mut h = ambient(&json!({ "timeZone": "UTC" }));
+    let (c, mut term) = attached_over(&mut h);
+    let (mut offset, mut plain) = (0, nmux_term::Terminal::new(60, 20, 1000));
+    // an agent's frame, its cursor parked on the row below it
+    prints(
+        &mut h,
+        &mut offset,
+        &mut plain,
+        &format!("{}\x1b[1;36m> \x1b[0mtype here\r\n  ? for shortcuts\r\n", "said\r\n".repeat(30)),
+    );
+    seen(&mut h, c, &mut term);
+    h.tick(100);
+    seen(&mut h, c, &mut term);
+    assert_eq!(row(&plain, 19), "", "the program leaves its last row empty");
+    let bar = row(&term, 19);
+    assert!(bar.starts_with("▐ nmux ▌ api ") && bar.trim_end().ends_with("23:59 UTC"), "the bar is on it: {bar:?}");
+    assert_eq!(screen_lines(&term)[..19], screen_lines(&plain)[..19], "above it, what the program printed");
+    // the agent redraws its frame and the output scrolls, as it does while it works
+    for i in 0..5 {
+        prints(
+            &mut h,
+            &mut offset,
+            &mut plain,
+            &format!("\x1b[2K\x1b[1A\x1b[2K\x1b[1A\x1b[2Kline {i}\r\n> \r\n  ? for shortcuts\r\n"),
+        );
+        let got = text(&seen(&mut h, c, &mut term));
+        assert!(got.contains("nmux"), "drawn again with the output itself, not a moment later: {got:?}");
+        assert_eq!(row(&term, 19), bar);
+    }
+    assert_eq!(
+        screen_lines(&term)[..19],
+        screen_lines(&plain)[..19],
+        "the output did to the terminal what it did to the program's"
+    );
+    assert_eq!(all_lines(&term).iter().filter(|l| l.contains("nmux ▌")).count(), 1, "none of it in the scrollback");
+    let scrollback = |t: &nmux_term::Terminal| {
+        all_lines(t)[..t.normal().base_y()].iter().filter(|l| !l.is_empty()).cloned().collect::<Vec<_>>()
+    };
+    assert_eq!(scrollback(&term), scrollback(&plain), "what went up into the scrollback is the program's");
+}
+
+/// Row `y` of the screen the terminal is on, 0-based.
+fn shown_row(term: &nmux_term::Terminal, y: usize) -> String {
+    let b = if term.alternate_active() { term.alternate() } else { term.normal() };
+    b.line_text(b.base_y() + y, true, 0, None).unwrap_or_default()
+}
+
+#[test]
+fn the_bar_steps_aside_for_the_last_row_of_a_full_screen_program_in_an_emulator_of_a_fixed_size() {
+    for stream in [json!({}), json!({ "repaint": true })] {
+        let mut h = ambient_with(&json!({ "timeZone": "UTC" }), &stream);
+        let (c, mut term) = attached_over(&mut h);
+        let (mut offset, mut plain) = (0, nmux_term::Terminal::new(60, 20, 1000));
+        prints(&mut h, &mut offset, &mut plain, "$ edit\r\n");
+        seen(&mut h, c, &mut term);
+        h.tick(100);
+        seen(&mut h, c, &mut term);
+        assert!(shown_row(&term, 19).contains("nmux"), "{stream}");
+        prints(
+            &mut h,
+            &mut offset,
+            &mut plain,
+            "\x1b[?1049h\x1b[H\x1b[2J a draft\x1b[20;1H Enter use it · Esc keep it\x1b[1;2H",
+        );
+        seen(&mut h, c, &mut term);
+        h.tick(1000);
+        seen(&mut h, c, &mut term);
+        assert_eq!(shown_row(&term, 19), " Enter use it · Esc keep it", "the program's last row is its own: {stream}");
+        prints(&mut h, &mut offset, &mut plain, "\x1b[?1049l");
+        seen(&mut h, c, &mut term);
+        assert!(shown_row(&term, 19).contains("nmux"), "back on the main screen, with its last row empty: {stream}");
+    }
+}
+
+#[test]
+fn the_bar_steps_aside_while_the_session_has_something_on_its_last_row_and_is_back_once_it_is_empty() {
+    let mut h = ambient(&json!({ "timeZone": "UTC" }));
+    let (c, mut term) = attached_over(&mut h);
+    let (mut offset, mut plain) = (0, nmux_term::Terminal::new(60, 20, 1000));
+    prints(&mut h, &mut offset, &mut plain, "$ ls\r\na  b\r\n");
+    seen(&mut h, c, &mut term);
+    h.tick(100);
+    seen(&mut h, c, &mut term);
+    assert!(row(&term, 19).contains("nmux"));
+    prints(&mut h, &mut offset, &mut plain, "\x1b7\x1b[20;1H\x1b[44mthe program's own\x1b[0m\x1b8");
+    seen(&mut h, c, &mut term);
+    h.tick(1000);
+    seen(&mut h, c, &mut term);
+    assert_eq!(row(&term, 19), "the program's own", "the row is the program's while it has something on it");
+    prints(&mut h, &mut offset, &mut plain, "x");
+    seen(&mut h, c, &mut term);
+    assert_eq!(screen_lines(&term), screen_lines(&plain), "and the cursor went back where the program had it");
+    prints(&mut h, &mut offset, &mut plain, "\x1b7\x1b[20;1H\x1b[2K\x1b8");
+    seen(&mut h, c, &mut term);
+    assert!(row(&term, 19).contains("nmux"), "empty again, it has the bar");
+    h.say(c, &Control::Resize { cols: 60, rows: 20, bar: Some(false), over: Some(false) });
+    h.tick(100);
+    seen(&mut h, c, &mut term);
+    assert_eq!(row(&term, 19), "", "turned off, the row is given back as the program has it");
+    prints(&mut h, &mut offset, &mut plain, "y");
+    seen(&mut h, c, &mut term);
+    assert_eq!(screen_lines(&term), screen_lines(&plain));
 }
 
 #[test]
@@ -1162,14 +1288,14 @@ fn a_client_below_the_floor_stays_paused_whatever_it_asks_for() {
     let c = h.attach(80, 24, None, None);
     let k = h.control();
     h.sent(c);
-    h.say(c, &Control::Resize { cols: 30, rows: 10, bar: None });
+    h.say(c, &Control::Resize { cols: 30, rows: 10, bar: None, over: None });
     assert_eq!(phase(&mut h, k), "PAUSED");
     h.say(c, &Control::Resync { alt: None, skipped: None, keyboard: None });
     h.holder_control(&Control::Gap { from: 70, to: 170 });
     h.tick(100);
     assert_eq!(phase(&mut h, k), "PAUSED");
     assert!(!controls(&h.sent(c)).iter().any(|m| matches!(m, Control::SnapshotBegin { .. })), "nothing was joined");
-    h.say(c, &Control::Resize { cols: 80, rows: 24, bar: None });
+    h.say(c, &Control::Resize { cols: 80, rows: 24, bar: None, over: None });
     read_until(&mut h, c, |_, got| controls(got).iter().any(|m| matches!(m, Control::SnapshotEnd)));
     assert_eq!(phase(&mut h, k), "LIVE", "growing back joins it again");
 }
@@ -1180,10 +1306,10 @@ fn what_passes_while_a_client_is_paused_in_a_join_is_made_up_for_when_it_grows_b
     let c = h.attach(80, 24, None, None);
     let k = h.control();
     assert_eq!(phase(&mut h, k), "JOINING", "held open: its terminal has not read the first piece");
-    h.say(c, &Control::Resize { cols: 30, rows: 10, bar: None });
+    h.say(c, &Control::Resize { cols: 30, rows: 10, bar: None, over: None });
     assert_eq!(phase(&mut h, k), "PAUSED");
     h.data(70, "during-2\r\n");
-    h.say(c, &Control::Resize { cols: 80, rows: 24, bar: None });
+    h.say(c, &Control::Resize { cols: 80, rows: 24, bar: None, over: None });
     assert_eq!(phase(&mut h, k), "JOINING", "the join is taken up again");
     let got = read_until(&mut h, c, |h, got| text(got).contains("during-2") && phase(h, k) == "LIVE");
     assert!(text(&got).contains("during-2"), "{:?}", text(&got));
@@ -1195,15 +1321,15 @@ fn a_client_that_grows_back_during_a_join_is_still_counted_for_the_size() {
     let mut h = floored(16);
     let c = h.attach(80, 24, None, None);
     let k = h.control();
-    h.say(c, &Control::Resize { cols: 30, rows: 10, bar: None });
+    h.say(c, &Control::Resize { cols: 30, rows: 10, bar: None, over: None });
     assert_eq!(phase(&mut h, k), "PAUSED");
     h.holder_sent();
-    h.say(c, &Control::Resize { cols: 70, rows: 20, bar: None });
+    h.say(c, &Control::Resize { cols: 70, rows: 20, bar: None, over: None });
     assert_eq!(phase(&mut h, k), "JOINING");
     h.tick(100);
     let sent = h.holder_sent();
     assert!(
-        controls(&sent).iter().any(|m| matches!(m, Control::Resize { cols: 70, rows: 20, bar: None })),
+        controls(&sent).iter().any(|m| matches!(m, Control::Resize { cols: 70, rows: 20, bar: None, over: None })),
         "the pty follows: {sent:?}"
     );
 }

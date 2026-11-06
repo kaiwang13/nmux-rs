@@ -116,9 +116,11 @@ impl Server {
         if c.adapter.closed {
             return;
         }
+        let over = c.adapter.over;
         match c.asked.take() {
             Some((alt, skipped, keyboard)) => self.request_resync(conn, alt, skipped, keyboard),
             None if c.adapter.behind => self.start_resync(conn, true, false),
+            None if over => self.bar_hit(conn), // drawn over the screen the join has drawn
             None => {}
         }
     }

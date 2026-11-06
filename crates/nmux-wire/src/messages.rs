@@ -120,6 +120,9 @@ pub enum Control {
         /// From a client: whether nmux's bar is on its terminal's last row now, below `rows`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         bar: Option<bool>,
+        /// From a client: whether nmux's bar is on the last of `rows` now, while the session leaves it empty.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        over: Option<bool>,
     },
     /// Something was refused: `BUSY`, `FORBIDDEN`, `WRITE_OVERFLOW` and so on.
     Err(ErrorMessage),
@@ -331,6 +334,9 @@ pub struct Flags {
     /// nmux's bar is on the terminal's last row, below the rows it says it has.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bar: Option<bool>,
+    /// nmux's bar is on the last of the rows it says it has, the session's own, while the session leaves that row empty.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub over: Option<bool>,
     /// The terminal shows any colour, as `COLORTERM` says.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub truecolor: Option<bool>,
@@ -358,6 +364,11 @@ impl Flags {
     /// nmux's bar is on the terminal's last row.
     pub fn bar(&self) -> bool {
         self.bar == Some(true)
+    }
+
+    /// nmux's bar is on the session's last row while it is empty.
+    pub fn over(&self) -> bool {
+        self.over == Some(true)
     }
 
     /// The terminal shows any colour.

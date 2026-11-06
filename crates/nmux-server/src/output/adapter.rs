@@ -173,6 +173,11 @@ pub struct ClientAdapter {
     pub bar: bool,
     /// Output may have written over its bar since this was last looked at: the hub has it drawn again.
     pub bar_hit: bool,
+    /// nmux's bar is on the last of its `rows`, the session's own, while the session leaves that row empty, and steps
+    /// aside while it does not. It takes no row, and the program's scroll region is the terminal's.
+    pub over: bool,
+    /// The bar is drawn over the session's last row now: output is sent only once it has been taken off.
+    pub over_shown: bool,
     /// It is given the clipboard writes in the output being rendered now. The hub says so around output as the program
     /// writes it, from [`ClientFlags::clipboard`] and who typed last, so that output a terminal is sent again later, such
     /// as what it missed while away, never sets its clipboard.
@@ -213,6 +218,8 @@ impl ClientAdapter {
             sent_output: 0,
             bar: false,
             bar_hit: false,
+            over: false,
+            over_shown: false,
             clipboard: false,
         }
     }
@@ -432,6 +439,7 @@ impl ClientAdapter {
 
     /// The point a join is built at: everything rendered from now on is held until it goes live.
     pub fn arm_join(&mut self, tracker: &Tracker) {
+        self.over_shown = false; // the join draws the screen afresh
         self.pending_live.clear();
         self.armed = true;
         self.at_ground = true;

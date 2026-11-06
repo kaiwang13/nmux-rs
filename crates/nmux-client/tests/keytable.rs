@@ -98,6 +98,23 @@ fn direct_keys_act_at_once_with_no_leader() {
 }
 
 #[test]
+fn an_alt_key_is_m_and_not_the_key_alone_however_the_terminal_writes_it() {
+    let pairs = |p: &[(&str, &str)]| p.iter().map(|(k, a)| ((*k).to_owned(), (*a).to_owned())).collect();
+    let spec = KeySpec { leader: None, bindings: Vec::new(), direct: pairs(&[("M-g", "draft"), ("C-M-g", "both")]) };
+    let mut k = KeyTable::new(spec);
+    for seq in ["\x1bg", "\x1bG", "\x1b[103;3u"] {
+        assert_eq!(key(&mut k, seq), named("draft"), "{seq:?}");
+    }
+    assert_eq!(key(&mut k, "\x1b[103;7u"), named("both"));
+    assert_eq!(key(&mut k, "g"), Action::Program);
+    assert_eq!(key(&mut k, "\x07"), Action::Program);
+    let mut led =
+        KeyTable::new(KeySpec { leader: Some("C-\\".to_owned()), bindings: pairs(&[("g", "g")]), direct: Vec::new() });
+    key(&mut led, LEADER);
+    assert_eq!(key(&mut led, "\x1bg"), Action::Ignore, "Alt+G after the leader is not g");
+}
+
+#[test]
 fn the_alternate_screen_is_read_from_the_bytes_split_however_they_arrive() {
     let mut t = AltTracker::default();
     t.feed(b"text\x1b[?10");

@@ -215,15 +215,19 @@ pub struct KeysConfig {
     /// Keys that act at once, with no leader.
     #[serde(deserialize_with = "bindings")]
     pub direct: Vec<(String, String)>,
+    /// The actions the bar names, each with its word, in the file's order.
+    #[serde(deserialize_with = "bindings")]
+    pub tips: Vec<(String, String)>,
 }
 
 impl Default for KeysConfig {
     fn default() -> Self {
-        let pairs = [("d", "detach"), ("c", "clients"), ("h", "history"), ("s", "bar"), ("?", "help")];
+        let owned = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, a)| ((*k).to_owned(), (*a).to_owned())).collect();
         Self {
             leader: Some("C-\\".to_owned()),
-            bindings: pairs.iter().map(|(k, a)| ((*k).to_owned(), (*a).to_owned())).collect(),
+            bindings: owned(&[("d", "detach"), ("c", "clients"), ("h", "history"), ("s", "bar"), ("?", "help")]),
             direct: Vec::new(),
+            tips: owned(&[("detach", "detach"), ("help", "help")]),
         }
     }
 }

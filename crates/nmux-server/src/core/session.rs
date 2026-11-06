@@ -534,6 +534,7 @@ impl Server {
             return;
         }
         self.last_output_at = self.now.time;
+        self.lift_bars();
         for chunk in chunks {
             self.feed(&chunk);
             self.last_chunk = Some((chunk.end_offset, chunk.ground_after));
@@ -551,6 +552,7 @@ impl Server {
             self.keep_tail(chunk);
         }
         self.answer_cpr();
+        self.over_bars();
         let parsed = self.emulator.processed_offset();
         if let Some(h) = self.holder.as_mut().filter(|h| h.flow()) {
             h.send(&Control::Ack { offset: parsed });
@@ -662,7 +664,7 @@ impl Server {
             return;
         }
         if let Some(h) = self.holder.as_mut() {
-            h.send(&Control::Resize { cols: size.cols, rows: size.rows, bar: None });
+            h.send(&Control::Resize { cols: size.cols, rows: size.rows, bar: None, over: None });
             self.pty = size;
         }
     }

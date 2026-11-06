@@ -9,6 +9,12 @@
 //! output to get to the pty's size, and a terminal that is that size has its screen written over first if the emulator
 //! tracks it; a program that repaints, which a fixed emulator is for, repaints it itself, and a terminal of another size,
 //! one the session is limited below, cannot be written over. When the pty changes size, every bar is drawn again.
+//!
+//! A terminal may have its bar over the session's own last row instead, for a program that always leaves that row empty,
+//! as an agent's prompt does with its cursor parked there. The bar is drawn there only while the row is empty, and is taken
+//! off it, the row put back, before any output: what the output scrolls or writes there it then does to the terminal as to
+//! the emulator, and no bar goes up into the terminal's scrollback. After the output it is drawn again at once, in the same
+//! write, when nothing is half sent.
 
 use std::path::Path;
 
@@ -18,7 +24,7 @@ use nmux_time::{Zone, day_of, zone};
 use super::hub::Client;
 use super::{ConnId, Due, Server};
 use crate::config::OverlayConfig;
-use crate::output::{BarInfo, Phase, Pipeline, bar_line, draw_bar, redraw};
+use crate::output::{BarInfo, Phase, Pipeline, bar_line, draw_bar, draw_over, last_row_empty, lift_over, redraw};
 
 const TICK_MS: u64 = 1000;
 /// A day line is drawn only once the session has been quiet this long.
@@ -99,12 +105,45 @@ impl Server {
         self.bar_soon(BAR_SOON_MS);
     }
 
+    /// Every bar drawn over the session's last row taken off it, before output.
+    pub(super) fn lift_bars(&mut self) {
+        let conns: Vec<ConnId> = self.clients.iter().filter(|(_, c)| c.adapter.over_shown).map(|(k, _)| *k).collect();
+        for conn in conns {
+            self.lift_bar(conn);
+        }
+    }
+
+    /// This terminal's bar taken off the session's last row, if it is there, and drawn again when it can be.
+    pub(super) fn lift_bar(&mut self, conn: ConnId) {
+        let cap = self.config.clients.queue_cap_bytes;
+        let Some(c) = self.clients.get(&conn).filter(|c| c.adapter.over_shown) else { return };
+        let bytes = lift_over(&self.emulator, &self.tracker, c.adapter.rows as usize, self.pty.cols as usize);
+        let Some(c) = self.clients.get_mut(&conn) else { return };
+        c.adapter.underneath(bytes.as_bytes(), cap);
+        c.adapter.over_shown = false;
+        c.ambient.shown.clear();
+        c.ambient.due = true;
+    }
+
+    /// After output: the bars it took off the session's last row drawn again, and those that stepped aside for what the
+    /// session had there, if it is empty now.
+    pub(super) fn over_bars(&mut self) {
+        let mut any = false;
+        for c in self.clients.values_mut().filter(|c| c.adapter.over && live(c)) {
+            c.ambient.due = true;
+            any = true;
+        }
+        if any {
+            self.draw_bars_of(true);
+        }
+    }
+
     /// The terminal changed size, or its bar came or went (`toggled`), or the pty did: the screen is written over once the
     /// output has got to the pty's size, so that the terminal shows it where the emulator has it, and the bar is drawn under
     /// it if it has one.
     pub(super) fn ambient_moved(&mut self, conn: ConnId, toggled: bool) {
         let Some(c) = self.clients.get_mut(&conn) else { return };
-        if !c.adapter.bar && !toggled {
+        if !c.adapter.bar && !c.adapter.over && !toggled {
             return;
         }
         c.ambient.redraw = true;
@@ -156,6 +195,7 @@ impl Server {
             leader: keys.leader.as_deref(),
             bindings: &keys.bindings,
             direct: &keys.direct,
+            tips: &keys.tips,
             truecolor: c.hello.flags.truecolor(),
         };
         bar_line(&info, c.adapter.cols as usize)
@@ -166,8 +206,12 @@ impl Server {
             return;
         }
         self.set_timer(TICK_MS, Due::Ambient);
-        let conns: Vec<ConnId> =
-            self.clients.iter().filter(|(_, c)| c.adapter.bar && live(c)).map(|(k, _)| *k).collect();
+        let conns: Vec<ConnId> = self
+            .clients
+            .iter()
+            .filter(|(_, c)| (c.adapter.bar || c.adapter.over) && live(c))
+            .map(|(k, _)| *k)
+            .collect();
         let mut any = false;
         for conn in conns {
             let line = self.bar_for(conn);
@@ -186,6 +230,11 @@ impl Server {
 
     /// The bars that are due, once nothing is half sent: the emulator then has all that went to the terminals.
     fn draw_bars(&mut self) {
+        self.draw_bars_of(false);
+    }
+
+    /// The same, of only the terminals with their bar over the session's last row (`over_only`).
+    fn draw_bars_of(&mut self, over_only: bool) {
         let settled =
             self.last_chunk.is_none_or(|(_, ground)| ground) && self.pipeline.as_ref().is_none_or(Pipeline::quiescent);
         if !settled {
@@ -194,10 +243,15 @@ impl Server {
         }
         let mut later = false;
         let cap = self.config.clients.queue_cap_bytes;
-        let conns: Vec<ConnId> = self.clients.iter().filter(|(_, c)| c.ambient.due).map(|(k, _)| *k).collect();
+        let conns: Vec<ConnId> = self
+            .clients
+            .iter()
+            .filter(|(_, c)| c.ambient.due && (!over_only || c.adapter.over))
+            .map(|(k, _)| *k)
+            .collect();
         for conn in conns {
             let Some(c) = self.clients.get_mut(&conn) else { continue };
-            if c.adapter.closed || (!c.adapter.bar && !c.ambient.redraw) {
+            if c.adapter.closed || (!c.adapter.bar && !c.adapter.over && !c.ambient.redraw) {
                 c.ambient.due = false;
                 continue;
             }
@@ -222,12 +276,19 @@ impl Server {
             } else {
                 Vec::new()
             };
-            let line = if bar { self.bar_for(conn) } else { String::new() };
+            let over = a.over && a.rows >= self.pty.rows && last_row_empty(&self.emulator, &self.tracker);
+            let line = if bar || over { self.bar_for(conn) } else { String::new() };
             if bar {
                 bytes.extend(draw_bar(&self.emulator, &self.tracker, rows, self.pty.cols as usize, &line).bytes());
+            } else if over {
+                bytes.extend(draw_over(&self.emulator, &self.tracker, rows, self.pty.cols as usize, &line).bytes());
             }
             let Some(c) = self.clients.get_mut(&conn) else { continue };
             c.adapter.underneath(&bytes, cap);
+            if c.adapter.over {
+                // a row the session has something on is tried again at the next tick
+                c.adapter.over_shown = over;
+            }
             c.ambient.shown = line;
             c.ambient.redraw = false;
             c.ambient.due = false;
@@ -253,14 +314,22 @@ impl Server {
             }
             if !c.ambient.day.is_empty() && c.ambient.day != day.key {
                 let (bar, rows, cols) = (a.bar, a.rows as usize, a.cols as usize);
+                let over = a.over && last_row_empty(&self.emulator, &self.tracker);
                 let line = format!("── {} · {} · {} ──", day.words, self.ambient.zone.name(), self.name());
                 let mut bytes = redraw(&self.emulator, &self.tracker, Some(&cut_units(&line, cols.saturating_sub(1))));
                 if bar {
                     let shown = self.bar_for(conn);
                     bytes.extend(draw_bar(&self.emulator, &self.tracker, rows, self.pty.cols as usize, &shown).bytes());
+                } else if over {
+                    let shown = self.bar_for(conn);
+                    bytes
+                        .extend(draw_over(&self.emulator, &self.tracker, rows, self.pty.cols as usize, &shown).bytes());
                 }
                 if let Some(c) = self.clients.get_mut(&conn) {
                     c.adapter.underneath(&bytes, cap);
+                    if c.adapter.over {
+                        c.adapter.over_shown = over;
+                    }
                 }
             }
             if let Some(c) = self.clients.get_mut(&conn) {

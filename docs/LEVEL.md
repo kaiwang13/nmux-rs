@@ -54,6 +54,18 @@ Only here: what a control request types (SEND, INPUT, RUN) is whole, so an ESC i
 holds it 40 ms for more, as a terminal's, and drops it with the client if that leaves first, as `nmux send NAME $'\x1b'`
 does as soon as it is answered (`Router::flush`).
 
+Only here: a key held with Alt is named `M-g` (`C-M-g` with Ctrl too), so `direct` and `bindings` can take it; Node names it
+`g`, as though Alt were not held. The bar shows such a key as `Alt+G`.
+
+Only here: `keys.tips`, the actions the bar names and the word for each (`{ "detach": "detach", "help": "help" }`, as Node has
+them fixed), in order; those after how to leave go first, from the last, when the terminal is too narrow for them.
+
+Only here: `overlay.barRow: "last"` puts the bar over the session's own last row while the session leaves it empty, as an
+agent does with its cursor parked below its prompt, instead of on a row of the terminal below the session. The session then
+has every row; the bar is taken off before output and drawn again after it, so what the output scrolls or writes there it
+does to the terminal as to the session, and none of the bar goes into the scrollback. While the row has something on it the
+bar steps aside. A HELLO or RESIZE says it with `over`.
+
 ## For the server
 
 - Output is lexed twice: once by the pipeline, and again by the emulator from the chunk's bytes. One parse, as `docs/DESIGN.md`

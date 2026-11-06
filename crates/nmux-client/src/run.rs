@@ -252,6 +252,7 @@ impl<'a> Loop<'a> {
             rows: u32::from(rows),
             zone: nmux_time::zone(a.env.get("TZ").map(String::as_str)),
             bar: config.truthy("overlay", "bar"),
+            bar_over: config.text("overlay", "barRow").as_deref() == Some("last"),
             truecolor: a
                 .env
                 .get("COLORTERM")

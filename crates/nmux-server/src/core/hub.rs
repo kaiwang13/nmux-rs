@@ -68,6 +68,7 @@ impl Server {
         adapter.keyboard = hello.keyboard.unwrap_or(0);
         adapter.out = out;
         adapter.bar = hello.flags.bar();
+        adapter.over = !adapter.bar && hello.flags.over();
         if self.attention {
             let cx = Context {
                 titles: &self.titles,
@@ -138,14 +139,20 @@ impl Server {
                         self.broadcast_state();
                     }
                 }
-                Control::Resize { cols, rows, bar } => {
+                Control::Resize { cols, rows, bar, over } => {
                     let (cols, rows) = (*cols, *rows);
-                    // the bar came or went with the row it takes
-                    let had = c.adapter.bar;
+                    // the bar came or went, with the row it takes or over the session's last row
+                    let had = (c.adapter.bar, c.adapter.over);
                     if let Some(bar) = bar {
                         c.adapter.bar = *bar;
                     }
-                    let toggled = had != c.adapter.bar;
+                    if bar.is_some() || over.is_some() {
+                        c.adapter.over = !c.adapter.bar && *over == Some(true);
+                    }
+                    let toggled = had != (c.adapter.bar, c.adapter.over);
+                    if had.1 && !c.adapter.over {
+                        self.lift_bar(conn);
+                    }
                     self.client_resize(conn, cols, rows);
                     self.ambient_moved(conn, toggled);
                 }

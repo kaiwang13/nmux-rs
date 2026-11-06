@@ -307,7 +307,7 @@ impl Server {
         }
         let id = self.next_client_id();
         let Some((mut out, _)) = self.greeting.remove(&conn) else { return };
-        let _ = out.control(&self.welcome(&id, h.flags.bar()));
+        let _ = out.control(&self.welcome(&id, h.flags.bar() || h.flags.over()));
         self.add_client(conn, h.clone(), &id, out);
     }
 

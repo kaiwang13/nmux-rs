@@ -105,6 +105,9 @@ pub struct Options {
     pub zone: Zone,
     /// nmux's bar is wanted at the foot of the terminal: `overlay.bar`.
     pub bar: bool,
+    /// The bar goes over the session's own last row, while the session leaves it empty, and takes no row of the terminal's:
+    /// `overlay.barRow` is `last`.
+    pub bar_over: bool,
     /// The terminal shows any colour, as `COLORTERM` says.
     pub truecolor: bool,
     /// `clients.osc52`: which of the program's clipboard writes the terminal is given, `last-typist` or `all`; none
@@ -275,6 +278,8 @@ pub struct Attach {
     resume: Option<Value>,
     /// nmux's bar is wanted at the foot of this terminal: it has it once there are rows enough.
     bar: bool,
+    /// It goes over the session's own last row, which the session keeps.
+    bar_over: bool,
     /// The bar is on this terminal, as far as its size goes: a resize can take it away.
     bar_shown: bool,
     /// This connection's server draws the bar: it said so, or has not said yet.
@@ -342,6 +347,7 @@ impl Attach {
             notices: Vec::new(),
             resume: None,
             bar: o.bar,
+            bar_over: o.bar_over,
             bar_shown: false,
             server_bar: true,
             truecolor: o.truecolor,
@@ -632,22 +638,33 @@ impl Attach {
         self.bar && self.rows >= MIN_BAR_ROWS && self.server_bar
     }
 
-    /// The rows the session has of this terminal: all of them but the bar's.
+    /// The rows the session has of this terminal: all of them but the bar's, unless the bar is over the session's own.
     fn session_rows(&self) -> u32 {
-        self.rows - u32::from(self.has_bar())
+        self.rows - u32::from(self.has_bar() && !self.bar_over)
     }
 
-    /// The bar on or off, for this terminal: it gives its row back, and the session has one row more or less.
+    /// The session's rows of this terminal, and where its bar is now.
+    fn resize(&self) -> Control {
+        let bar = self.has_bar();
+        Control::Resize {
+            cols: self.cols,
+            rows: self.session_rows(),
+            bar: Some(bar && !self.bar_over),
+            over: self.bar_over.then_some(bar),
+        }
+    }
+
+    /// The bar on or off, for this terminal: it gives its row back, and the session has one row more or less. One over the
+    /// session's last row the server takes off.
     fn toggle_bar(&mut self) {
         let had = self.has_bar();
         self.bar = !self.bar;
-        if had {
+        if had && !self.bar_over {
             self.write_str(&bar_gone(self.rows));
         }
         if had != self.has_bar() {
-            let bar = self.has_bar();
-            self.bar_shown = bar;
-            self.send_control(&Control::Resize { cols: self.cols, rows: self.session_rows(), bar: Some(bar) });
+            self.bar_shown = self.has_bar();
+            self.send_control(&self.resize());
         }
     }
 
@@ -855,7 +872,8 @@ impl Attach {
                 allow_gated: Some(self.flags.allow_setup),
                 allow_setup: Some(self.flags.allow_setup),
                 view: Some(self.flags.view),
-                bar: Some(self.has_bar()),
+                bar: Some(self.has_bar() && !self.bar_over),
+                over: (self.has_bar() && self.bar_over).then_some(true),
                 truecolor: Some(self.truecolor),
                 same_screen: self.same_screen.then_some(true),
             },
@@ -874,7 +892,12 @@ impl Attach {
                     // a server from before there was a bar: the terminal keeps its last row
                     self.server_bar = false;
                     self.bar_shown = false;
-                    self.send_control(&Control::Resize { cols: self.cols, rows: self.rows, bar: Some(false) });
+                    self.send_control(&Control::Resize {
+                        cols: self.cols,
+                        rows: self.rows,
+                        bar: Some(false),
+                        over: None,
+                    });
                 }
                 if let Some(name) = w.name.filter(|n| !n.is_empty()) {
                     self.name = name;
@@ -1019,12 +1042,12 @@ impl Attach {
             return;
         }
         let bar = self.has_bar();
-        if self.bar_shown && !bar {
+        if self.bar_shown && !bar && !self.bar_over {
             self.write_str(&bar_gone(self.rows)); // too short for it now
         }
         self.bar_shown = bar;
         if matches!(self.phase, Phase::Joining | Phase::Live) {
-            self.send_control(&Control::Resize { cols: self.cols, rows: self.session_rows(), bar: Some(bar) });
+            self.send_control(&self.resize());
         }
     }
 

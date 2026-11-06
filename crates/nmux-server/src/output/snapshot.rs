@@ -450,6 +450,44 @@ pub fn put_back(emulator: &Emulator, tracker: &Tracker) -> String {
 /// whether the cursor shows. It is one synchronized frame, unless the program is in the middle of one, which then has the
 /// bar in it. `cols` is the pty's.
 pub fn draw_bar(emulator: &Emulator, tracker: &Tracker, rows: usize, cols: usize, line: &str) -> String {
+    draw_on(emulator, tracker, rows, cols, line, false)
+}
+
+/// nmux's bar drawn on the last of a terminal's `rows`, the session's own last row, which it leaves empty: as
+/// [`draw_bar`] draws it below them, with the program's scroll region left as it is.
+pub fn draw_over(emulator: &Emulator, tracker: &Tracker, rows: usize, cols: usize, line: &str) -> String {
+    draw_on(emulator, tracker, rows, cols, line, true)
+}
+
+/// What takes nmux's bar off the session's last row: the row as the program has it, drawn where the bar was, so that
+/// output from here does to the terminal what it does to the emulator.
+pub fn lift_over(emulator: &Emulator, tracker: &Tracker, rows: usize, cols: usize) -> String {
+    let line = format!("\x1b[0m\x1b[2K{}", last_row(emulator, tracker, cols));
+    draw_on(emulator, tracker, rows, cols, &line, true)
+}
+
+/// Whether the session leaves its last row empty, with nothing on it and no colour, so that nmux's bar may go there.
+pub fn last_row_empty(emulator: &Emulator, tracker: &Tracker) -> bool {
+    last_row(emulator, tracker, emulator.cols()).is_empty()
+}
+
+/// The session's last row, on the screen it is on, as SGR runs and text.
+fn last_row(emulator: &Emulator, tracker: &Tracker, cols: usize) -> String {
+    let term = emulator.term();
+    let (b, y) = if term.alternate_active() {
+        // the program's screen is the top of it, in an emulator of a fixed size taller than the session
+        let b = term.alternate();
+        let y = (tracker.screen_rows as usize).min(b.len()).saturating_sub(1);
+        (b, y)
+    } else {
+        let s = main_screen(emulator, tracker);
+        (emulator.normal(), (s.top + s.rows).saturating_sub(1))
+    };
+    cells::serialize_rows(&b, y, y + 1, Some(cols), Extras::ALL).pop().unwrap_or_default()
+}
+
+/// `line` drawn on the row below `rows`, or on the last of them (`over`).
+fn draw_on(emulator: &Emulator, tracker: &Tracker, rows: usize, cols: usize, line: &str, over: bool) -> String {
     let modes = &tracker.modes;
     let term = emulator.term();
     let alt = term.alternate_active();
@@ -474,7 +512,9 @@ pub fn draw_bar(emulator: &Emulator, tracker: &Tracker, rows: usize, cols: usize
         o.push_str("\x1b[?2026h");
     }
     o.push_str("\x1b[?25l");
-    if margined {
+    if over {
+        // the program's region is the terminal's
+    } else if margined {
         let _ = write!(o, "\x1b[{};{}r", top + 1 + shift, (bottom + 1 + shift).min(rows));
     } else {
         bar_region(&mut o, rows);
@@ -488,7 +528,12 @@ pub fn draw_bar(emulator: &Emulator, tracker: &Tracker, rows: usize, cols: usize
     if charset {
         o.push_str("\x1b(B\x0f");
     }
-    put_bar(&mut o, rows, line);
+    if over {
+        cup(&mut o, rows, 1);
+        o.push_str(line);
+    } else {
+        put_bar(&mut o, rows, line);
+    }
     if charset {
         o.push_str("\x1b(");
         o.push(char::from(tracker.g0));

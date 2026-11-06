@@ -70,14 +70,18 @@ pub struct BarInfo<'a> {
     pub bindings: &'a [(String, String)],
     /// Keys that act at once, with no leader. An action is shown with the leader's key for it, or else with one of these.
     pub direct: &'a [(String, String)],
+    /// The actions the bar names, each with its word, in the order shown: those with no key are left out.
+    pub tips: &'a [(String, String)],
     /// The terminal shows any colour.
     pub truecolor: bool,
 }
 
-/// `C-\` as the bar writes it: `^\`.
+/// `C-\` as the bar writes it: `^\`, and `M-g` as `Alt+G`.
 pub fn key_label(key: &str) -> String {
-    match key.strip_prefix("C-").map(|rest| (rest, rest.chars().count())) {
-        Some((rest, 1)) => format!("^{}", rest.to_uppercase()),
+    let one = |rest: &str| rest.chars().count() == 1;
+    match (key.strip_prefix("C-"), key.strip_prefix("M-")) {
+        (Some(rest), _) if one(rest) => format!("^{}", rest.to_uppercase()),
+        (_, Some(rest)) if one(rest) => format!("Alt+{}", rest.to_uppercase()),
         _ => key.to_owned(),
     }
 }
@@ -87,12 +91,12 @@ fn key_for<'k>(keys: &'k [(String, String)], action: &str) -> Option<&'k str> {
     keys.iter().find(|(_, a)| a == action).map(|(k, _)| k.as_str())
 }
 
-/// What may be left out, in the order it goes when the terminal is too narrow for everything: how to leave is the last of
-/// the tips to go.
+/// What may be left out, in the order it goes when the terminal is too narrow for everything: the tips but how to leave, the
+/// last of them first, so that how to leave is the last of the tips to go.
 #[derive(Clone, Copy, Debug)]
 #[allow(clippy::struct_excessive_bools)] // one for each piece the bar can do without
 struct Shown {
-    help: bool,
+    more_tips: usize,
     weekday: bool,
     attached: bool,
     tips: bool,
@@ -105,8 +109,11 @@ struct Shown {
 impl Shown {
     /// Leaves out the next piece, false when there is none left to.
     fn drop_next(&mut self) -> bool {
+        if self.more_tips > 0 {
+            self.more_tips -= 1;
+            return true;
+        }
         for piece in [
-            &mut self.help,
             &mut self.weekday,
             &mut self.attached,
             &mut self.tips,
@@ -162,17 +169,19 @@ pub fn bar_line(info: &BarInfo<'_>, cols: usize) -> String {
             .map(|c| if (' '..='~').contains(&c) { c.to_string() } else { "?".repeat(c.len_utf16()) })
             .collect::<String>()
     });
-    let tips: Vec<(String, &str, &str)> = [("detach", "detach"), ("help", "help")]
+    let tips: Vec<(String, &str, &str)> = info
+        .tips
         .iter()
-        .filter_map(|&(action, word)| {
+        .filter_map(|(action, word)| {
             let led = info.leader.and_then(|l| key_for(info.bindings, action).map(|k| format!("{} {k}", key_label(l))));
             let key = led.or_else(|| key_for(info.direct, action).map(key_label))?;
-            Some((key, word, action))
+            Some((key, word.as_str(), action.as_str()))
         })
         .collect();
+    let lasting = tips.iter().position(|(_, _, action)| *action == "detach");
     let brand = format!(" {} ", info.brand);
     let mut show = Shown {
-        help: true,
+        more_tips: tips.len() - usize::from(lasting.is_some()),
         weekday: true,
         attached: info.clients > 1,
         tips: !tips.is_empty(),
@@ -197,8 +206,14 @@ pub fn bar_line(info: &BarInfo<'_>, cols: usize) -> String {
         }
         let mut center = Vec::new();
         if show.tips {
-            let kept = tips.iter().filter(|(_, _, action)| show.help || *action != "help");
-            for (i, (key, word, _)) in kept.enumerate() {
+            let mut others = 0;
+            let kept = tips.iter().enumerate().filter(|(i, _)| {
+                Some(*i) == lasting || {
+                    others += 1;
+                    others <= show.more_tips
+                }
+            });
+            for (i, (_, (key, word, _))) in kept.enumerate() {
                 center.push(seg(&[p.key], &format!("{}{key}", if i > 0 { "  " } else { "" })));
                 center.push(seg(&[p.soft], &format!(" {word}")));
             }

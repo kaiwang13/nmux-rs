@@ -31,6 +31,15 @@ impl Client {
 
     /// And takes these of the program's clipboard writes.
     fn taking(flags: AttachFlags, bar: bool, clipboard: Option<&str>) -> Self {
+        Self::built(flags, bar, false, clipboard)
+    }
+
+    /// A client whose terminal has nmux's bar over the session's last row.
+    fn over() -> Self {
+        Self::built(AttachFlags::default(), true, true, None)
+    }
+
+    fn built(flags: AttachFlags, bar: bool, bar_over: bool, clipboard: Option<&str>) -> Self {
         let config = Config::default();
         let core = Attach::new(Options {
             name: "s".to_owned(),
@@ -49,6 +58,7 @@ impl Client {
             rows: 24,
             zone: Zone::utc(),
             bar,
+            bar_over,
             truecolor: false,
             clipboard: clipboard.map(str::to_owned),
         });
@@ -403,6 +413,37 @@ fn a_terminal_with_the_bar_gives_the_session_every_row_but_the_last_and_ctrl_s_g
         c.written.contains("\x1b7\x1b[r\x1b8") && c.written.contains("\x1b[24;1H\x1b[2K"),
         "leaving gives the row back"
     );
+}
+
+#[test]
+fn a_terminal_with_the_bar_over_the_sessions_last_row_gives_the_session_every_row_and_leaves_the_bar_to_the_server() {
+    let mut c = Client::over();
+    c.on(Event::Start);
+    c.advance(200);
+    c.input("\x1b[5;1R");
+    c.on(Event::Connected(&Identity::default()));
+    let sent = c.sent();
+    let Sent::Control(hello) = &sent[0] else { panic!("{sent:?}") };
+    assert_eq!(
+        (hello["rows"].clone(), hello["flags"]["bar"].clone(), hello["flags"]["over"].clone()),
+        (json!(24), json!(false), json!(true)),
+        "every row is the session's"
+    );
+    c.control(Control::Welcome(Welcome { bar: Some(true), ..welcome() }));
+    c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+    c.control(Control::SnapshotEnd);
+    c.sent();
+    let before = c.written.len();
+    c.input("\x1cs");
+    assert_eq!(&c.written[before..], "", "the row is the session's: the server takes the bar off it");
+    assert_eq!(
+        c.sent(),
+        [Sent::Control(json!({ "t": "RESIZE", "cols": 80, "rows": 24, "bar": false, "over": false }))]
+    );
+    c.input("\x1cs");
+    assert_eq!(c.sent(), [Sent::Control(json!({ "t": "RESIZE", "cols": 80, "rows": 24, "bar": false, "over": true }))]);
+    c.input("\x1cd");
+    assert!(c.written.contains("\x1b[24;1H\x1b[2K"), "leaving clears the row it was on");
 }
 
 #[test]

@@ -1,7 +1,7 @@
 //! What a key means to the client itself, before anything reaches the host: `src/client/keytable.js`. Detection lives here so
 //! that detaching works even if the server has hung, and every other key belongs to the program.
 //!
-//! A key is named as `d`, `?` or `C-z`. `leader` is the one key this client takes; the key after it is looked up in
+//! A key is named as `d`, `?`, `C-z`, or `M-g` for Alt+G (`C-M-g` with both). `leader` is the one key this client takes; the key after it is looked up in
 //! `bindings`, and the leader twice sends one to the program. `direct` keys act at once, with no leader. A key after the
 //! leader with no binding is dropped: it was meant for this client, not for the program.
 
@@ -64,7 +64,12 @@ impl KeyTable {
             .into_iter()
             .map(|ev| {
                 let base = ev.name.filter(|n| !n.is_empty() && n != "number").unwrap_or(ev.sequence);
-                if ev.ctrl { format!("C-{base}") } else { base }
+                match (ev.ctrl, ev.meta) {
+                    (true, true) => format!("C-M-{base}"),
+                    (true, false) => format!("C-{base}"),
+                    (false, true) => format!("M-{base}"),
+                    (false, false) => base,
+                }
             })
             .collect()
     }
