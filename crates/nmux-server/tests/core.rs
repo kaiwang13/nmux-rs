@@ -1134,30 +1134,61 @@ fn shown_row(term: &nmux_term::Terminal, y: usize) -> String {
 }
 
 #[test]
-fn the_bar_steps_aside_for_the_last_row_of_a_full_screen_program_in_an_emulator_of_a_fixed_size() {
-    for stream in [json!({}), json!({ "repaint": true })] {
-        let mut h = ambient_with(&json!({ "timeZone": "UTC" }), &stream);
-        let (c, mut term) = attached_over(&mut h);
-        let (mut offset, mut plain) = (0, nmux_term::Terminal::new(60, 20, 1000));
-        prints(&mut h, &mut offset, &mut plain, "$ edit\r\n");
-        seen(&mut h, c, &mut term);
-        h.tick(100);
-        seen(&mut h, c, &mut term);
-        assert!(shown_row(&term, 19).contains("nmux"), "{stream}");
-        prints(
-            &mut h,
-            &mut offset,
-            &mut plain,
-            "\x1b[?1049h\x1b[H\x1b[2J a draft\x1b[20;1H Enter use it · Esc keep it\x1b[1;2H",
-        );
-        seen(&mut h, c, &mut term);
-        h.tick(1000);
-        seen(&mut h, c, &mut term);
-        assert_eq!(shown_row(&term, 19), " Enter use it · Esc keep it", "the program's last row is its own: {stream}");
-        prints(&mut h, &mut offset, &mut plain, "\x1b[?1049l");
-        seen(&mut h, c, &mut term);
-        assert!(shown_row(&term, 19).contains("nmux"), "back on the main screen, with its last row empty: {stream}");
-    }
+fn the_bar_steps_aside_for_the_last_row_of_a_full_screen_program() {
+    let mut h = ambient(&json!({ "timeZone": "UTC" }));
+    let (c, mut term) = attached_over(&mut h);
+    let (mut offset, mut plain) = (0, nmux_term::Terminal::new(60, 20, 1000));
+    prints(&mut h, &mut offset, &mut plain, "$ edit\r\n");
+    seen(&mut h, c, &mut term);
+    h.tick(100);
+    seen(&mut h, c, &mut term);
+    assert!(shown_row(&term, 19).contains("nmux"));
+    prints(
+        &mut h,
+        &mut offset,
+        &mut plain,
+        "\x1b[?1049h\x1b[H\x1b[2J a draft\x1b[20;1H Enter use it · Esc keep it\x1b[1;2H",
+    );
+    seen(&mut h, c, &mut term);
+    h.tick(1000);
+    seen(&mut h, c, &mut term);
+    assert_eq!(shown_row(&term, 19), " Enter use it · Esc keep it", "the program's last row is its own");
+    prints(&mut h, &mut offset, &mut plain, "\x1b[?1049l");
+    seen(&mut h, c, &mut term);
+    assert!(shown_row(&term, 19).contains("nmux"), "back on the main screen, with its last row empty");
+}
+
+#[test]
+fn in_an_emulator_of_a_fixed_size_the_terminal_keeps_the_cursor_through_the_bar_and_the_bar_never_goes_over_a_row() {
+    let at = |t: &nmux_term::Terminal| (t.normal().cursor_y(), t.normal().cursor_x());
+    // a line as wide as the pty wraps in the terminal and not in the emulator, so the emulator has the cursor a row too high
+    let wrapped = format!("top\r\n{}wrapped\r\n> prompt\x1b[1A\x1b[3C\x1b[1;32m", "x".repeat(60));
+    let mut h = ambient_with(&json!({ "timeZone": "UTC" }), &json!({ "repaint": true }));
+    let (c, mut term) = attached(&mut h, true);
+    let (mut offset, mut plain) = (0, nmux_term::Terminal::new(60, 20, 1000));
+    prints(&mut h, &mut offset, &mut plain, &wrapped);
+    seen(&mut h, c, &mut term);
+    h.say(c, &Control::Redraw);
+    h.tick(100);
+    let got = text(&seen(&mut h, c, &mut term));
+    assert!(
+        got.contains("\x1b7") && got.contains("\x1b8") && got.contains("nmux"),
+        "the bar, between DECSC and DECRC: {got:?}"
+    );
+    assert_eq!(at(&term), at(&plain), "the cursor where the terminal had it");
+    prints(&mut h, &mut offset, &mut plain, "ok");
+    seen(&mut h, c, &mut term);
+    assert_eq!(screen_lines(&term)[..20], screen_lines(&plain)[..20], "and the pen with it");
+
+    let mut h = ambient_with(&json!({ "timeZone": "UTC" }), &json!({ "repaint": true }));
+    let (c, mut term) = attached_over(&mut h);
+    let (mut offset, mut plain) = (0, nmux_term::Terminal::new(60, 20, 1000));
+    prints(&mut h, &mut offset, &mut plain, &wrapped);
+    seen(&mut h, c, &mut term);
+    h.tick(2000);
+    seen(&mut h, c, &mut term);
+    assert_eq!(row(&term, 19), "", "it cannot say which of its rows is the terminal's last");
+    assert_eq!(screen_lines(&term), screen_lines(&plain));
 }
 
 #[test]

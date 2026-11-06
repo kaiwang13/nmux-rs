@@ -449,6 +449,12 @@ pub fn put_back(emulator: &Emulator, tracker: &Tracker) -> String {
 /// set put back after it: where the cursor is, a wrap pending, the pen, the character set, insert and origin modes, and
 /// whether the cursor shows. It is one synchronized frame, unless the program is in the middle of one, which then has the
 /// bar in it. `cols` is the pty's.
+///
+/// An emulator of a fixed size cannot say which of the terminal's rows the cursor is on: the pty's screen is its bottom rows,
+/// and output that moved the cursor before the pty changed size, as a prompt redrawn by relative moves does, is not where
+/// the terminal has it. There the terminal keeps the cursor itself, with DECSC and DECRC, and with it the pen, the character
+/// set and origin mode; that takes the program's own saved cursor, which a program that repaints does not keep across
+/// writes.
 pub fn draw_bar(emulator: &Emulator, tracker: &Tracker, rows: usize, cols: usize, line: &str) -> String {
     draw_on(emulator, tracker, rows, cols, line, false)
 }
@@ -466,9 +472,10 @@ pub fn lift_over(emulator: &Emulator, tracker: &Tracker, rows: usize, cols: usiz
     draw_on(emulator, tracker, rows, cols, &line, true)
 }
 
-/// Whether the session leaves its last row empty, with nothing on it and no colour, so that nmux's bar may go there.
+/// Whether the session leaves its last row empty, with nothing on it and no colour, so that nmux's bar may go there. An
+/// emulator of a fixed size cannot say which of its rows is the terminal's last (see [`draw_bar`]), so with one it never is.
 pub fn last_row_empty(emulator: &Emulator, tracker: &Tracker) -> bool {
-    last_row(emulator, tracker, emulator.cols()).is_empty()
+    emulator.tracking() && last_row(emulator, tracker, emulator.cols()).is_empty()
 }
 
 /// The session's last row, on the screen it is on, as SGR runs and text.
@@ -507,11 +514,15 @@ fn draw_on(emulator: &Emulator, tracker: &Tracker, rows: usize, cols: usize, lin
     let sync = modes.raw(2026) != 1;
     let row = rows.min(cursor_row + 1 + shift);
     let move_row = if origin && margined { row.saturating_sub(top + shift).max(1) } else { row };
+    let kept = !emulator.tracking(); // the terminal keeps the cursor: see draw_bar
     let mut o = String::new();
     if sync {
         o.push_str("\x1b[?2026h");
     }
     o.push_str("\x1b[?25l");
+    if kept {
+        o.push_str("\x1b7");
+    }
     if over {
         // the program's region is the terminal's
     } else if margined {
@@ -534,24 +545,31 @@ fn draw_on(emulator: &Emulator, tracker: &Tracker, rows: usize, cols: usize, lin
     } else {
         put_bar(&mut o, rows, line);
     }
-    if charset {
-        o.push_str("\x1b(");
-        o.push(char::from(tracker.g0));
-        if tracker.shifted {
-            o.push('\x0e');
+    if kept {
+        if insert {
+            o.push_str("\x1b[4h");
         }
-    }
-    if origin {
-        let _ = write!(o, "\x1b[?{ORIGIN_MODE}h");
-    }
-    cup(&mut o, move_row, cursor_col.min(cols.saturating_sub(1)) + 1);
-    o.push_str(&pending_wrap(&b, cursor_col, b.base_y() + b.cursor_y(), cols, move_row));
-    if insert {
-        o.push_str("\x1b[4h");
-    }
-    o.push_str("\x1b[0m");
-    for p in tracker.pen.lists() {
-        let _ = write!(o, "\x1b[{p}m");
+        o.push_str("\x1b8");
+    } else {
+        if charset {
+            o.push_str("\x1b(");
+            o.push(char::from(tracker.g0));
+            if tracker.shifted {
+                o.push('\x0e');
+            }
+        }
+        if origin {
+            let _ = write!(o, "\x1b[?{ORIGIN_MODE}h");
+        }
+        cup(&mut o, move_row, cursor_col.min(cols.saturating_sub(1)) + 1);
+        o.push_str(&pending_wrap(&b, cursor_col, b.base_y() + b.cursor_y(), cols, move_row));
+        if insert {
+            o.push_str("\x1b[4h");
+        }
+        o.push_str("\x1b[0m");
+        for p in tracker.pen.lists() {
+            let _ = write!(o, "\x1b[{p}m");
+        }
     }
     if modes.raw(25) != 2 {
         o.push_str("\x1b[?25h");

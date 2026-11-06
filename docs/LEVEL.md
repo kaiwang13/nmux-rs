@@ -64,7 +64,13 @@ Only here: `overlay.barRow: "last"` puts the bar over the session's own last row
 agent does with its cursor parked below its prompt, instead of on a row of the terminal below the session. The session then
 has every row; the bar is taken off before output and drawn again after it, so what the output scrolls or writes there it
 does to the terminal as to the session, and none of the bar goes into the scrollback. While the row has something on it the
-bar steps aside. A HELLO or RESIZE says it with `over`.
+bar steps aside. A HELLO or RESIZE says it with `over`. Only an emulator that follows the pty's size can say which row is
+the terminal's last, so with `stream.repaint` the bar is never drawn over a row.
+
+Only here: with `stream.repaint` (an emulator of a fixed size), the bar is drawn between DECSC and DECRC, so the terminal
+keeps the cursor, pen, character set and origin mode itself. Node's, and this one before, put back where its emulator had
+the cursor, which output that moved it relatively before the pty changed size had put on another row than the terminal's,
+and the program's next relative move went from there.
 
 ## For the server
 
