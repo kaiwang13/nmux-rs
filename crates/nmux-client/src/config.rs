@@ -129,6 +129,7 @@ impl Config {
             leader: field("leader").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned),
             bindings: entries(field("bindings")),
             direct: entries(field("direct")),
+            mac_option: field("macOption").is_none_or(truthy),
         }
     }
 }

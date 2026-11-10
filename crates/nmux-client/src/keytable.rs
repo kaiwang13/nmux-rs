@@ -4,6 +4,11 @@
 //! A key is named as `d`, `?`, `C-z`, or `M-g` for Alt+G (`C-M-g` with both). `leader` is the one key this client takes; the key after it is looked up in
 //! `bindings`, and the leader twice sends one to the program. `direct` keys act at once, with no leader. A key after the
 //! leader with no binding is dropped: it was meant for this client, not for the program.
+//!
+//! A Mac's terminal sends Option and a letter as the character the Mac's keyboard layout puts there, `©` for G, unless it
+//! is told to send Option as Alt. With `mac_option`, such a character is also the Alt key, where one is bound: Alt+G works
+//! from a Mac as it comes. Option and E, I, N or U begins an accent, and the Mac sends nothing until the key after it; with
+//! a space, the accent alone, so Option+E and then Space is Alt+E.
 
 use nmux_vt::InputKind;
 use nmux_vt::keys::{KeyClass, KeyState, classify, decode_input_token};
@@ -17,6 +22,20 @@ pub struct KeySpec {
     pub bindings: Vec<(String, String)>,
     /// Keys that act with no leader.
     pub direct: Vec<(String, String)>,
+    /// A character a Mac's Option key types with a letter is also Alt and the letter.
+    pub mac_option: bool,
+}
+
+/// What Option and each letter from A to Z type on a Mac, in the layout most have (U.S., and ABC beneath Chinese input):
+/// with Shift, E, I, N and U type the accents that Option and then Space do.
+const MAC_OPTION: &str = "å∫ç∂´ƒ©˙ˆ∆˚¬µ˜øπœ®ß†¨√∑≈¥Ω";
+
+/// The letter Option makes this character of, on a Mac.
+fn mac_option_letter(seq: &str) -> Option<char> {
+    let mut chars = seq.chars();
+    let c = chars.next().filter(|_| chars.next().is_none())?;
+    let at = MAC_OPTION.chars().position(|typed| typed == c)?;
+    Some(char::from(b'a' + u8::try_from(at).ok()?))
 }
 
 /// What a key is to this client.
@@ -60,7 +79,7 @@ impl KeyTable {
         if !matches!(kind, InputKind::Seq | InputKind::LoneEsc) {
             return Vec::new();
         }
-        decode_input_token(seq, &mut self.state)
+        let mut names: Vec<String> = decode_input_token(seq, &mut self.state)
             .into_iter()
             .map(|ev| {
                 let base = ev.name.filter(|n| !n.is_empty() && n != "number").unwrap_or(ev.sequence);
@@ -71,7 +90,13 @@ impl KeyTable {
                     (false, false) => base,
                 }
             })
-            .collect()
+            .collect();
+        if self.spec.mac_option
+            && let Some(letter) = mac_option_letter(seq)
+        {
+            names.push(format!("M-{letter}"));
+        }
+        names
     }
 
     /// What a token means here.

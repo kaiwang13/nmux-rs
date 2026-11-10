@@ -88,6 +88,7 @@ fn direct_keys_act_at_once_with_no_leader() {
         leader: None,
         bindings: Vec::new(),
         direct: vec![("C-z".to_owned(), "detach".to_owned()), ("C-\\".to_owned(), "detach".to_owned())],
+        mac_option: false,
     };
     let mut k = KeyTable::new(spec);
     assert_eq!(key(&mut k, "\x1a"), named("detach"));
@@ -100,7 +101,12 @@ fn direct_keys_act_at_once_with_no_leader() {
 #[test]
 fn an_alt_key_is_m_and_not_the_key_alone_however_the_terminal_writes_it() {
     let pairs = |p: &[(&str, &str)]| p.iter().map(|(k, a)| ((*k).to_owned(), (*a).to_owned())).collect();
-    let spec = KeySpec { leader: None, bindings: Vec::new(), direct: pairs(&[("M-g", "draft"), ("C-M-g", "both")]) };
+    let spec = KeySpec {
+        leader: None,
+        bindings: Vec::new(),
+        direct: pairs(&[("M-g", "draft"), ("C-M-g", "both")]),
+        mac_option: false,
+    };
     let mut k = KeyTable::new(spec);
     for seq in ["\x1bg", "\x1bG", "\x1b[103;3u"] {
         assert_eq!(key(&mut k, seq), named("draft"), "{seq:?}");
@@ -108,10 +114,34 @@ fn an_alt_key_is_m_and_not_the_key_alone_however_the_terminal_writes_it() {
     assert_eq!(key(&mut k, "\x1b[103;7u"), named("both"));
     assert_eq!(key(&mut k, "g"), Action::Program);
     assert_eq!(key(&mut k, "\x07"), Action::Program);
-    let mut led =
-        KeyTable::new(KeySpec { leader: Some("C-\\".to_owned()), bindings: pairs(&[("g", "g")]), direct: Vec::new() });
+    let mut led = KeyTable::new(KeySpec {
+        leader: Some("C-\\".to_owned()),
+        bindings: pairs(&[("g", "g")]),
+        ..KeySpec::default()
+    });
     key(&mut led, LEADER);
     assert_eq!(key(&mut led, "\x1bg"), Action::Ignore, "Alt+G after the leader is not g");
+}
+
+#[test]
+fn what_a_macs_option_key_types_with_a_letter_is_alt_and_the_letter_where_that_is_bound() {
+    let config = Config::from_value(
+        &serde_json::from_str(r#"{"keys":{"direct":{"M-g":"draft","M-e":"compose","M-r":"read","M-a":"whole"}}}"#)
+            .unwrap(),
+    );
+    let mut k = KeyTable::new(config.keys());
+    assert!(k.spec().mac_option, "on unless the configuration says otherwise");
+    for (seq, action) in [("©", "draft"), ("®", "read"), ("å", "whole"), ("´", "compose"), ("\x1be", "compose")] {
+        assert_eq!(key(&mut k, seq), named(action), "{seq:?}");
+    }
+    for seq in ["π", "†", "Å", "é", "g", "中"] {
+        assert_eq!(key(&mut k, seq), Action::Program, "{seq:?} is no bound key's");
+    }
+    let off =
+        Config::from_value(&serde_json::from_str(r#"{"keys":{"direct":{"M-g":"draft"},"macOption":false}}"#).unwrap());
+    let mut k = KeyTable::new(off.keys());
+    assert_eq!(key(&mut k, "©"), Action::Program);
+    assert_eq!(key(&mut k, "\x1bg"), named("draft"));
 }
 
 #[test]

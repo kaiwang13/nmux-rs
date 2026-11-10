@@ -57,6 +57,10 @@ does as soon as it is answered (`Router::flush`).
 Only here: a key held with Alt is named `M-g` (`C-M-g` with Ctrl too), so `direct` and `bindings` can take it; Node names it
 `g`, as though Alt were not held. The bar shows such a key as `Alt+G`.
 
+Only here: `keys.macOption` (on unless false): what a Mac's Option key types with a letter, when the terminal is not set to
+send Option as Alt, is also Alt and that letter, where that is bound: `©` is `M-g`. Option and E, I, N or U begins an accent
+and sends nothing; with a space after it, its accent alone (`´`) is the key. Node has no such names.
+
 Only here: `keys.tips`, the actions the bar names and the word for each (`{ "detach": "detach", "help": "help" }`, as Node has
 them fixed), in order; those after how to leave go first, from the last, when the terminal is too narrow for them.
 
