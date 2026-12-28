@@ -3,6 +3,7 @@
 
 use nmux_client::attach::{Attach, AttachFlags, Effect, Event, Identity, Options};
 use nmux_client::config::Config;
+use nmux_client::fonts::NerdFont;
 use nmux_client::text::Words;
 use nmux_io::{Now, Time};
 use nmux_time::Zone;
@@ -64,7 +65,7 @@ impl Client {
             bar,
             bar_over,
             truecolor: false,
-            nerd_font: bar_over,
+            nerd_font: if bar_over { NerdFont::Yes } else { NerdFont::No },
             clipboard: clipboard.map(str::to_owned),
         });
         Self { core, now: Now { time: Time::from_ms(1000), wall_ms: 0 }, written: String::new(), effects: Vec::new() }
@@ -238,7 +239,7 @@ fn what_is_typed_while_the_terminal_is_asked_its_colours_is_the_sessions_and_the
     assert_eq!(hello["clipboard"], Value::Null, "it takes no clipboard writes");
     assert_eq!(
         hello["flags"],
-        serde_json::json!({ "shrink": false, "allowGated": false, "allowSetup": false, "view": false, "bar": false, "truecolor": false })
+        serde_json::json!({ "shrink": false, "allowGated": false, "allowSetup": false, "view": false, "bar": false, "truecolor": false, "buttons": true })
     );
     c.control(Control::Welcome(welcome()));
     c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });

@@ -38,6 +38,7 @@ use nmux_wire::{
 };
 use serde_json::Value;
 
+use crate::fonts::{self, NerdFont, Told};
 use crate::keytable::{Action, KeySpec, KeyTable};
 use crate::reconnect::{ReconnectPolicy, RejoinPolicy};
 use crate::termcolors::{Colors, QUERY, is_color_reply, parse_color_replies, without_replies};
@@ -122,8 +123,8 @@ pub struct Options {
     pub bar_over: bool,
     /// The terminal shows any colour, as `COLORTERM` says.
     pub truecolor: bool,
-    /// Its font is a Nerd Font: `overlay.nerdFont`.
-    pub nerd_font: bool,
+    /// Whether its font is a Nerd Font: `overlay.nerdFont`.
+    pub nerd_font: NerdFont,
     /// `clients.osc52`: which of the program's clipboard writes the terminal is given, `last-typist` or `all`; none
     /// otherwise.
     pub clipboard: Option<String>,
@@ -334,7 +335,9 @@ pub struct Attach {
     server_buttons: bool,
     pointer: Option<Pointer>,
     truecolor: bool,
-    nerd_font: bool,
+    nerd_font: NerdFont,
+    /// What it said of itself, asked for the sake of that.
+    told: Told,
     clipboard: Option<String>,
     rejoin: RejoinPolicy,
     reconnect: ReconnectPolicy,
@@ -408,7 +411,8 @@ impl Attach {
             server_buttons: false,
             pointer: None,
             truecolor: o.truecolor,
-            nerd_font: o.nerd_font,
+            nerd_font: o.nerd_font.clone(),
+            told: Told::default(),
             clipboard: o.clipboard.clone(),
             rejoin: RejoinPolicy::new(o.rejoin_max, o.rejoin_window_ms),
             reconnect: ReconnectPolicy::default(),
@@ -592,6 +596,9 @@ impl Attach {
             if let Some(cpr) = parse_cpr(buf) {
                 let mut rest = buf[..cpr.index].to_vec();
                 rest.extend_from_slice(&buf[cpr.index + cpr.length..]);
+                if self.nerd_font.asks() && self.told.waits() {
+                    rest = self.told.take(&rest); // it was slow to say
+                }
                 self.finish_measure(Some(cpr.row));
                 if !rest.is_empty() {
                     self.on_bytes(&rest, now);
@@ -618,6 +625,9 @@ impl Attach {
         self.colors_buf = Some(Vec::new());
         self.colors_timer = Some(self.timers.set(now.time, COLORS_TIMEOUT_MS, Timer::Colors));
         self.write_str(KEYBOARD_QUERY);
+        if self.nerd_font.asks() {
+            self.write_str(fonts::QUERY); // before the colours, which are waited for
+        }
         self.write_str(QUERY);
     }
 
@@ -627,7 +637,7 @@ impl Attach {
         self.colors = parse_color_replies(&buf);
         let (buf, kitty_keys) = without_keyboard_reply(&buf);
         self.kitty_keys = kitty_keys;
-        let typed = without_replies(&buf);
+        let typed = self.told.take(&without_replies(&buf));
         self.last_silence_check = now.time;
         self.silence_timer = Some(self.timers.set(now.time, SILENCE_CHECK_MS, Timer::Silence));
         self.phase = Phase::Measuring;
@@ -676,6 +686,9 @@ impl Attach {
                 // given up on: the server keeps them for the program, and never passes them on as typing.
                 forward.extend_from_slice(&bytes);
                 continue;
+            }
+            if self.nerd_font.asks() && self.told.waits() && self.told.take(&bytes).is_empty() {
+                continue; // slower still: too late for this time, and not typed either
             }
             if self.pointer.is_some() && self.pointing(kind, &bytes, &s, &mut forward, now) {
                 if self.phase == Phase::Done || self.overlay.is_some() {
@@ -1137,7 +1150,8 @@ impl Attach {
                 bar: Some(self.has_bar() && !self.bar_over),
                 over: (self.has_bar() && self.bar_over).then_some(true),
                 truecolor: Some(self.truecolor),
-                nerd_font: self.nerd_font.then_some(true),
+                nerd_font: self.nerd_font.shows(&self.told, self.cols, self.rows).then_some(true),
+                buttons: Some(true),
                 same_screen: self.same_screen.then_some(true),
             },
             extra: serde_json::Map::new(),

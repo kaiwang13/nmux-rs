@@ -214,6 +214,10 @@ pub struct Server {
     // ---- the session ----
     machine: State,
     lifecycle_since: i64,
+    /// What the session was, and since when, under the server before this one: it is that again, and not from now on.
+    before: Option<(String, i64)>,
+    /// When a terminal last left, however it did, under this server or one before it.
+    last_detached: Option<i64>,
     holder: Option<session::HolderLink>,
     hello: Option<HHello>,
     connect: Option<session::Connecting>,
@@ -334,6 +338,12 @@ impl Server {
         };
         let mark_token = spec.shell.as_ref().filter(|_| !repaint).map(|s| s.token.clone());
         let launched_at_ms = o.initial_state.as_ref().and_then(|s| s.get("launchedAtMs")).and_then(Value::as_i64);
+        let last_detached = o.initial_state.as_ref().and_then(|s| s.get("lastDetachedAt")).and_then(Value::as_str);
+        let last_detached = last_detached.and_then(nmux_time::parse_iso);
+        let before = o.initial_state.as_ref().filter(|_| o.recover).and_then(|s| {
+            let since = nmux_time::parse_iso(s.get("lifecycleSince")?.as_str()?)?;
+            Some((s.get("lifecycle")?.as_str()?.to_owned(), since))
+        });
         let layout = Layout::new(&spec.runtime_dir);
         let timer_cfg = spec.timers();
         let mut server = Self {
@@ -356,6 +366,8 @@ impl Server {
             restart_argv: o.server_argv,
             machine: State::new(o.recover),
             lifecycle_since: o.now.wall_ms,
+            before,
+            last_detached,
             holder: None,
             hello: None,
             connect: None,

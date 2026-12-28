@@ -361,6 +361,9 @@ pub struct Flags {
     /// The terminal's font is a Nerd Font: it has icons, and the half circles that the ends of buttons are round with.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nerd_font: Option<bool>,
+    /// The client can have the bar's buttons take the mouse. One from before there were any has nothing for the key that does.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub buttons: Option<bool>,
     /// The terminal still shows the screen it left, which coming back writes over instead of adding to its scrollback.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub same_screen: Option<bool>,

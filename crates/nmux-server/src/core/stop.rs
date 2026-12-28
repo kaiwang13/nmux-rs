@@ -283,6 +283,9 @@ impl Server {
         }
         self.arbiter.dispose();
         self.ambient_stop();
+        if !leaving && !self.clients.is_empty() {
+            self.last_detached = Some(self.now.wall_ms); // the session ends for them here
+        }
         let conns: Vec<_> =
             self.clients.keys().chain(self.controls.keys()).chain(self.greeting.keys()).copied().collect();
         for conn in conns {

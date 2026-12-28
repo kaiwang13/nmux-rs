@@ -104,6 +104,11 @@ fn rand_suffix() -> u64 {
 
 impl H {
     fn new(patch: &Value, recover: bool) -> Self {
+        Self::after(patch, recover, None)
+    }
+
+    /// The same where a server before this one left `record`.
+    fn after(patch: &Value, recover: bool, record: Option<Value>) -> Self {
         let d = dir();
         let mut spec = json!({
             "id": "t1", "name": "demo", "runtimeDir": d.0, "child": { "argv": ["sh"], "env": {}, "cwd": d.0 },
@@ -119,7 +124,7 @@ impl H {
             spec,
             recover,
             wait_for_client: false,
-            initial_state: None,
+            initial_state: record,
             pid: 4242,
             server_argv: vec!["nmux".into(), "__server".into()],
             probe: Box::new(Quiet),
@@ -867,7 +872,7 @@ fn attached(h: &mut H, bar: bool) -> (ConnId, nmux_term::Terminal) {
         rows: 20,
         cursor_row: 20,
         pid: 1,
-        flags: Flags { bar: bar.then_some(true), truecolor: Some(true), ..Flags::default() },
+        flags: Flags { bar: bar.then_some(true), truecolor: Some(true), buttons: Some(true), ..Flags::default() },
         ..Hello::default()
     };
     h.say(conn, &Control::Hello(hello));
@@ -1084,7 +1089,7 @@ fn attached_over(h: &mut H) -> (ConnId, nmux_term::Terminal) {
         rows: 20,
         cursor_row: 20,
         pid: 1,
-        flags: Flags { over: Some(true), truecolor: Some(true), ..Flags::default() },
+        flags: Flags { over: Some(true), truecolor: Some(true), buttons: Some(true), ..Flags::default() },
         ..Hello::default()
     };
     h.say(conn, &Control::Hello(hello));
@@ -1339,6 +1344,57 @@ fn a_bar_of_buttons_says_at_once_where_the_mouse_is_and_tells_the_terminal_where
 }
 
 #[test]
+fn when_a_terminal_last_left_is_kept_and_a_session_taken_over_is_as_old_as_it_was() {
+    let left = |h: &mut H| {
+        let k = h.control();
+        res(&h.req(k, "STATUS", json!({}))).and_then(|r| r.data).unwrap_or_default()["lastDetachedAt"].clone()
+    };
+    let records = |h: &mut H| -> Vec<_> {
+        let written = h.effects().into_iter();
+        written.filter_map(|e| if let Effect::WriteState(doc) = e { Some(doc) } else { None }).collect()
+    };
+    let kept = json!({ "stateFile": "/nowhere/state.json" });
+    let mut h = H::new(&kept, false);
+    h.start(&hello(1, (0, 0)));
+    let c = h.attach_as(80, 24, None, None, None, false);
+    assert_eq!(left(&mut h), Value::Null, "none has yet");
+    h.tick(5000);
+    h.event(Event::Closed(c));
+    let when = left(&mut h);
+    assert_eq!(when, nmux_time::iso(h.now.wall_ms));
+    h.tick(5000);
+    assert_eq!(records(&mut h).last().unwrap()["lastDetachedAt"], when);
+
+    let since = nmux_time::iso(1_793_000_000_000);
+    let record = json!({ "lifecycle": "RUNNING", "lifecycleSince": since, "lastDetachedAt": when });
+    let mut next = H::after(&kept, true, Some(record.clone()));
+    next.start(&hello(1, (0, 0)));
+    assert_eq!(left(&mut next), when);
+    let last = records(&mut next).pop().unwrap();
+    assert_eq!((&last["lifecycle"], &last["lifecycleSince"]), (&json!("RUNNING"), &json!(since)));
+
+    // a session started anew is not
+    let mut anew = H::after(&kept, false, Some(record));
+    anew.start(&hello(1, (0, 0)));
+    assert_eq!(left(&mut anew), when, "but when it was last left is about the session");
+    assert_ne!(records(&mut anew).pop().unwrap()["lifecycleSince"], json!(since));
+}
+
+#[test]
+fn a_client_from_before_there_were_buttons_is_not_told_of_the_key_for_them() {
+    let mut h = with_buttons();
+    let conn = h.conn();
+    let flags = Flags { bar: Some(true), truecolor: Some(true), ..Flags::default() };
+    let role = "attach".into();
+    let hello = Hello { proto: CTL_PROTO, role, cols: 60, rows: 20, cursor_row: 20, pid: 1, flags, ..Hello::default() };
+    h.say(conn, &Control::Hello(hello));
+    h.tick(1000);
+    let mut term = nmux_term::Terminal::new(60, 21, 1000);
+    seen(&mut h, conn, &mut term);
+    assert!(row(&term, 20).contains("detach ^Z") && !row(&term, 20).contains("Alt+M"), "{:?}", row(&term, 20));
+}
+
+#[test]
 fn the_bar_of_the_terminal_that_has_the_others_sent_away_says_so_for_a_while() {
     let mut h = ambient_of(&json!({
         "overlay": { "timeZone": "UTC", "buttons": true },
@@ -1392,7 +1448,7 @@ fn a_terminal_that_says_its_font_is_a_nerd_font_gets_round_ends_and_its_icons_an
     }));
     let (first, mut square) = attached(&mut h, true);
     let conn = h.conn();
-    let flags = Flags { bar: Some(true), nerd_font: Some(true), ..Flags::default() };
+    let flags = Flags { bar: Some(true), nerd_font: Some(true), buttons: Some(true), ..Flags::default() };
     let role = "attach".into();
     let hello = Hello { proto: CTL_PROTO, role, cols: 60, rows: 20, cursor_row: 20, pid: 1, flags, ..Hello::default() };
     h.say(conn, &Control::Hello(hello));

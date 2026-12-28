@@ -18,6 +18,7 @@ use serde_json::json;
 use crate::attach::{Attach, AttachFlags, Effect, Event, Identity, Options};
 use crate::config::Config;
 use crate::ctl::control_request;
+use crate::fonts::NerdFont;
 use crate::question::{Question, Step};
 use crate::text::Words;
 
@@ -258,7 +259,7 @@ impl<'a> Loop<'a> {
             zone: nmux_time::zone(a.env.get("TZ").map(String::as_str)),
             bar: config.truthy("overlay", "bar"),
             bar_over: config.text("overlay", "barRow").as_deref() == Some("last"),
-            nerd_font: config.truthy("overlay", "nerdFont"),
+            nerd_font: NerdFont::from_config(config.get("overlay", "nerdFont"), config.get("overlay", "nerdFontIn")),
             truecolor: a
                 .env
                 .get("COLORTERM")

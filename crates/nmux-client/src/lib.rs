@@ -14,6 +14,7 @@ pub mod config;
 pub mod control;
 pub mod ctl;
 pub mod embed;
+pub mod fonts;
 pub mod keytable;
 pub mod pager;
 pub mod question;

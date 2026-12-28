@@ -866,7 +866,8 @@ impl Server {
         if self.machine.lifecycle != from {
             let to = self.machine.lifecycle.as_str().to_owned();
             self.log(Level::Info, "lifecycle", &[("from", json!(from.as_str())), ("to", json!(to))]);
-            self.lifecycle_since = self.now.wall_ms;
+            let again = self.before.take_if(|(was, _)| *was == to);
+            self.lifecycle_since = again.map_or(self.now.wall_ms, |(_, since)| since);
             self.on_lifecycle(&to);
             self.save_state(true);
         }
@@ -981,6 +982,7 @@ impl Server {
             "pty": { "cols": self.pty.cols, "rows": self.pty.rows }, "alt": self.tracker.alt, "lastExit": m.last_exit,
             "restarts": { "attributed": m.attributed }, "census": self.tracker.census,
             "historyTruncatedBefore": self.history_truncated_before, "lostBytes": self.lost_bytes,
+            "lastDetachedAt": self.last_detached.map(Self::iso),
             "parsedBytes": self.emulator.processed_offset(), "idleMs": self.now.time.since(self.last_output_at),
             "foregroundPid": self.fg, "shell": self.shell.as_ref().map(crate::session::shell::ShellTracker::status),
         });
@@ -1000,7 +1002,7 @@ impl Server {
             "holder": h.map(|h| json!({ "pid": h.pid, "procStart": h.proc_start, "gen": h.generation, "proto": h.proto })),
             "child": h.map(|h| json!({ "pid": h.child.pid, "procStart": h.child.proc_start })),
             "launchedAtMs": self.launched_at_ms, "pty": { "cols": self.pty.cols, "rows": self.pty.rows },
-            "clients": self.client_info(), "restarts": { "attributed": self.machine.attributed, "lastExit": self.machine.last_exit },
+            "clients": self.client_info(), "lastDetachedAt": self.last_detached.map(Self::iso), "restarts": { "attributed": self.machine.attributed, "lastExit": self.machine.last_exit },
             "census": self.tracker.census, "historyTruncatedBefore": self.history_truncated_before,
             "updatedAt": Self::iso(self.now.wall_ms),
         });

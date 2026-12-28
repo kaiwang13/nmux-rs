@@ -281,6 +281,9 @@ impl Server {
         let name = self.name();
         let Some(c) = self.clients.get(&conn) else { return String::new() };
         let keys = &self.config.keys;
+        // a client from before there were buttons has no key that gives them the mouse
+        let old = self.config.overlay.buttons && c.hello.flags.buttons != Some(true);
+        let without: Vec<_> = keys.tips.iter().filter(|(action, _)| old && action != "buttons").cloned().collect();
         let info = BarInfo {
             brand: &self.titles.brand,
             name: &name,
@@ -291,7 +294,7 @@ impl Server {
             leader: keys.leader.as_deref(),
             bindings: &keys.bindings,
             direct: &keys.direct,
-            tips: &keys.tips,
+            tips: if old { &without } else { &keys.tips },
             truecolor: c.hello.flags.truecolor(),
         };
         let cols = c.adapter.cols as usize;

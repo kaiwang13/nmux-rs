@@ -30,7 +30,7 @@ fn defaults() -> Value {
         "stream": { "repaint": false },
         "shell": { "integration": true },
         "history": { "spoolBytes": 0, "keep": false, "dir": null },
-        "overlay": { "bar": true, "barRow": "below", "nerdFont": false, "dayLines": false, "timeZone": null },
+        "overlay": { "bar": true, "barRow": "below", "nerdFont": "auto", "nerdFontIn": [], "dayLines": false, "timeZone": null },
         "keys": { "leader": "C-\\", "bindings": { "d": "detach", "c": "clients", "k": "kick-others", "h": "history", "s": "bar", "?": "help" }, "direct": {} },
         "actions": {},
     })

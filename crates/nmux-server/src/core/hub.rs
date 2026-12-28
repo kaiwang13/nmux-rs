@@ -554,6 +554,7 @@ impl Server {
     /// A client is gone: its connection ends after what is queued.
     fn close_client(&mut self, conn: ConnId) {
         let Some(mut c) = self.clients.remove(&conn) else { return };
+        self.last_detached = Some(self.now.wall_ms);
         if let Some(id) = c.ping_timer.take() {
             self.timers.cancel(id);
         }
@@ -571,6 +572,7 @@ impl Server {
         self.arbiter_changed();
         self.log(Level::Info, "client.closed", &[("client", json!(c.id))]);
         self.broadcast_state();
+        self.save_state(false);
     }
 
     /// The connection of a client closed.

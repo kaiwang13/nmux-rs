@@ -3,6 +3,7 @@
 
 use std::io;
 use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
+use std::time::Duration;
 
 use rustix::termios::{
     ControlModes, InputModes, LocalModes, OptionalActions, OutputModes, SpecialCodeIndex, Termios, tcgetattr,
@@ -18,6 +19,13 @@ pub fn is_terminal(fd: BorrowedFd<'_>) -> bool {
 pub fn window_size(fd: BorrowedFd<'_>) -> io::Result<(u16, u16)> {
     let size = tcgetwinsize(fd)?;
     Ok((size.ws_col, size.ws_row))
+}
+
+/// Whether there is something to read on `fd` within `wait`.
+pub fn readable_within(fd: BorrowedFd<'_>, wait: Duration) -> bool {
+    let mut fds = [rustix::event::PollFd::new(&fd, rustix::event::PollFlags::IN)];
+    let wait = rustix::event::Timespec::try_from(wait).ok();
+    rustix::event::poll(&mut fds, wait.as_ref()).is_ok_and(|n| n > 0)
 }
 
 /// A terminal in raw mode, as `setRawMode(true)` leaves one: no echo, no line editing, no signals from keys and no

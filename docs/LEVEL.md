@@ -72,20 +72,29 @@ Only here: with `overlay.buttons` the bar has, after the name and the time, a bu
 for, with the character `keys.icons` has for its action, and before them the key bound to `buttons`, an action of the
 client's that has the buttons take the mouse. While they have it a button that gives it back is in that key's place, and the
 one the mouse is over says at the left what it does, as `keys.notes` has it, where there is room to say it of every one, and
-else its key alone. On a terminal whose client has `overlay.nerdFont`, as only who sits at it can tell what its font is
-(HELLO's flag `nerdFont`), their ends are round and their icons those of `keys.nerdIcons`; on any other nothing is drawn
-that the colour behind it can do, as VS Code's terminal leaves gaps beside block characters. When they get the mouse a light
-goes over them, five pictures 35 ms apart, and a button's colour comes and goes in two, unless the terminal has 256 colours
-or is behind. A terminal that has had the others sent away says for three seconds how many there were (`sentAwayOne`,
-`sentAwayMany`). A terminal that reports the mouse no longer selects or scrolls by itself, so the client asks for it
-(`?1003`, `?1006`) only from that key to a click, Escape or the key again. The server draws the bar, so it is told which
-button the mouse is over (`BUTTONS`) and says where they are (`BUTTONS_AT`); WELCOME has `buttons` where the bar has some,
-and with an older server the key rings. What is clicked is done as by its key. Meanwhile typing goes to the program, its
-output is shown, and a bar over the session's last row stays there whatever the row has on it. Afterwards the mouse is as
-the program had it: reports made before the terminal heard of that are dropped, unless the program asks for such reports,
-and before detaching or lending the terminal, whose next reader would take them for typing, the client waits until the
-terminal has answered a status query (a second at most). The client's own are joined into one control, and those of each of
-an embedding program's parts (`notes.read`) into another.
+else its key alone. On a terminal with a Nerd Font (HELLO's flag `nerdFont`), their ends are round and their icons those of
+`keys.nerdIcons`; on any other nothing is drawn that the colour behind it can do, as VS Code's terminal leaves gaps beside
+block characters. When they get the mouse a light goes over them, five pictures 35 ms apart, and a button's colour comes and
+goes in two, unless the terminal has 256 colours or is behind. A terminal that has had the others sent away says for three
+seconds how many there were (`sentAwayOne`, `sentAwayMany`). A terminal that reports the mouse no longer selects or scrolls
+by itself, so the client asks for it (`?1003`, `?1006`) only from that key to a click, Escape or the key again. The server
+draws the bar, so it is told which button the mouse is over (`BUTTONS`) and says where they are (`BUTTONS_AT`); WELCOME has
+`buttons` where the bar has some, and with an older server the key rings. What is clicked is done as by its key. Meanwhile
+typing goes to the program, its output is shown, and a bar over the session's last row stays there whatever the row has on
+it. Afterwards the mouse is as the program had it: reports made before the terminal heard of that are dropped, unless the
+program asks for such reports, and before detaching or lending the terminal, whose next reader would take them for typing,
+the client waits until the terminal has answered a status query (a second at most). The client's own are joined into one
+control, and those of each of an embedding program's parts (`notes.read`) into another.
+
+Only here: `overlay.nerdFont` is whether a client's terminal shows a Nerd Font's icons, which no terminal can be asked.
+`true` and `false` say so for any; `auto`, the default, is yes for one that has them built in, by the name it gives
+(XTVERSION: Ghostty, WezTerm, kitty from 0.36), and for one that looks like one of `overlay.nerdFontIn`: its name and the
+shape of its cells (XTWINOPS 14 over its columns and rows), which is its font's, so that the same terminal without the font
+is another. `nmux __terminal` says what the one it runs in looks like. Any other has the plain bar. A client says in HELLO
+that it knows of `buttons`; one that does not is not told of the key that has them take the mouse.
+
+Only here: STATUS and the record have `lastDetachedAt`, when a terminal last left, however it did, or the session ended
+under one. A server that takes a session over from another keeps that and `lifecycleSince`.
 
 Only here: `overlay.barRow: "last"` puts the bar over the session's own last row while the session leaves it empty, as an
 agent does with its cursor parked below its prompt, instead of on a row of the terminal below the session. The session then
