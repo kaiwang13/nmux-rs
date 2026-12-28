@@ -616,6 +616,11 @@ impl Server {
             self.log(Level::Info, "client.kicked", &fields);
             self.bye(conn, "KICKED", false, &text, ByeExtra { by: Some(by.to_owned()), ..ByeExtra::default() });
         }
+        if !kicked.is_empty() {
+            for conn in all_except.unwrap_or(&[]).iter().filter_map(|id| self.conn_of(id)).collect::<Vec<_>>() {
+                self.say_done(conn, self.messages.sent_away(kicked.len()));
+            }
+        }
         json!({ "kicked": kicked, "unknown": unknown })
     }
 

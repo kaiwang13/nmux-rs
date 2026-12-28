@@ -64,6 +64,7 @@ impl Client {
             bar,
             bar_over,
             truecolor: false,
+            nerd_font: bar_over,
             clipboard: clipboard.map(str::to_owned),
         });
         Self { core, now: Now { time: Time::from_ms(1000), wall_ms: 0 }, written: String::new(), effects: Vec::new() }

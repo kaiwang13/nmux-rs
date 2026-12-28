@@ -358,6 +358,9 @@ pub struct Flags {
     /// The terminal shows any colour, as `COLORTERM` says.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub truecolor: Option<bool>,
+    /// The terminal's font is a Nerd Font: it has icons, and the half circles that the ends of buttons are round with.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nerd_font: Option<bool>,
     /// The terminal still shows the screen it left, which coming back writes over instead of adding to its scrollback.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub same_screen: Option<bool>,
@@ -392,6 +395,11 @@ impl Flags {
     /// The terminal shows any colour.
     pub fn truecolor(&self) -> bool {
         self.truecolor == Some(true)
+    }
+
+    /// The terminal's font is a Nerd Font.
+    pub fn nerd_font(&self) -> bool {
+        self.nerd_font == Some(true)
     }
 
     /// The terminal still shows the screen it left.

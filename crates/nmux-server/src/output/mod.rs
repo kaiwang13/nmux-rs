@@ -10,7 +10,7 @@ mod tracker;
 
 pub use adapter::{ByeExtra, ClientAdapter, ClientFlags, Clipboard, Context, NOTICE_TITLE_MS, Phase, Titles};
 pub use bar::{BarInfo, bar_line, key_label};
-pub use buttons::{Pointer, button_line};
+pub use buttons::{ButtonInfo, Motion, Pointer, button_line};
 pub use emulator::{At, Emulator, Keeper, Observer, Pin, Screen, Unwritten, UnwrittenLine};
 pub use pipeline::{Chunk, Edit, EditKind, HOLD_MAX_BYTES, HOLD_MAX_MS, Pipeline, Reset, rewrite_row};
 pub use snapshot::{

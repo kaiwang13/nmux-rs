@@ -258,6 +258,7 @@ impl<'a> Loop<'a> {
             zone: nmux_time::zone(a.env.get("TZ").map(String::as_str)),
             bar: config.truthy("overlay", "bar"),
             bar_over: config.text("overlay", "barRow").as_deref() == Some("last"),
+            nerd_font: config.truthy("overlay", "nerdFont"),
             truecolor: a
                 .env
                 .get("COLORTERM")

@@ -1288,13 +1288,13 @@ fn a_bar_of_buttons_says_at_once_where_the_mouse_is_and_tells_the_terminal_where
     h.data(0, "$ ls\r\n$ ");
     h.tick(100);
     let got = seen(&mut h, c, &mut term);
-    assert_eq!(row(&term, 20).trim_end(), "▐ nmux ▌ api · 23:59  Alt+M click ▸ ▐detach ^Z▌▐read Alt+R▌");
+    assert_eq!(row(&term, 20).trim_end(), " nmux  api · 23:59    click  Alt+M   detach ^Z▕ read Alt+R");
     assert_eq!(told(&got), None, "it has not asked");
 
     h.say(c, &pointer(true, None));
     let got = seen(&mut h, c, &mut term);
     assert_eq!(told(&got).unwrap(), ["buttons", "detach", "read"]);
-    assert!(row(&term, 20).contains(" ▐Esc to exit▌ ▐detach ^Z▌"), "{:?}", row(&term, 20));
+    assert!(row(&term, 20).contains("   Esc ✕   detach ^Z▕ read"), "{:?}", row(&term, 20));
     let Some(Control::ButtonsAt { buttons }) = controls(&got).into_iter().next() else { panic!("{got:?}") };
     let colour = |term: &nmux_term::Terminal, col: u32| {
         let mut line = nmux_term::LineBuf::new();
@@ -1303,6 +1303,14 @@ fn a_bar_of_buttons_says_at_once_where_the_mouse_is_and_tells_the_terminal_where
         line.cell(col as usize - 1).attr.bg
     };
     let (detach, read) = (buttons[1].from + 1, buttons[2].to - 1);
+    // a light goes over them, picture by picture, and is gone in no time
+    assert_ne!(colour(&term, detach), colour(&term, read));
+    let mut pictures = 1;
+    for _ in 0..10 {
+        h.tick(35);
+        pictures += usize::from(!seen(&mut h, c, &mut term).is_empty());
+    }
+    assert_eq!(pictures, 6, "five of the light, and one without it");
     assert_eq!(colour(&term, detach), colour(&term, read));
 
     h.say(c, &pointer(true, Some("read")));
@@ -1310,6 +1318,15 @@ fn a_bar_of_buttons_says_at_once_where_the_mouse_is_and_tells_the_terminal_where
     assert!(told(&got).is_none(), "they are where they were");
     assert_ne!(colour(&term, detach), colour(&term, read));
     assert_eq!((term.normal().cursor_x(), term.normal().cursor_y()), (2, 1), "the cursor is the program's");
+    let mut shades = vec![colour(&term, read)];
+    for _ in 0..10 {
+        h.tick(35);
+        if !seen(&mut h, c, &mut term).is_empty() {
+            shades.push(colour(&term, read));
+        }
+    }
+    assert_eq!(shades.len(), 3, "it comes to its own colour in two steps");
+    assert!(shades[0] != shades[1] && shades[1] != shades[2]);
 
     let (_other, _) = attached(&mut h, false);
     h.tick(1000);
@@ -1318,7 +1335,77 @@ fn a_bar_of_buttons_says_at_once_where_the_mouse_is_and_tells_the_terminal_where
     h.say(c, &pointer(false, None));
     let got = seen(&mut h, c, &mut term);
     assert!(told(&got).is_none());
-    assert!(row(&term, 20).contains("  Alt+M click ▸ ▐detach▌▐read▌▐kick▌"), "{:?}", row(&term, 20));
+    assert!(row(&term, 20).contains(" Alt+M   detach▕ read▕ kick"), "{:?}", row(&term, 20));
+}
+
+#[test]
+fn the_bar_of_the_terminal_that_has_the_others_sent_away_says_so_for_a_while() {
+    let mut h = ambient_of(&json!({
+        "overlay": { "timeZone": "UTC", "buttons": true },
+        "keys": { "leader": null, "bindings": {}, "direct": { "C-z": "detach" }, "tips": { "detach": "detach" } },
+    }));
+    let (c, mut term) = attached(&mut h, true);
+    let others: Vec<ConnId> = (0..2).map(|_| attached(&mut h, true).0).collect();
+    h.tick(1000);
+    seen(&mut h, c, &mut term);
+    let asks = h.control();
+    let listed = res(&h.req(asks, "CLIENTS", json!({}))).and_then(|r| r.data).unwrap_or_default();
+    let me = listed["clients"][0]["id"].clone(); // the first that came
+    h.req(asks, "KICK", json!({ "allExcept": [me], "by": "a key" }));
+    for conn in others {
+        h.sent(conn);
+        h.event(Event::Closed(conn));
+    }
+    h.tick(100);
+    seen(&mut h, c, &mut term);
+    assert!(row(&term, 20).starts_with(" nmux  ✓ Detached 2 terminals  "), "{:?}", row(&term, 20));
+    h.tick(4000);
+    seen(&mut h, c, &mut term);
+    assert!(row(&term, 20).starts_with(" nmux  api · "), "{:?}", row(&term, 20));
+    // with nobody to send away there is nothing to say
+    h.req(asks, "KICK", json!({ "allExcept": [me], "by": "a key" }));
+    h.tick(100);
+    assert_eq!(seen(&mut h, c, &mut term), []);
+}
+
+#[test]
+fn a_mouse_that_comes_to_a_button_at_once_puts_the_light_out_and_so_does_giving_it_back() {
+    for next in [pointer(true, Some("read")), pointer(false, None)] {
+        let mut h = with_buttons();
+        let (c, mut term) = attached(&mut h, true);
+        h.tick(100);
+        seen(&mut h, c, &mut term);
+        h.say(c, &pointer(true, None));
+        h.say(c, &next);
+        assert_ne!(seen(&mut h, c, &mut term), []);
+        h.tick(500);
+        assert!(seen(&mut h, c, &mut term).is_empty(), "{next:?}: it is as it stays");
+    }
+}
+
+#[test]
+fn a_terminal_that_says_its_font_is_a_nerd_font_gets_round_ends_and_its_icons_and_another_the_usual_ones() {
+    let mut h = ambient_of(&json!({
+        "overlay": { "timeZone": "UTC", "buttons": true },
+        "keys": { "leader": null, "bindings": {}, "direct": { "C-z": "detach" }, "tips": { "detach": "detach" },
+            "icons": { "detach": "<" }, "nerdIcons": { "detach": "\u{f0343}" } },
+    }));
+    let (first, mut square) = attached(&mut h, true);
+    let conn = h.conn();
+    let flags = Flags { bar: Some(true), nerd_font: Some(true), ..Flags::default() };
+    let role = "attach".into();
+    let hello = Hello { proto: CTL_PROTO, role, cols: 60, rows: 20, cursor_row: 20, pid: 1, flags, ..Hello::default() };
+    h.say(conn, &Control::Hello(hello));
+    h.tick(100);
+    let mut round = nmux_term::Terminal::new(60, 21, 1000);
+    seen(&mut h, conn, &mut round);
+    h.tick(1000);
+    seen(&mut h, conn, &mut round);
+    assert!(row(&round, 20).starts_with("\u{e0b6}nmux\u{e0b4} api"), "{:?}", row(&round, 20));
+    assert!(row(&round, 20).contains("\u{e0b6}\u{f0343} detach ^Z\u{e0b4}"), "{:?}", row(&round, 20));
+    seen(&mut h, first, &mut square);
+    assert!(row(&square, 20).starts_with(" nmux  api"), "{:?}", row(&square, 20));
+    assert!(row(&square, 20).contains(" < detach ^Z "), "{:?}", row(&square, 20));
 }
 
 #[test]
@@ -1332,11 +1419,11 @@ fn buttons_with_the_mouse_stay_over_a_last_row_with_something_on_it_which_is_bac
     assert_eq!(row(&term, 19), "its own row", "the bar has stepped aside");
     h.say(c, &pointer(true, None));
     assert_eq!(told(&seen(&mut h, c, &mut term)).unwrap(), ["buttons", "detach", "read"]);
-    assert!(row(&term, 19).contains("▐Esc to exit▌ "), "{:?}", row(&term, 19));
+    assert!(row(&term, 19).contains(" Esc ✕  "), "{:?}", row(&term, 19));
     // output goes on meanwhile, and does to the terminal what it does to the program's
     prints(&mut h, &mut offset, &mut plain, "\x1b[20;1H\nmore\x1b[1;1H");
     seen(&mut h, c, &mut term);
-    assert!(row(&term, 19).contains("▐Esc to exit▌ "));
+    assert!(row(&term, 19).contains(" Esc ✕  "));
     assert_eq!(screen_lines(&term)[..19], screen_lines(&plain)[..19]);
     h.say(c, &pointer(false, None));
     seen(&mut h, c, &mut term);

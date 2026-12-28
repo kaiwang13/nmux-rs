@@ -194,6 +194,15 @@ impl Messages {
         self.text("defaultKickedBy", &[], || "kick".into())
     }
 
+    /// To a terminal that has had this many others sent away.
+    pub fn sent_away(&self, n: usize) -> String {
+        if n == 1 {
+            self.text("sentAwayOne", &[], || "Detached 1 terminal".into())
+        } else {
+            self.text("sentAwayMany", &[("n", &n.to_string())], || format!("Detached {n} terminals"))
+        }
+    }
+
     /// A terminal was sent away.
     pub fn kicked(&self, who: &str, name: &str) -> String {
         self.text("kicked", &[("who", who), ("name", name)], || format!("{who} — the session '{name}' keeps running"))

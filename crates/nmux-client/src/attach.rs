@@ -83,6 +83,7 @@ pub struct AttachFlags {
 
 /// What a client is made with.
 #[derive(Clone, Debug)]
+#[allow(clippy::struct_excessive_bools)] // each is a setting, or something about the terminal
 pub struct Options {
     /// The session's name, until the server says otherwise.
     pub name: String,
@@ -121,6 +122,8 @@ pub struct Options {
     pub bar_over: bool,
     /// The terminal shows any colour, as `COLORTERM` says.
     pub truecolor: bool,
+    /// Its font is a Nerd Font: `overlay.nerdFont`.
+    pub nerd_font: bool,
     /// `clients.osc52`: which of the program's clipboard writes the terminal is given, `last-typist` or `all`; none
     /// otherwise.
     pub clipboard: Option<String>,
@@ -331,6 +334,7 @@ pub struct Attach {
     server_buttons: bool,
     pointer: Option<Pointer>,
     truecolor: bool,
+    nerd_font: bool,
     clipboard: Option<String>,
     rejoin: RejoinPolicy,
     reconnect: ReconnectPolicy,
@@ -404,6 +408,7 @@ impl Attach {
             server_buttons: false,
             pointer: None,
             truecolor: o.truecolor,
+            nerd_font: o.nerd_font,
             clipboard: o.clipboard.clone(),
             rejoin: RejoinPolicy::new(o.rejoin_max, o.rejoin_window_ms),
             reconnect: ReconnectPolicy::default(),
@@ -1132,6 +1137,7 @@ impl Attach {
                 bar: Some(self.has_bar() && !self.bar_over),
                 over: (self.has_bar() && self.bar_over).then_some(true),
                 truecolor: Some(self.truecolor),
+                nerd_font: self.nerd_font.then_some(true),
                 same_screen: self.same_screen.then_some(true),
             },
             extra: serde_json::Map::new(),

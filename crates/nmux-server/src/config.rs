@@ -206,7 +206,7 @@ impl Default for OverlayConfig {
 
 /// The keys a client takes, as the bar says them.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct KeysConfig {
     /// The key before each of the others, as `C-\`, or none.
     #[serde(deserialize_with = "leader")]
@@ -223,6 +223,12 @@ pub struct KeysConfig {
     /// A character for each action that has one, before its word on a bar of buttons.
     #[serde(deserialize_with = "bindings")]
     pub icons: Vec<(String, String)>,
+    /// The same for a terminal whose font is a Nerd Font, from its icons. An action with none here has the other.
+    #[serde(deserialize_with = "bindings")]
+    pub nerd_icons: Vec<(String, String)>,
+    /// What each action does, in a few words, which such a bar says while the mouse is over its button.
+    #[serde(deserialize_with = "bindings")]
+    pub notes: Vec<(String, String)>,
 }
 
 impl Default for KeysConfig {
@@ -241,6 +247,8 @@ impl Default for KeysConfig {
             direct: Vec::new(),
             tips: owned(&[("detach", "detach"), ("help", "help")]),
             icons: Vec::new(),
+            nerd_icons: Vec::new(),
+            notes: Vec::new(),
         }
     }
 }

@@ -25,6 +25,7 @@
 
 use std::path::Path;
 
+use nmux_io::Time;
 use nmux_platform::command_line;
 use nmux_time::{Zone, day_of, zone};
 use nmux_wire::{BarButton, Control};
@@ -33,8 +34,8 @@ use super::hub::Client;
 use super::{ConnId, Due, Server};
 use crate::config::OverlayConfig;
 use crate::output::{
-    BarInfo, Phase, Pipeline, Pointer, bar_line, button_line, draw_bar, draw_over, last_row_empty, lift_over,
-    main_screen, redraw, redraw_on, shortened,
+    BarInfo, ButtonInfo, Motion, Phase, Pipeline, Pointer, bar_line, button_line, draw_bar, draw_over, last_row_empty,
+    lift_over, main_screen, redraw, redraw_on, shortened,
 };
 
 const TICK_MS: u64 = 1000;
@@ -43,6 +44,10 @@ const QUIET_MS: u64 = 1500;
 /// How soon a bar that output may have written over is drawn again, and how long until another try while a sequence is
 /// half sent.
 const BAR_SOON_MS: u64 = 30;
+/// How long each picture of a bar that changes is there.
+const MOTION_MS: u64 = 35;
+/// How long the bar says what has been done.
+const DONE_MS: u64 = 3000;
 const SYNC_MODE: u32 = 2026;
 const ORIGIN_MODE: u32 = 6;
 
@@ -85,6 +90,10 @@ pub struct Drawn {
     due: bool,
     /// The buttons of its bar have the mouse, which is there.
     pointer: Option<Pointer>,
+    /// What it is still changing for that: the picture to draw next.
+    motion: Option<Motion>,
+    /// What has been done for this terminal, said until then.
+    done: Option<(String, Time)>,
     /// Where they are, on the bar as it is now, and as the client was last told since they have had the mouse.
     buttons: Vec<BarButton>,
     told: Option<Vec<BarButton>>,
@@ -289,7 +298,15 @@ impl Server {
         if !self.config.overlay.buttons {
             return bar_line(&info, cols);
         }
-        let (line, buttons) = button_line(&info, &keys.icons, c.ambient.pointer.as_ref(), cols);
+        let with = ButtonInfo {
+            icons: &keys.icons,
+            notes: &keys.notes,
+            nerd_icons: c.hello.flags.nerd_font().then_some(keys.nerd_icons.as_slice()),
+            pointer: c.ambient.pointer.as_ref(),
+            motion: c.ambient.motion.as_ref(),
+            done: c.ambient.done.as_ref().map(|(said, _)| said.as_str()),
+        };
+        let (line, buttons) = button_line(&info, &with, cols);
         if let Some(c) = self.clients.get_mut(&conn) {
             c.ambient.buttons = buttons;
         }
@@ -302,6 +319,13 @@ impl Server {
             return;
         }
         let Some(c) = self.clients.get_mut(&conn) else { return };
+        let motion = match (&c.ambient.pointer, &pointer) {
+            // the light is for a mouse that is yet to come to a button: one that is there has the button's own
+            (None, Some(p)) if p.at.is_none() => Some(Motion::Waking(0)),
+            (Some(was), Some(p)) if was.at != p.at => Some(Motion::Moving { from: was.at.clone(), step: 0 }),
+            _ => None,
+        };
+        c.ambient.motion = motion.filter(|_| c.hello.flags.truecolor() && c.adapter.out.is_empty());
         c.ambient.pointer = pointer;
         c.ambient.due = true;
         if c.ambient.pointer.is_none() {
@@ -311,6 +335,14 @@ impl Server {
             }
         }
         self.draw_bars();
+    }
+
+    /// A terminal's bar says for a while what has been done for it, if it is one that can.
+    pub(super) fn say_done(&mut self, conn: ConnId, said: String) {
+        let until = self.now.time.after(DONE_MS);
+        let Some(c) = self.clients.get_mut(&conn).filter(|c| c.adapter.bar || c.adapter.over) else { return };
+        c.ambient.done = Some((said, until));
+        self.bar_hit(conn);
     }
 
     /// Tells a client whose bar has the mouse where its buttons are, if that is news: nowhere, when the bar is not `there`.
@@ -334,8 +366,11 @@ impl Server {
             .filter(|(_, c)| (c.adapter.bar || c.adapter.over) && live(c))
             .map(|(k, _)| *k)
             .collect();
-        let mut any = false;
+        let (mut any, now) = (false, self.now.time);
         for conn in conns {
+            if let Some(c) = self.clients.get_mut(&conn) {
+                c.ambient.done.take_if(|(_, until)| *until <= now);
+            }
             let line = self.bar_for(conn);
             let Some(c) = self.clients.get_mut(&conn) else { continue };
             if c.ambient.shown == line {
@@ -367,7 +402,7 @@ impl Server {
             self.bar_soon(BAR_SOON_MS);
             return;
         }
-        let mut later = false;
+        let (mut later, mut moving) = (false, false);
         let cap = self.config.clients.queue_cap_bytes;
         let conns: Vec<ConnId> = self
             .clients
@@ -416,7 +451,15 @@ impl Server {
             c.ambient.shown = line;
             c.ambient.redraw = redrawn && tracking && self.tracker.alt; // the main screen, once it is back
             c.ambient.due = false;
+            if let Some(motion) = c.ambient.motion.take() {
+                c.ambient.motion = motion.next();
+                c.ambient.due = true;
+                moving = true;
+            }
             self.tell_buttons(conn, bar || over);
+        }
+        if moving {
+            self.bar_soon(MOTION_MS);
         }
         if later {
             self.bar_soon(BAR_SOON_MS * 4);
