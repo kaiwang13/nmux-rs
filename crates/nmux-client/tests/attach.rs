@@ -6,7 +6,7 @@ use nmux_client::config::Config;
 use nmux_client::text::Words;
 use nmux_io::{Now, Time};
 use nmux_time::Zone;
-use nmux_wire::{Bye, Control, Frame, FrameDecoder, PingPolicy, Size, Welcome};
+use nmux_wire::{Bye, ClientInfo, Control, Frame, FrameDecoder, PingPolicy, Size, State, Welcome};
 use serde_json::{Value, json};
 
 const SAVE: &str = "\x1b[22;2t";
@@ -516,6 +516,56 @@ fn a_terminal_gone_before_the_pager_starts_is_not_lent_and_detaching_meanwhile_w
     c.on(Event::Take);
     assert!(!c.core.handed());
     assert!(c.core.done());
+}
+
+/// The session's state with these terminals attached.
+fn attached(ids: &[&str]) -> Control {
+    let clients = ids.iter().map(|id| ClientInfo { id: (*id).to_owned(), ..ClientInfo::default() }).collect();
+    Control::State(State { lifecycle: "RUNNING".to_owned(), clients, ..State::default() })
+}
+
+fn kicks(c: &Client) -> Vec<&str> {
+    c.effects.iter().filter_map(|e| if let Effect::KickOthers(id) = e { Some(id.as_str()) } else { None }).collect()
+}
+
+#[test]
+fn a_key_sends_every_other_terminal_away_and_none_when_there_is_no_other() {
+    let mut c = Client::live(AttachFlags::default());
+    c.control(attached(&["c1"]));
+    c.input("\x1ck");
+    assert!(kicks(&c).is_empty(), "nobody else is there");
+    c.control(attached(&["c1", "c2", "c3"]));
+    c.sent();
+    c.input("\x1ck");
+    assert_eq!(kicks(&c), ["c1"], "all but this one, by the id the server gave it");
+    assert!(c.sent().is_empty(), "the program is sent none of it");
+    // a server that started again calls this terminal something else
+    c.control(Control::Welcome(Welcome { client_id: "c7".to_owned(), ..welcome() }));
+    c.input("\x1ck");
+    assert_eq!(kicks(&c), ["c1"], "not until it has joined");
+    c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+    c.control(Control::SnapshotEnd);
+    c.input("\x1ck");
+    assert_eq!(kicks(&c), ["c1", "c7"]);
+}
+
+#[test]
+fn a_terminal_that_only_watches_sends_nobody_away() {
+    let mut c = Client::live(AttachFlags { view: true, ..AttachFlags::default() });
+    c.control(attached(&["c1", "c2"]));
+    c.input("\x1ck");
+    assert!(kicks(&c).is_empty(), "it has no say in who is there");
+}
+
+#[test]
+fn when_the_others_could_not_be_sent_away_the_terminal_rings_and_says_why_as_it_leaves() {
+    let mut c = Client::live(AttachFlags::default());
+    c.written.clear();
+    c.on(Event::KickFailed("UNSUPPORTED".to_owned()));
+    assert_eq!(c.written, "\x07");
+    c.on(Event::Terminate);
+    let said = "nmux: warning KICK: the other terminals are still attached: UNSUPPORTED\r\n";
+    assert_eq!(count(&c.written, said), 1, "{}", c.written);
 }
 
 #[test]

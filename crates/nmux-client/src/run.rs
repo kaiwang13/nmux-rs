@@ -13,15 +13,20 @@ use std::time::Instant;
 use nmux_io::{Conn, Interest, Reactor, ReadEnd, SourceFd, Token, UnixStream};
 use nmux_platform::{RawMode, Signal, SignalPipe, inq, is_terminal, self_tty, window_size};
 use rustix::event::{PollFd, PollFlags, Timespec};
+use serde_json::json;
 
 use crate::attach::{Attach, AttachFlags, Effect, Event, Identity, Options};
 use crate::config::Config;
+use crate::ctl::control_request;
 use crate::question::{Question, Step};
 use crate::text::Words;
 
 const STDIN: Token = Token(0);
 const FIRST_CONN: usize = 1;
 const READ_BYTES: usize = 65_536;
+/// How long the session has to send the other terminals away. It answers at once unless it hangs, and nothing else happens
+/// here meanwhile.
+const KICK_WAIT_MS: u64 = 1000;
 /// Set by terminals to say which window this is, which a tty's number alone cannot: those get reused.
 const WINDOW_IDS: [&str; 7] = [
     "KITTY_WINDOW_ID",
@@ -364,6 +369,7 @@ impl<'a> Loop<'a> {
             Effect::Connect => self.connect(),
             Effect::Drop(mut last) => self.drop_conn(&mut last),
             Effect::Lend(action) => self.lend(&action, actions),
+            Effect::KickOthers(id) => self.kick_others(&id),
             Effect::Exit(code) => self.exit = Some(code),
         }
     }
@@ -490,6 +496,19 @@ impl<'a> Loop<'a> {
                 }
             }
         }
+    }
+
+    /// Asks on a connection of its own, as `nmux kick` does, so that a server from before there was a key for it does it too.
+    fn kick_others(&mut self, id: &str) {
+        let by = label_for(self.env, self_tty().as_deref());
+        let args = json!({ "allExcept": [id], "by": by });
+        let failed = match control_request(&self.sock, "KICK", args, KICK_WAIT_MS, "kick") {
+            Ok(r) if r.ok => return,
+            Ok(r) => r.error.unwrap_or_else(|| "refused".to_owned()),
+            Err(e) => e.message,
+        };
+        let now = self.reactor.now();
+        self.core.on_event(Event::KickFailed(failed), now);
     }
 
     // ---- lending -----------------------------------------------------------------------------------------------------

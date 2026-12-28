@@ -235,6 +235,7 @@ fn action_text(action: &str) -> &str {
     match action {
         "detach" => "detach",
         "clients" => "who is attached",
+        "kick-others" => "detach every other terminal",
         "history" => "history, in a pager",
         "bar" => "the bar at the bottom, on or off",
         "help" => "this help",

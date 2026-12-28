@@ -160,6 +160,8 @@ pub enum Event<'a> {
     Frame(Frame<'a>),
     /// It closed, or could not be made.
     Lost,
+    /// The session did not send the other terminals away, for this reason: see [`Effect::KickOthers`].
+    KickFailed(String),
     /// Time passed.
     Tick,
     /// The action the terminal is lent to needs it now.
@@ -185,6 +187,9 @@ pub enum Effect {
     Drop(OutBuf),
     /// Run this action with the terminal lent to it, and answer with [`Event::LendDone`].
     Lend(String),
+    /// Ask the session, on a connection of its own, to send away every terminal but this one, whose id this is, and answer
+    /// with [`Event::KickFailed`] if it does not.
+    KickOthers(String),
     /// The client is done, with this exit code.
     Exit(i32),
 }
@@ -266,6 +271,8 @@ pub struct Attach {
     measure: Option<Vec<u8>>,
     // ---- the session ---------------------------------------------------------------------------------------------
     connected: bool,
+    /// What the server calls this client, on this connection.
+    id: String,
     out: OutBuf,
     last_rx: Time,
     hello_row: u32,
@@ -336,6 +343,7 @@ impl Attach {
             colors_buf: None,
             measure: None,
             connected: false,
+            id: String::new(),
             out: OutBuf::new(),
             last_rx: Time::ZERO,
             hello_row: 0,
@@ -440,6 +448,14 @@ impl Attach {
                 self.connected = false;
                 self.out.clear();
                 self.on_socket_lost(now);
+            }
+            Event::KickFailed(why) => {
+                self.write(b"\x07");
+                self.note(
+                    "warn".to_owned(),
+                    "KICK".to_owned(),
+                    format!("the other terminals are still attached: {why}"),
+                );
             }
             Event::Tick => self.tick(now),
             Event::Take => self.take(),
@@ -680,8 +696,23 @@ impl Attach {
                 let lines = text::who_is_attached(&self.words.brand, &self.name, &self.attached);
                 self.open_overlay(&lines);
             }
+            "kick-others" => self.kick_others(),
             other if self.actions.iter().any(|a| a == other) => self.lend(other.to_owned(), now),
             _ => {}
+        }
+    }
+
+    /// Every other terminal leaves the session, which goes on. One that only watches sends nobody away.
+    fn kick_others(&mut self) {
+        if self.phase == Phase::Live && self.others > 0 && !self.flags.view && !self.id.is_empty() {
+            self.effects.push(Effect::KickOthers(self.id.clone()));
+        }
+    }
+
+    /// Something to say once this terminal has left the session.
+    fn note(&mut self, level: String, code: String, text: String) {
+        if self.notices.len() < MAX_NOTICES {
+            self.notices.push(Notice { level, code, text });
         }
     }
 
@@ -887,6 +918,7 @@ impl Attach {
         match msg {
             Control::Welcome(w) => {
                 self.phase = Phase::Joining;
+                self.id = w.client_id;
                 self.received = 0;
                 if self.has_bar() && w.bar != Some(true) {
                     // a server from before there was a bar: the terminal keeps its last row
@@ -939,11 +971,7 @@ impl Attach {
                 }
                 self.attached = state.clients;
             }
-            Control::Notice { level, code, text } => {
-                if self.notices.len() < MAX_NOTICES {
-                    self.notices.push(Notice { level, code, text });
-                }
-            }
+            Control::Notice { level, code, text } => self.note(level, code, text),
             Control::Ping { seq } => self.send_control(&Control::Pong { seq }),
             Control::Bye(bye) => self.on_bye(bye, now),
             Control::Err(e) => {

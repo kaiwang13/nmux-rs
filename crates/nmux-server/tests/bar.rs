@@ -83,3 +83,31 @@ fn the_bar_names_the_tips_it_is_given_and_leaves_them_out_from_the_last_but_how_
     let least = (30..120).map(text).find(|t| t.contains("^\\ detach") && !t.contains("Alt+G")).unwrap();
     assert!(!least.contains("Alt+R"), "{least:?}");
 }
+
+#[test]
+fn the_bar_says_how_to_send_the_other_terminals_away_only_while_there_are_some() {
+    let pairs = |p: &[(&str, &str)]| -> Vec<(String, String)> {
+        p.iter().map(|(a, b)| ((*a).to_owned(), (*b).to_owned())).collect()
+    };
+    let direct = pairs(&[("C-z", "detach"), ("M-k", "kick-others")]);
+    let tips = pairs(&[("detach", "detach"), ("kick-others", "kick others")]);
+    let zone = nmux_time::zone(Some("UTC"));
+    let with = |clients: usize| {
+        let info = BarInfo {
+            brand: "ccs",
+            name: "api",
+            running: None,
+            clients,
+            now: 1_762_300_000_000,
+            zone: &zone,
+            leader: None,
+            bindings: &[],
+            direct: &direct,
+            tips: &tips,
+            truecolor: false,
+        };
+        bar_line(&info, 120)
+    };
+    assert!(with(1).contains("^Z") && !with(1).contains("kick others"), "{:?}", with(1));
+    assert!(with(2).contains("Alt+K") && with(2).contains("kick others"), "{:?}", with(2));
+}

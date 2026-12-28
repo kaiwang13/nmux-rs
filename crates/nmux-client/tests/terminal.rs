@@ -148,6 +148,7 @@ fn the_words_are_the_node_clients() {
             "",
             "  Ctrl+\\ d       detach",
             "  Ctrl+\\ c       who is attached",
+            "  Ctrl+\\ k       detach every other terminal",
             "  Ctrl+\\ h       history, in a pager",
             "  Ctrl+\\ s       the bar at the bottom, on or off",
             "  Ctrl+\\ ?       this help",

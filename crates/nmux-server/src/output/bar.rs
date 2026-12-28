@@ -70,7 +70,8 @@ pub struct BarInfo<'a> {
     pub bindings: &'a [(String, String)],
     /// Keys that act at once, with no leader. An action is shown with the leader's key for it, or else with one of these.
     pub direct: &'a [(String, String)],
-    /// The actions the bar names, each with its word, in the order shown: those with no key are left out.
+    /// The actions the bar names, each with its word, in the order shown: those with no key are left out, and so is
+    /// `kick-others` while no other terminal is attached.
     pub tips: &'a [(String, String)],
     /// The terminal shows any colour.
     pub truecolor: bool,
@@ -172,6 +173,7 @@ pub fn bar_line(info: &BarInfo<'_>, cols: usize) -> String {
     let tips: Vec<(String, &str, &str)> = info
         .tips
         .iter()
+        .filter(|(action, _)| action != "kick-others" || info.clients > 1)
         .filter_map(|(action, word)| {
             let led = info.leader.and_then(|l| key_for(info.bindings, action).map(|k| format!("{} {k}", key_label(l))));
             let key = led.or_else(|| key_for(info.direct, action).map(key_label))?;

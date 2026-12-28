@@ -225,7 +225,14 @@ impl Default for KeysConfig {
         let owned = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, a)| ((*k).to_owned(), (*a).to_owned())).collect();
         Self {
             leader: Some("C-\\".to_owned()),
-            bindings: owned(&[("d", "detach"), ("c", "clients"), ("h", "history"), ("s", "bar"), ("?", "help")]),
+            bindings: owned(&[
+                ("d", "detach"),
+                ("c", "clients"),
+                ("k", "kick-others"),
+                ("h", "history"),
+                ("s", "bar"),
+                ("?", "help"),
+            ]),
             direct: Vec::new(),
             tips: owned(&[("detach", "detach"), ("help", "help")]),
         }

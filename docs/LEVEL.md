@@ -64,6 +64,10 @@ and sends nothing; with a space after it, its accent alone (`´`) is the key. No
 Only here: `keys.tips`, the actions the bar names and the word for each (`{ "detach": "detach", "help": "help" }`, as Node has
 them fixed), in order; those after how to leave go first, from the last, when the terminal is too narrow for them.
 
+Only here: `kick-others`, an action a key can be bound to (`Ctrl+\ k`), sends every terminal away but the one it is pressed on,
+as `nmux kick --others` does from inside the session. The client asks with a KICK on a control connection of its own, so a
+session whose server is older does it too. A key for it is a tip of the bar only while another terminal is attached.
+
 Only here: `overlay.barRow: "last"` puts the bar over the session's own last row while the session leaves it empty, as an
 agent does with its cursor parked below its prompt, instead of on a row of the terminal below the session. The session then
 has every row; the bar is taken off before output and drawn again after it, so what the output scrolls or writes there it

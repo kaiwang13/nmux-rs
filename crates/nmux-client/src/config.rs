@@ -31,7 +31,7 @@ fn defaults() -> Value {
         "shell": { "integration": true },
         "history": { "spoolBytes": 0, "keep": false, "dir": null },
         "overlay": { "bar": true, "barRow": "below", "dayLines": false, "timeZone": null },
-        "keys": { "leader": "C-\\", "bindings": { "d": "detach", "c": "clients", "h": "history", "s": "bar", "?": "help" }, "direct": {} },
+        "keys": { "leader": "C-\\", "bindings": { "d": "detach", "c": "clients", "k": "kick-others", "h": "history", "s": "bar", "?": "help" }, "direct": {} },
         "actions": {},
     })
 }

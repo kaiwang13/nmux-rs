@@ -36,6 +36,8 @@ fn the_leader_then_a_binding() {
     key(&mut k, LEADER);
     assert_eq!(key(&mut k, "c"), named("clients"));
     key(&mut k, LEADER);
+    assert_eq!(key(&mut k, "k"), named("kick-others"));
+    key(&mut k, LEADER);
     assert_eq!(key(&mut k, "?"), named("help"));
     key(&mut k, LEADER);
     assert_eq!(key(&mut k, "h"), named("history"));
