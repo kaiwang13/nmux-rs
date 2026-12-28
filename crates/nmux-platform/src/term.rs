@@ -46,6 +46,37 @@ impl RawMode {
         Ok(raw)
     }
 
+    /// The same for a terminal that is in raw mode already, from another that had it and left it so: `saved` is what that one's
+    /// [`Self::saved`] said.
+    pub fn adopt(fd: BorrowedFd<'_>, saved: [u64; 6]) -> io::Result<Self> {
+        let mut modes = tcgetattr(fd)?;
+        let flags = |n: u64| n.try_into().map_err(|_| io::Error::from(io::ErrorKind::InvalidInput));
+        let [input, output, control, local, min, time] = saved;
+        modes.input_modes = InputModes::from_bits_retain(flags(input)?);
+        modes.output_modes = OutputModes::from_bits_retain(flags(output)?);
+        modes.control_modes = ControlModes::from_bits_retain(flags(control)?);
+        modes.local_modes = LocalModes::from_bits_retain(flags(local)?);
+        let byte = |n: u64| u8::try_from(n).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput));
+        modes.special_codes[SpecialCodeIndex::VMIN] = byte(min)?;
+        modes.special_codes[SpecialCodeIndex::VTIME] = byte(time)?;
+        let raw = Self { fd: fd.try_clone_to_owned()?, saved: modes };
+        raw.again()?;
+        Ok(raw)
+    }
+
+    /// The modes it had before, as far as raw mode changes them, for [`Self::adopt`].
+    pub fn saved(&self) -> [u64; 6] {
+        let s = &self.saved;
+        [
+            s.input_modes.bits().into(),
+            s.output_modes.bits().into(),
+            s.control_modes.bits().into(),
+            s.local_modes.bits().into(),
+            s.special_codes[SpecialCodeIndex::VMIN].into(),
+            s.special_codes[SpecialCodeIndex::VTIME].into(),
+        ]
+    }
+
     /// Raw mode once more, for a terminal something else may have changed meanwhile, such as a pager that died.
     pub fn again(&self) -> io::Result<()> {
         let mut t = self.saved.clone();

@@ -93,6 +93,14 @@ shape of its cells (XTWINOPS 14 over its columns and rows), which is its font's,
 is another. `nmux __terminal` says what the one it runs in looks like. Any other has the plain bar. A client says in HELLO
 that it knows of `buttons`; one that does not is not told of the key that has them take the mouse.
 
+Only here: a client gives way to another release's when its session goes on under that one. The program that embeds nmux
+says which release it is (`release` in the spec `nmux __attach` takes) and, in what its controller adds to WELCOME, which
+one the server is of and what to run to be told how that one attaches (`client`: `release` and `argv`; it prints `bin` and
+`spec`). A client that comes back to a server of another release than the one before it, and than its own, asks, tries that
+client with `--check`, and once nothing is going on leaves as it does to lend the terminal and runs it in its place, in the
+same process: `again` in the spec has the terminal's modes from before the first of them. What is typed meanwhile waits in
+the terminal. One that does not start is not tried again. `clients` in STATUS has each one's `release`.
+
 Only here: STATUS and the record have `lastDetachedAt`, when a terminal last left, however it did, or the session ended
 under one. A server that takes a session over from another keeps that and `lifecycleSince`.
 

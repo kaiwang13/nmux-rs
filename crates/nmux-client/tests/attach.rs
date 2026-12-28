@@ -4,6 +4,7 @@
 use nmux_client::attach::{Attach, AttachFlags, Effect, Event, Identity, Options};
 use nmux_client::config::Config;
 use nmux_client::fonts::NerdFont;
+use nmux_client::successor::{Successor, find};
 use nmux_client::text::Words;
 use nmux_io::{Now, Time};
 use nmux_time::Zone;
@@ -15,6 +16,7 @@ const RESTORE: &str = "\x1b[23;2t";
 
 struct Client {
     core: Attach,
+    options: Options,
     now: Now,
     written: String,
     effects: Vec<Effect>,
@@ -46,7 +48,7 @@ impl Client {
 
     /// And has this configuration's keys.
     fn keyed(flags: AttachFlags, bar: bool, bar_over: bool, clipboard: Option<&str>, config: &Config) -> Self {
-        let core = Attach::new(Options {
+        let options = Options {
             name: "s".to_owned(),
             flags,
             keys: config.keys(),
@@ -65,10 +67,19 @@ impl Client {
             bar,
             bar_over,
             truecolor: false,
+            release: None,
+            again: false,
             nerd_font: if bar_over { NerdFont::Yes } else { NerdFont::No },
             clipboard: clipboard.map(str::to_owned),
-        });
-        Self { core, now: Now { time: Time::from_ms(1000), wall_ms: 0 }, written: String::new(), effects: Vec::new() }
+        };
+        let core = Attach::new(options.clone());
+        Self {
+            core,
+            options,
+            now: Now { time: Time::from_ms(1000), wall_ms: 0 },
+            written: String::new(),
+            effects: Vec::new(),
+        }
     }
 
     fn on(&mut self, event: Event<'_>) {
@@ -522,6 +533,138 @@ fn a_terminal_gone_before_the_pager_starts_is_not_lent_and_detaching_meanwhile_w
     c.on(Event::Take);
     assert!(!c.core.handed());
     assert!(c.core.done());
+}
+
+/// A client of release `r1`, live, whose server was of the release `first`.
+fn of_release_1(first: Option<&str>) -> Client {
+    let mut c = Client::of_release(Some("r1"));
+    c.joins(first, 200);
+    c
+}
+
+/// A client that takes another's place, found as any is.
+fn successor() -> Option<Successor> {
+    find(&["sh", "-c", r#"echo '{"bin":"true","spec":{"name":"a"}}'"#].map(str::to_owned))
+}
+
+fn asked(c: &Client) -> Vec<&[String]> {
+    c.effects.iter().filter_map(|e| if let Effect::FindSuccessor(argv) = e { Some(&argv[..]) } else { None }).collect()
+}
+
+fn replaces(c: &Client) -> bool {
+    c.effects.iter().any(|e| matches!(e, Effect::Replace(_)))
+}
+
+impl Client {
+    fn of_release(release: Option<&str>) -> Self {
+        let mut c = Self::keyed(AttachFlags::default(), false, false, None, &Config::default());
+        c.core = Attach::new(Options { release: release.map(str::to_owned), ..c.options.clone() });
+        c.on(Event::Start);
+        c
+    }
+
+    /// It is asked to connect after `ms`, and joins a server of this release.
+    fn joins(&mut self, release: Option<&str>, ms: u64) {
+        self.advance(ms);
+        self.input("\x1b[5;1R");
+        self.on(Event::Connected(&Identity::default()));
+        let client = release.map(|r| serde_json::json!({ "release": r, "argv": ["ccs", r] }));
+        let extra = client.into_iter().map(|c| ("client".to_owned(), c)).collect();
+        self.control(Control::Welcome(Welcome { extra, ..welcome() }));
+        self.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+        self.control(Control::SnapshotEnd);
+    }
+}
+
+#[test]
+fn a_client_gives_way_to_the_one_of_the_release_its_session_goes_on_under() {
+    let mut c = of_release_1(Some("r1"));
+    let hello = c.sent().into_iter().find(|s| is_t(s, "HELLO")).unwrap();
+    let Sent::Control(hello) = hello else { panic!("{hello:?}") };
+    assert_eq!(hello["release"], "r1");
+    c.on(Event::Lost);
+    c.joins(Some("r2"), 500);
+    assert_eq!(asked(&c), [["ccs", "r2"]], "how that one attaches");
+    c.sent();
+    c.output("\x1b[?1049h\x1b[?2004h");
+    c.on(Event::Successor(successor()));
+    let sent = c.sent();
+    let Sent::Control(detach) = &sent[0] else { panic!("{sent:?}") };
+    assert_eq!((&detach["t"], &detach["drain"]), (&serde_json::json!("DETACH"), &serde_json::json!(true)));
+    assert!(matches!(c.effects.last(), Some(Effect::Reading(false))), "what is typed now is for the next one");
+    c.output("what came before goodbye");
+    assert!(!replaces(&c));
+    c.written.clear();
+    c.control(Control::Bye(Bye { reason: "USER".to_owned(), ..Bye::default() }));
+    assert!(replaces(&c) && !c.core.done());
+    assert!(c.written.contains("\x1b[?2004l") && c.written.contains("\x1b[?1049l"), "{:?}", c.written);
+    assert!(!c.written.contains("\x1b[?1049h"), "nothing else is drawn meanwhile");
+
+    // it did not take it: this one goes on, over the screen it left, and does not try again
+    c.on(Event::LendDone);
+    assert!(c.effects.iter().rev().any(|e| matches!(e, Effect::Reading(true))));
+    c.input("\x1b[5;1R");
+    c.on(Event::Connected(&Identity::default()));
+    let hello = c.sent().into_iter().find(|s| is_t(s, "HELLO")).unwrap();
+    assert!(matches!(&hello, Sent::Control(h) if h["flags"]["sameScreen"] == true), "{hello:?}");
+    c.effects.clear();
+    c.joins(Some("r2"), 0);
+    assert!(asked(&c).is_empty() && !replaces(&c));
+}
+
+#[test]
+fn a_client_stays_where_its_server_is_the_one_it_was_or_of_its_own_release_or_says_nothing() {
+    for (first, then, asks) in [
+        (Some("r2"), Some("r2"), false), // newer than its server, which came back after a crash
+        (Some("r0"), Some("r1"), false),
+        (Some("r1"), None, false),
+        (None, Some("r1"), false),
+        (None, Some("r2"), true),
+    ] {
+        let mut c = of_release_1(first);
+        assert!(asked(&c).is_empty(), "a first server is no reason, whatever it is of");
+        c.on(Event::Lost);
+        c.joins(then, 500);
+        assert_eq!(!asked(&c).is_empty(), asks, "{first:?} then {then:?}");
+        c.on(Event::Successor(None));
+        assert!(!replaces(&c) && !c.sent().iter().any(|s| is_t(s, "DETACH")), "with none found it goes on");
+    }
+    let mut old = Client::of_release(None);
+    old.joins(Some("r1"), 200);
+    old.on(Event::Lost);
+    old.joins(Some("r2"), 500);
+    assert!(asked(&old).is_empty(), "nobody said what it is");
+}
+
+#[test]
+fn a_client_gives_way_only_once_nothing_is_going_on() {
+    let mut c = of_release_1(Some("r1"));
+    c.on(Event::Lost);
+    c.joins(Some("r2"), 500);
+    c.sent();
+    c.input("\x1c?"); // the help is open
+    assert!(c.written.ends_with("Any key to go back."));
+    c.on(Event::Successor(successor()));
+    assert!(!c.sent().iter().any(|s| is_t(s, "DETACH")));
+    c.input("\x1b"); // which may be the start of a key
+    assert!(!c.sent().iter().any(|s| is_t(s, "DETACH")));
+    c.advance(3000);
+    assert!(c.sent().iter().any(|s| is_t(s, "DETACH")));
+    c.on(Event::Terminate);
+    assert!(c.core.done(), "leaving is leaving");
+    c.on(Event::LendDone);
+    assert!(c.core.done());
+}
+
+#[test]
+fn a_client_that_takes_anothers_place_goes_on_from_the_screen_it_left() {
+    let mut c = Client::of_release(Some("r2"));
+    c.core = Attach::new(Options { again: true, ..c.options.clone() });
+    c.on(Event::Start);
+    c.sent();
+    c.joins(Some("r2"), 200);
+    let hello = c.sent().into_iter().find(|s| is_t(s, "HELLO")).unwrap();
+    assert!(matches!(&hello, Sent::Control(h) if h["flags"]["sameScreen"] == true), "{hello:?}");
 }
 
 /// The session's state with these terminals attached.

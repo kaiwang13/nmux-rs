@@ -14,6 +14,15 @@ use crate::input::router::{Ctx, Event as RouterEvent};
 use crate::output::{ByeExtra, Chunk, ClientAdapter, ClientFlags, Clipboard, Context, Phase, Pointer};
 use crate::session::shell::ShellEvent;
 
+/// Which release a client says it is of, which says too that it gives way to another's: for whoever lists the clients.
+fn release_of(hello: &Hello) -> Option<(String, Value)> {
+    let release = hello.extra.get("release")?.as_str().filter(|r| r.len() <= MAX_RELEASE)?;
+    Some(("release".to_owned(), json!(release)))
+}
+
+/// A release's name is no longer than this.
+const MAX_RELEASE: usize = 1024;
+
 /// Terminals that left, remembered. Each one holds two pins.
 const MAX_DEPARTURES: usize = 32;
 /// The longest name a terminal may call itself.
@@ -659,7 +668,7 @@ impl Server {
                     stalled: c.adapter.stalled,
                     unresponsive: c.adapter.unresponsive,
                     last_input_at: last,
-                    extra: Map::new(),
+                    extra: release_of(&c.hello).into_iter().collect(),
                 }
             })
             .collect()

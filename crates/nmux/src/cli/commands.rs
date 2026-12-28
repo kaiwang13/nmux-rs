@@ -263,6 +263,8 @@ impl Cli {
             env: &self.io.env,
             actions: ["history".to_owned()].into_iter().chain(commands.iter().map(|(n, _)| n.clone())).collect(),
             words: &words,
+            release: None,
+            again: None,
         };
         let mut actions = |action: &str, take: &mut dyn FnMut() -> bool| {
             if action != "history" {

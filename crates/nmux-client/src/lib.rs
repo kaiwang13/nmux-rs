@@ -20,6 +20,7 @@ pub mod pager;
 pub mod question;
 pub mod reconnect;
 pub mod run;
+pub mod successor;
 pub mod termcolors;
 pub mod terminal;
 pub mod text;

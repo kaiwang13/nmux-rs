@@ -41,6 +41,7 @@ use serde_json::Value;
 use crate::fonts::{self, NerdFont, Told};
 use crate::keytable::{Action, KeySpec, KeyTable};
 use crate::reconnect::{ReconnectPolicy, RejoinPolicy};
+use crate::successor::{Offer, Successor};
 use crate::termcolors::{Colors, QUERY, is_color_reply, parse_color_replies, without_replies};
 use crate::terminal::{
     AltTracker, KEYBOARD_QUERY, KittyTracker, MOUSE_OFF, MOUSE_ON, MouseReport, MouseTracker, ProgressTracker,
@@ -123,6 +124,10 @@ pub struct Options {
     pub bar_over: bool,
     /// The terminal shows any colour, as `COLORTERM` says.
     pub truecolor: bool,
+    /// The release of the program that embeds nmux that this client is of, if it said.
+    pub release: Option<String>,
+    /// It takes the place of a client that stepped aside for it: the terminal still shows what that one left.
+    pub again: bool,
     /// Whether its font is a Nerd Font: `overlay.nerdFont`.
     pub nerd_font: NerdFont,
     /// `clients.osc52`: which of the program's clipboard writes the terminal is given, `last-typist` or `all`; none
@@ -183,6 +188,8 @@ pub enum Event<'a> {
     Take,
     /// That action is done.
     LendDone,
+    /// What came of [`Effect::FindSuccessor`].
+    Successor(Option<Successor>),
 }
 
 /// What the run loop is asked to do, in order.
@@ -205,6 +212,10 @@ pub enum Effect {
     /// Ask the session, on a connection of its own, to send away every terminal but this one, whose id this is, and answer
     /// with [`Event::KickFailed`] if it does not.
     KickOthers(String),
+    /// Ask another release how it attaches, and answer with [`Event::Successor`].
+    FindSuccessor(Vec<String>),
+    /// Hand the terminal, and this process, to that client: [`Event::LendDone`] says it did not take it.
+    Replace(Successor),
     /// The client is done, with this exit code.
     Exit(i32),
 }
@@ -335,6 +346,13 @@ pub struct Attach {
     server_buttons: bool,
     pointer: Option<Pointer>,
     truecolor: bool,
+    release: Option<String>,
+    /// It has been with a server, and of what release the last one was, if that one said.
+    been_with: bool,
+    server_release: Option<String>,
+    /// The client to take this one's place, as soon as nothing is going on; and it is being let in.
+    successor: Option<Successor>,
+    replacing: bool,
     nerd_font: NerdFont,
     /// What it said of itself, asked for the sake of that.
     told: Told,
@@ -397,7 +415,7 @@ impl Attach {
             out: OutBuf::new(),
             last_rx: Time::ZERO,
             hello_row: 0,
-            same_screen: false,
+            same_screen: o.again,
             pending_input: Vec::new(),
             received: 0,
             others: 0,
@@ -411,6 +429,11 @@ impl Attach {
             server_buttons: false,
             pointer: None,
             truecolor: o.truecolor,
+            release: o.release.clone(),
+            been_with: false,
+            server_release: None,
+            successor: None,
+            replacing: false,
             nerd_font: o.nerd_font.clone(),
             told: Told::default(),
             clipboard: o.clipboard.clone(),
@@ -515,7 +538,9 @@ impl Attach {
             Event::Tick => self.tick(now),
             Event::Take => self.take(),
             Event::LendDone => self.lend_done(now),
+            Event::Successor(found) => self.successor = found,
         }
+        self.step_aside(now);
     }
 
     // ---- the terminal ------------------------------------------------------------------------------------------------
@@ -831,6 +856,15 @@ impl Attach {
         self.phase = Phase::Lent;
         self.handed = false;
         let action = self.lend_action.take().unwrap_or_default();
+        if let Some(next) = self.successor.clone().filter(|_| self.replacing) {
+            let off = modes_off(self.screen.alt, self.kitty.depth());
+            self.write_str(&format!("{off}\x1b[?1l\x1b>"));
+            self.mouse_off();
+            self.screen.alt = false;
+            self.kitty.popped();
+            self.effects.push(Effect::Replace(next));
+            return;
+        }
         self.effects.push(Effect::Lend(action));
     }
 
@@ -851,7 +885,42 @@ impl Attach {
         self.kitty.popped();
     }
 
+    /// What release the server is of. One that is another than the server before it, and than this client, has a client this
+    /// one gives way to. A client newer than its server stays: that server is no other than it was.
+    fn offered(&mut self, offer: Option<Offer>) {
+        let release = offer.as_ref().map(|o| o.release.clone());
+        let another = std::mem::replace(&mut self.been_with, true) && self.server_release != release;
+        self.server_release = release;
+        self.successor = None;
+        let Some(offer) = offer.filter(|_| another) else { return };
+        if self.release.as_ref().is_some_and(|own| *own != offer.release) {
+            self.effects.push(Effect::FindSuccessor(offer.argv));
+        }
+    }
+
+    /// Gives way to the client of the server's release, once there is one and nothing is going on here: it leaves as it does
+    /// to lend the terminal, so that the server knows how far this one has got and has the next go on from there. What is typed
+    /// from now on waits in the terminal for that one.
+    fn step_aside(&mut self, now: Now) {
+        let busy = self.phase != Phase::Live
+            || self.overlay.is_some()
+            || self.awaiting_redraw
+            || self.pointer.is_some()
+            || self.mouse.midway
+            || self.tokenizer.deadline().is_some();
+        if busy || self.successor.is_none() {
+            return;
+        }
+        self.replacing = true;
+        self.effects.push(Effect::Reading(false));
+        self.lend(String::new(), now);
+    }
+
     fn lend_done(&mut self, now: Now) {
+        if std::mem::take(&mut self.replacing) {
+            self.successor = None; // it was not to be
+            self.effects.push(Effect::Reading(true));
+        }
         if self.handed {
             self.handed = false;
             self.write_str("\x1b[?1049l");
@@ -1154,7 +1223,7 @@ impl Attach {
                 buttons: Some(true),
                 same_screen: self.same_screen.then_some(true),
             },
-            extra: serde_json::Map::new(),
+            extra: self.release.iter().map(|r| ("release".to_owned(), Value::from(r.clone()))).collect(),
         };
         self.send_control(&Control::Hello(hello));
     }
@@ -1166,6 +1235,7 @@ impl Attach {
                 self.phase = Phase::Joining;
                 self.id = w.client_id;
                 self.server_buttons = w.buttons == Some(true);
+                self.offered(Offer::from_welcome(&w.extra));
                 self.received = 0;
                 if self.has_bar() && w.bar != Some(true) {
                     // a server from before there was a bar: the terminal keeps its last row

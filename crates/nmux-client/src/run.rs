@@ -8,9 +8,11 @@ use std::io;
 use std::os::fd::{AsFd, BorrowedFd};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, channel};
 use std::time::Instant;
 
-use nmux_io::{Conn, Interest, Reactor, ReadEnd, SourceFd, Token, UnixStream};
+use nmux_io::{Conn, Interest, Reactor, ReadEnd, SourceFd, Token, UnixStream, Waker};
 use nmux_platform::{RawMode, Signal, SignalPipe, inq, is_terminal, self_tty, window_size};
 use rustix::event::{PollFd, PollFlags, Timespec};
 use serde_json::json;
@@ -20,10 +22,12 @@ use crate::config::Config;
 use crate::ctl::control_request;
 use crate::fonts::NerdFont;
 use crate::question::{Question, Step};
+use crate::successor::{self, Successor};
 use crate::text::Words;
 
 const STDIN: Token = Token(0);
-const FIRST_CONN: usize = 1;
+const WAKER: Token = Token(1);
+const FIRST_CONN: usize = 2;
 const READ_BYTES: usize = 65_536;
 /// How long the session has to send the other terminals away. It answers at once unless it hangs, and nothing else happens
 /// here meanwhile.
@@ -96,6 +100,17 @@ pub struct Attaching<'a> {
     pub actions: Vec<String>,
     /// What it says.
     pub words: &'a Words,
+    /// Which release of the program that embeds nmux this is.
+    pub release: Option<String>,
+    /// It takes the place of another client in this terminal.
+    pub again: Option<Again>,
+}
+
+/// What a client leaves to the one that takes its place.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Again {
+    /// The terminal's modes before either: see [`RawMode::saved`].
+    pub modes: Option<[u64; 6]>,
 }
 
 /// Attaches this terminal to a session, until it detaches or the session ends. The exit code.
@@ -107,7 +122,7 @@ pub fn attach(a: &Attaching<'_>, actions: &mut Actions<'_>) -> i32 {
         eprintln!("{message}");
         return code;
     }
-    if a.env.contains_key("TMUX") || a.env.contains_key("STY") {
+    if a.again.is_none() && (a.env.contains_key("TMUX") || a.env.contains_key("STY")) {
         eprint!("{}", a.words.inside_multiplexer);
     }
     match Loop::new(a) {
@@ -223,6 +238,11 @@ struct Loop<'a> {
     buf: Vec<u8>,
     /// What the core asked while the terminal was being handed over, done once the action is.
     held: Vec<Effect>,
+    again: Option<Again>,
+    flags: AttachFlags,
+    waker: Arc<Waker>,
+    /// Another release being asked how it attaches.
+    asked: Option<Receiver<Option<Successor>>>,
 }
 
 fn stdin_fd() -> BorrowedFd<'static> {
@@ -237,6 +257,7 @@ impl<'a> Loop<'a> {
     fn new(a: &Attaching<'a>) -> io::Result<Self> {
         let mut reactor = Reactor::new()?;
         reactor.catch_signals(&[Signal::Winch, Signal::Hup, Signal::Term])?;
+        let waker = Arc::new(Waker::new(reactor.registry(), WAKER)?);
         let raw_fd = std::os::fd::AsRawFd::as_raw_fd(&stdin_fd());
         reactor.registry().register(&mut SourceFd(&raw_fd), STDIN, Interest::READABLE)?;
         let (cols, rows) = window_size(stdout_fd()).unwrap_or((0, 0));
@@ -244,6 +265,8 @@ impl<'a> Loop<'a> {
         let core = Attach::new(Options {
             name: a.name.to_owned(),
             flags: a.flags,
+            release: a.release.clone(),
+            again: a.again.is_some(),
             keys: config.keys(),
             actions: a.actions.clone(),
             rejoin_max: usize::try_from(config.count("clients", "rejoinMax")).unwrap_or(3),
@@ -280,6 +303,10 @@ impl<'a> Loop<'a> {
             gone: false,
             buf: vec![0; READ_BYTES],
             held: Vec::new(),
+            again: a.again,
+            flags: a.flags,
+            waker,
+            asked: None,
         })
     }
 
@@ -303,6 +330,11 @@ impl<'a> Loop<'a> {
             for r in ready {
                 if r.token == STDIN {
                     self.drain_stdin(r.closed || r.error, actions);
+                } else if r.token == WAKER {
+                    if let Some(found) = self.asked.take().and_then(|rx| rx.try_recv().ok()) {
+                        let now = self.reactor.now();
+                        self.core.on_event(Event::Successor(found), now);
+                    }
                 } else if r.token.0 == self.conn_token {
                     self.read_conn(&r);
                 }
@@ -354,7 +386,10 @@ impl<'a> Loop<'a> {
     fn apply(&mut self, effect: Effect, actions: &mut Actions<'_>) {
         match effect {
             Effect::Write(bytes) => self.write(&bytes),
-            Effect::Raw(true) => self.raw = RawMode::enter(stdin_fd()).ok(),
+            Effect::Raw(true) => {
+                let left = self.again.and_then(|a| a.modes).and_then(|m| RawMode::adopt(stdin_fd(), m).ok());
+                self.raw = left.or_else(|| RawMode::enter(stdin_fd()).ok());
+            }
             Effect::Raw(false) => self.raw = None,
             Effect::RawAgain => {
                 if let Some(raw) = &self.raw {
@@ -372,6 +407,22 @@ impl<'a> Loop<'a> {
             Effect::Drop(mut last) => self.drop_conn(&mut last),
             Effect::Lend(action) => self.lend(&action, actions),
             Effect::KickOthers(id) => self.kick_others(&id),
+            Effect::FindSuccessor(argv) => {
+                let (tx, rx) = channel();
+                let waker = Arc::clone(&self.waker);
+                self.asked = Some(rx);
+                std::thread::spawn(move || {
+                    let _ = tx.send(successor::find(&argv));
+                    let _ = waker.wake();
+                });
+            }
+            Effect::Replace(next) => {
+                let f = self.flags;
+                let flags = json!({ "shrink": f.shrink, "allowSetup": f.allow_setup, "view": f.view });
+                next.take_over(&flags, self.raw.as_ref().map(RawMode::saved));
+                let now = self.reactor.now();
+                self.core.on_event(Event::LendDone, now);
+            }
             Effect::Exit(code) => self.exit = Some(code),
         }
     }
