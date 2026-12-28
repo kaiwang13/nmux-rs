@@ -297,6 +297,7 @@ impl Server {
             tips: if old { &without } else { &keys.tips },
             truecolor: c.hello.flags.truecolor(),
         };
+        let todo = if old { self.messages.attach_again(&name) } else { Default::default() };
         let cols = c.adapter.cols as usize;
         if !self.config.overlay.buttons {
             return bar_line(&info, cols);
@@ -308,6 +309,7 @@ impl Server {
             pointer: c.ambient.pointer.as_ref(),
             motion: c.ambient.motion.as_ref(),
             done: c.ambient.done.as_ref().map(|(said, _)| said.as_str()),
+            todo: if old { &todo } else { &[] },
         };
         let (line, buttons) = button_line(&info, &with, cols);
         if let Some(c) = self.clients.get_mut(&conn) {

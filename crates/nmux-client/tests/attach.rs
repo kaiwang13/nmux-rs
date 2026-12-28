@@ -864,6 +864,28 @@ fn a_click_does_what_the_key_does_and_gives_the_mouse_back() {
 }
 
 #[test]
+fn the_key_for_the_buttons_pressed_while_the_terminal_is_joining_waits_until_it_has() {
+    for (presses, on) in [(1, true), (2, false)] {
+        let mut c = Client::with_buttons("");
+        c.on(Event::Lost);
+        c.advance(500);
+        c.on(Event::Connected(&Identity::default()));
+        c.sent();
+        c.written.clear();
+        for _ in 0..presses {
+            c.input("\x1cb");
+        }
+        assert!(c.sent().is_empty() && c.written.is_empty(), "neither said nor refused yet");
+        c.control(Control::Welcome(Welcome { bar: Some(true), buttons: Some(true), ..welcome() }));
+        c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+        assert_eq!(c.sent(), []);
+        c.control(Control::SnapshotEnd);
+        let said = if on { vec![pointer(true, None, false)] } else { Vec::new() };
+        assert_eq!(c.sent(), said, "{presses}");
+    }
+}
+
+#[test]
 fn a_button_that_goes_away_under_the_mouse_takes_its_click_with_it() {
     let mut c = Client::pointing("");
     c.mouse(0, 20, 24, 'M');

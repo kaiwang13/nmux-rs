@@ -345,6 +345,8 @@ pub struct Attach {
     /// And it is a bar of buttons.
     server_buttons: bool,
     pointer: Option<Pointer>,
+    /// The key for that was pressed while this was joining.
+    point_due: bool,
     truecolor: bool,
     release: Option<String>,
     /// It has been with a server, and of what release the last one was, if that one said.
@@ -428,6 +430,7 @@ impl Attach {
             server_bar: true,
             server_buttons: false,
             pointer: None,
+            point_due: false,
             truecolor: o.truecolor,
             release: o.release.clone(),
             been_with: false,
@@ -1007,9 +1010,11 @@ impl Attach {
     // ---- the bar's buttons -------------------------------------------------------------------------------------------
 
     /// The bar's buttons have the mouse, once the server has said where they are. With no bar of buttons there, the terminal
-    /// rings.
+    /// rings. While this is joining it waits until it has, as what is typed does.
     fn point(&mut self) {
-        if self.phase == Phase::Live && self.has_bar() && self.server_buttons {
+        if matches!(self.phase, Phase::Measuring | Phase::Connecting | Phase::Joining) {
+            self.point_due = !self.point_due; // the key again takes it back
+        } else if self.phase == Phase::Live && self.has_bar() && self.server_buttons {
             self.pointer = Some(Pointer::default());
             self.say_pointer();
         } else {
@@ -1280,6 +1285,9 @@ impl Attach {
                 let pending = std::mem::take(&mut self.pending_input);
                 if !pending.is_empty() && self.connected {
                     let _ = self.out.frame(FrameType::Input, &pending);
+                }
+                if std::mem::take(&mut self.point_due) {
+                    self.point();
                 }
             }
             Control::State(state) => {

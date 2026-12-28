@@ -91,7 +91,8 @@ Only here: `overlay.nerdFont` is whether a client's terminal shows a Nerd Font's
 (XTVERSION: Ghostty, WezTerm, kitty from 0.36), and for one that looks like one of `overlay.nerdFontIn`: its name and the
 shape of its cells (XTWINOPS 14 over its columns and rows), which is its font's, so that the same terminal without the font
 is another. `nmux __terminal` says what the one it runs in looks like. Any other has the plain bar. A client says in HELLO
-that it knows of `buttons`; one that does not is not told of the key that has them take the mouse.
+that it knows of `buttons`; one that does not is not told of the key that has them take the mouse, and its bar says instead
+that it is to attach again (`attachAgain`, `attachAgainShort`).
 
 Only here: a client gives way to another release's when its session goes on under that one. The program that embeds nmux
 says which release it is (`release` in the spec `nmux __attach` takes) and, in what its controller adds to WELCOME, which

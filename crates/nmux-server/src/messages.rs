@@ -194,6 +194,15 @@ impl Messages {
         self.text("defaultKickedBy", &[], || "kick".into())
     }
 
+    /// To a terminal whose client is from before the server's version, which it gets by attaching again: at length, and in two
+    /// words.
+    pub fn attach_again(&self, name: &str) -> [String; 2] {
+        [
+            self.text("attachAgain", &[("name", name)], || "New version: detach and attach again".into()),
+            self.text("attachAgainShort", &[], || "Attach again".into()),
+        ]
+    }
+
     /// To a terminal that has had this many others sent away.
     pub fn sent_away(&self, n: usize) -> String {
         if n == 1 {

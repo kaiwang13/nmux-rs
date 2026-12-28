@@ -371,6 +371,19 @@ fn what_has_been_done_is_said_at_the_left_unless_the_mouse_is_over_a_button_or_t
 }
 
 #[test]
+fn what_there_is_to_do_is_said_at_the_length_there_is_room_for() {
+    let todo = ["New version: detach and attach again".to_owned(), "Attach again".to_owned()];
+    let text = |cols: usize, done: Option<&str>| {
+        drawn("api", true, 1, &ButtonInfo { todo: &todo, done, nerd_icons: Some(&[]), ..ButtonInfo::default() }, cols).0
+    };
+    assert!(text(130, None).starts_with("(ccs) ↻ New version: detach and attach again  "), "{:?}", text(130, None));
+    assert!(text(130, Some("Detached 1")).starts_with("(ccs) ✓ Detached 1  "), "what has just been done goes first");
+    let kinds: Vec<_> = (30..130).map(|cols| text(cols, None)).collect();
+    assert!(kinds.iter().any(|t| t.starts_with("(ccs) ↻ Attach again  ")));
+    assert!(kinds.iter().any(|t| t.starts_with("(ccs) api")), "there is no room for either in some");
+}
+
+#[test]
 fn a_button_s_colour_follows_the_mouse_to_it_and_leaves_the_one_it_came_from() {
     let of = |to: Option<&str>, motion: Option<Motion>, truecolor: bool| {
         let pointer = Pointer { at: to.map(str::to_owned), held: false };

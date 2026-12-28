@@ -41,6 +41,8 @@ pub struct ButtonInfo<'a> {
     pub motion: Option<&'a Motion>,
     /// What has just been done for this terminal, said at the left where there is room for it.
     pub done: Option<&'a str>,
+    /// What its user is to do, said there all the time: the first of these there is room for.
+    pub todo: &'a [String],
 }
 
 /// A change of the bar that takes a few pictures. After the last the bar is as it stays.
@@ -108,6 +110,8 @@ const CHIP: Rgb = Rgb(38, 66, 79);
 const STOP: Rgb = Rgb(26, 105, 107);
 /// Where a light passes over them.
 const WAVE: Rgb = Rgb(70, 161, 154);
+/// For what there is to do.
+const AMBER: Rgb = Rgb(252, 211, 77);
 /// For what sends someone away: its icon, and the button under the mouse.
 const ROSE: Rgb = Rgb(253, 164, 175);
 const RED: Rgb = Rgb(225, 29, 72);
@@ -417,6 +421,9 @@ pub fn button_line(info: &BarInfo<'_>, with: &ButtonInfo<'_>, cols: usize) -> (S
     } else if let Some(done) = with.done.filter(|d| over.is_none() && line.at + 3 + wide(d) + APART <= chip) {
         line.put(bold(on_bar(MINT)), " ✓ ");
         line.put(on_bar(LIGHT), done);
+    } else if let Some(todo) = with.todo.iter().find(|t| over.is_none() && line.at + 3 + wide(t) + APART <= chip) {
+        line.put(bold(on_bar(AMBER)), " ↻ ");
+        line.put(on_bar(WHITE), todo);
     } else {
         let name = cut(info.name, room.saturating_sub(taken(&tips, hint.as_ref(), shape)));
         line.put(bold(on_bar(WHITE)), &format!(" {name}"));

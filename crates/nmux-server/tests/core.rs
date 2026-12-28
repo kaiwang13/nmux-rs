@@ -1381,7 +1381,7 @@ fn when_a_terminal_last_left_is_kept_and_a_session_taken_over_is_as_old_as_it_wa
 }
 
 #[test]
-fn a_client_from_before_there_were_buttons_is_not_told_of_the_key_for_them() {
+fn a_client_from_before_there_were_buttons_is_told_to_attach_again_and_not_of_the_key_for_them() {
     let mut h = with_buttons();
     let conn = h.conn();
     let flags = Flags { bar: Some(true), truecolor: Some(true), ..Flags::default() };
@@ -1392,6 +1392,10 @@ fn a_client_from_before_there_were_buttons_is_not_told_of_the_key_for_them() {
     let mut term = nmux_term::Terminal::new(60, 21, 1000);
     seen(&mut h, conn, &mut term);
     assert!(row(&term, 20).contains("detach ^Z") && !row(&term, 20).contains("Alt+M"), "{:?}", row(&term, 20));
+    assert!(row(&term, 20).starts_with(" nmux  ↻ Attach again  "), "{:?}", row(&term, 20));
+    h.tick(60_000);
+    seen(&mut h, conn, &mut term);
+    assert!(row(&term, 20).starts_with(" nmux  ↻ Attach again  "), "it stays: {:?}", row(&term, 20));
 }
 
 #[test]
