@@ -431,14 +431,15 @@ pub fn main_screen(emulator: &Emulator, tracker: &Tracker) -> MainScreen {
     MainScreen { top, rows, cursor_row: (b.base_y() + b.cursor_y()).saturating_sub(top), cursor_col: b.cursor_x() }
 }
 
-/// What puts the cursor, the pen and the cursor's visibility back as they were, after nmux has drawn something.
-pub fn put_back(emulator: &Emulator, tracker: &Tracker) -> String {
+/// What puts the cursor, the pen and the cursor's visibility back as they were, after nmux has drawn something, on a terminal
+/// whose row for it, from 1, is this one.
+pub fn put_back(emulator: &Emulator, tracker: &Tracker, row: usize) -> String {
     let s = main_screen(emulator, tracker);
     let mut o = String::from("\x1b[0m");
     for p in tracker.pen.lists() {
         let _ = write!(o, "\x1b[{p}m");
     }
-    cup(&mut o, s.cursor_row + 1, s.cursor_col + 1);
+    cup(&mut o, row, s.cursor_col + 1);
     if tracker.modes.raw(25) != 2 {
         o.push_str("\x1b[?25h");
     }
@@ -580,6 +581,43 @@ fn draw_on(emulator: &Emulator, tracker: &Tracker, rows: usize, cols: usize, lin
     o
 }
 
+/// For a terminal that has just got shorter, with nmux's bar on the row below the `rows` it has left for the session: what puts
+/// its cursor, which was on `row`, where output goes on as it did. The terminal has cut the rows below its cursor, the bar's
+/// among them, and then sent those at its top into its scrollback until the cursor's was its last. That one is the bar's now, so
+/// one more goes up; and it has forgotten its scroll region.
+pub fn shortened(emulator: &Emulator, tracker: &Tracker, rows: usize, row: usize) -> String {
+    let mut o = String::new();
+    if row > rows {
+        cup(&mut o, rows + 1, 1);
+        o.push_str("\x1b[0m\n");
+    }
+    bar_region(&mut o, rows);
+    o.push_str(&put_back(emulator, tracker, row.min(rows)));
+    o
+}
+
+/// The main screen written over a terminal's `rows`, which are no fewer than its own, for one whose rows are not known to be
+/// the emulator's any more, as after a change of size: on the last of them, where it is taken to be, with the lines before it
+/// above. Nothing reaches the terminal's scrollback. With nmux's `bar` on the row below them, the scroll region that ends above
+/// it is stated too: a terminal forgets it when it changes size.
+pub fn redraw_on(emulator: &Emulator, tracker: &Tracker, rows: usize, bar: bool) -> Vec<u8> {
+    let s = main_screen(emulator, tracker);
+    let above = rows.saturating_sub(s.rows);
+    let from = s.top.saturating_sub(above);
+    let blank = above - (s.top - from);
+    let mut o = String::from("\x1b[?25l\x1b[0m");
+    if bar {
+        bar_region(&mut o, rows);
+    }
+    for row in 1..=blank {
+        cup(&mut o, row, 1);
+        o.push_str("\x1b[2K");
+    }
+    place_rows(&mut o, &emulator.normal(), from, s.top + s.rows, blank + 1, Some(emulator.cols()));
+    o.push_str(&put_back(emulator, tracker, above + s.cursor_row + 1));
+    o.into_bytes()
+}
+
 /// The main screen written over where it is, for a terminal that shows it already and is exactly its size. Nothing
 /// reaches the terminal's scrollback except `line_above`, which goes in by scrolling once, as a line of its own.
 pub fn redraw(emulator: &Emulator, tracker: &Tracker, line_above: Option<&str>) -> Vec<u8> {
@@ -593,6 +631,6 @@ pub fn redraw(emulator: &Emulator, tracker: &Tracker, line_above: Option<&str>) 
         o.push('\n');
     }
     place_rows(&mut o, &emulator.normal(), s.top, s.top + s.rows, 1, None);
-    o.push_str(&put_back(emulator, tracker));
+    o.push_str(&put_back(emulator, tracker, s.cursor_row + 1));
     o.into_bytes()
 }

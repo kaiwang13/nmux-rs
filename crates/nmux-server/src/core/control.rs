@@ -260,6 +260,7 @@ impl Server {
             },
             ping: PingPolicy { interval_ms: self.config.clients.ping_ms, timeout_ms: self.config.clients.stall_ms },
             bar: bar.then_some(true),
+            buttons: (bar && self.config.overlay.buttons).then_some(true),
         })
     }
 

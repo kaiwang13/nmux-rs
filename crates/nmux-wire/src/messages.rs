@@ -60,6 +60,18 @@ pub enum Control {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         keyboard: Option<u8>,
     },
+    /// The mouse is on the buttons of nmux's bar now, or no longer (`on`). Answered with [`Control::ButtonsAt`]. A server
+    /// whose bar has none, or from before there were any, takes no notice.
+    Buttons {
+        /// The terminal reports the mouse, and the bar's buttons are for clicking.
+        on: bool,
+        /// The action of the button the mouse is over.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        at: Option<String>,
+        /// It is held down there.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        held: Option<bool>,
+    },
     // ---- ctl.sock, from the server ------------------------------------------------------------------------------------
     /// The answer to a HELLO that is let in.
     Welcome(Welcome),
@@ -100,6 +112,12 @@ pub enum Control {
     SnapshotEnd,
     /// A redraw of the screen starts.
     ResyncBegin,
+    /// Where the buttons of this terminal's bar are, on its last row, after [`Control::Buttons`] and whenever they move while
+    /// the mouse is on them. None: the bar is not there now.
+    ButtonsAt {
+        /// From the left.
+        buttons: Vec<BarButton>,
+    },
     // ---- either socket, either way ------------------------------------------------------------------------------------
     /// Asks for a [`Control::Pong`] with the same `seq`.
     Ping {
@@ -435,6 +453,21 @@ pub struct Welcome {
     /// client then keeps its last row.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bar: Option<bool>,
+    /// And the bar is one of buttons, which can be clicked: see [`Control::Buttons`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub buttons: Option<bool>,
+}
+
+/// A button of nmux's bar, and where it is.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct BarButton {
+    /// What it does: an action of the client's, as a key's is.
+    pub action: String,
+    /// Its first column, from 1.
+    pub from: u32,
+    /// Its last.
+    pub to: u32,
 }
 
 /// The size rules a server applies.

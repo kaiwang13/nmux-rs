@@ -3,8 +3,12 @@
 //! it speaks that protocol at all, whether it shows a task's progress, what turns everything a program set off again, and
 //! the cursor report it answers with.
 
+use std::fmt::Write as _;
+
 use nmux_vt::kitty::{self, Stack};
 use nmux_vt::osc;
+use nmux_vt::seq::dec_private;
+use nmux_vt::{Kind, Lexer, ModeState};
 
 const ALT_MODES: [&[u8]; 3] = [b"47", b"1047", b"1049"];
 
@@ -82,6 +86,107 @@ pub fn detach_bytes(rows: u32, alt: bool, kitty_depth: usize, bar: bool) -> Stri
 /// What takes nmux's bar off a terminal `rows` tall, its row given back, with the cursor where it was.
 pub fn bar_gone(rows: u32) -> String {
     format!("\x1b7\x1b[r\x1b[{rows};1H\x1b[2K\x1b8")
+}
+
+/// What the mouse did, as a terminal says it (`CSI < button ; column ; row M`, or `m` for a button let go of).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MouseReport {
+    /// Which button, with what else was going on, as bits.
+    pub button: u32,
+    /// The column, from 1; 0 for one outside the terminal.
+    pub col: u32,
+    /// The row, from 1; 0 for one outside the terminal.
+    pub row: u32,
+    /// The button was let go of.
+    pub up: bool,
+}
+
+impl MouseReport {
+    const MOVED: u32 = 32;
+    /// The wheel, and buttons past it.
+    const OTHER: u32 = 64 | 128;
+
+    /// The mouse moved, with a button down or with none.
+    pub fn moved(self) -> bool {
+        self.button & Self::MOVED != 0
+    }
+
+    /// The button is the left one, of a report that is of a button.
+    pub fn left(self) -> bool {
+        self.button & (3 | Self::MOVED | Self::OTHER) == 0
+    }
+}
+
+/// Input that is one report of the mouse in SGR's form, whole.
+pub fn mouse_report(bytes: &[u8]) -> Option<MouseReport> {
+    let body = bytes.strip_prefix(b"\x1b[<")?;
+    let (last, numbers) = body.split_last()?;
+    let up = match last {
+        b'M' => false,
+        b'm' => true,
+        _ => return None,
+    };
+    let numbers = std::str::from_utf8(numbers).ok()?;
+    // a drag that leaves the terminal can be at a negative place
+    let mut parts =
+        numbers.split(';').map(|n| n.parse::<i64>().ok().map(|n| u32::try_from(n.max(0)).unwrap_or(u32::MAX)));
+    let report = MouseReport { button: parts.next()??, col: parts.next()??, row: parts.next()??, up };
+    parts.next().is_none().then_some(report)
+}
+
+/// Has the terminal report the mouse to nmux, moves with no button down too. One that cannot report moves reports clicks.
+pub const MOUSE_ON: &str = "\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h";
+/// The terminal reports the mouse to nobody.
+pub const MOUSE_OFF: &str = "\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l";
+/// How the mouse is reported, and in what form.
+const MOUSE_MODES: [u32; 6] = [9, 1000, 1002, 1003, 1006, 1016];
+
+/// How relayed output has the terminal report the mouse, so that nmux can have it for a while and put that back.
+#[derive(Debug, Default)]
+pub struct MouseTracker {
+    lexer: Lexer,
+    modes: ModeState,
+    /// The output so far ends in the middle of a sequence, where nothing else may be written.
+    pub midway: bool,
+}
+
+impl MouseTracker {
+    /// Takes in more output: whether it said anything of the mouse.
+    pub fn feed(&mut self, buf: &[u8]) -> bool {
+        let modes = &mut self.modes;
+        let mut said = false;
+        self.midway = !self.lexer.feed(buf, |t| {
+            said |= matches!(t.kind, Kind::Esc { intermediates: b"", final_byte: b'c' })
+                || dec_private(&t).is_some_and(|d| d.modes().any(|m| MOUSE_MODES.contains(&m)));
+            modes.apply(&t);
+        });
+        said
+    }
+
+    /// The terminal was told to report it to nobody.
+    pub fn off(&mut self) {
+        self.modes = ModeState::default();
+    }
+
+    /// What undoes [`MOUSE_ON`]: the mouse as the program has it.
+    pub fn back(&self) -> String {
+        let mut s = MOUSE_OFF.to_owned();
+        for m in MOUSE_MODES.into_iter().filter(|&m| self.modes.state(m) == 1) {
+            let _ = write!(s, "\x1b[?{m}h");
+        }
+        s
+    }
+
+    /// Whether the program asked to be told this. Reports nmux asked for are still on their way when it has stopped asking.
+    pub fn wants(&self, m: MouseReport) -> bool {
+        let on = |mode: u32| self.modes.state(mode) == 1;
+        let button = m.button & 3 != 3;
+        (on(1006) || on(1016))
+            && (on(1003)
+                || (on(1002) && (!m.moved() || button))
+                || (on(1000) && !m.moved())
+                || (on(9) && !m.moved() && !m.up))
+    }
 }
 
 /// The kitty keyboard flags in relayed output (`CSI > flags u`, `CSI < n u`, `CSI = flags ; how u`), so that detaching pops

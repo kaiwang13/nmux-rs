@@ -27,7 +27,7 @@ pub use framing::{
 pub use holder_wire::{ChildInfo, HHello, Lflag, Ring, name_of_state};
 pub use layout::{Layout, LayoutError, segment};
 pub use messages::{
-    Bye, ClientInfo, Colors, Control, ErrorMessage, Event, Exit, Extra, Flags, Hello, PingPolicy, Policy, Res, Resized,
-    Resume, Size, State, Welcome,
+    BarButton, Bye, ClientInfo, Colors, Control, ErrorMessage, Event, Exit, Extra, Flags, Hello, PingPolicy, Policy,
+    Res, Resized, Resume, Size, State, Welcome,
 };
 pub use proto::{CTL_PROTO, Data, HOLDER_PROTO, Write, decode_data, decode_write, encode_data, encode_write};

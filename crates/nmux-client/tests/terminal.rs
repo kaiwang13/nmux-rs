@@ -3,7 +3,7 @@
 
 use nmux_client::reconnect::{ReconnectPolicy, RejoinPolicy};
 use nmux_client::termcolors::{Colors, is_color, is_color_reply, parse_color_replies, without_replies};
-use nmux_client::terminal::{KittyTracker, detach_bytes, parse_cpr, without_keyboard_reply};
+use nmux_client::terminal::{KittyTracker, MouseReport, detach_bytes, mouse_report, parse_cpr, without_keyboard_reply};
 use nmux_client::text::{Leaving, Words, help};
 use nmux_io::Time;
 use serde_json::json;
@@ -194,4 +194,26 @@ fn a_program_that_embeds_nmux_says_what_it_says_in_its_own_words() {
         w.precheck(false, true, None).map(|(_, m)| m).as_deref(),
         Some("acme: attach needs an interactive terminal (stdin and stdout must both be a TTY)")
     );
+}
+
+#[test]
+fn a_report_of_the_mouse_is_read_whole_or_not_at_all() {
+    let m = |button, col, row, up| Some(MouseReport { button, col, row, up });
+    assert_eq!(mouse_report(b"\x1b[<0;12;3M"), m(0, 12, 3, false));
+    assert_eq!(mouse_report(b"\x1b[<35;500;200m"), m(35, 500, 200, true));
+    assert_eq!(mouse_report(b"\x1b[<32;-3;7M"), m(32, 0, 7, false), "a drag past the edge");
+    let bad: [&[u8]; 9] = [
+        b"\x1b[<0;12M",
+        b"\x1b[<0;1;2;3M",
+        b"\x1b[<M",
+        b"\x1b[<;;M",
+        b"\x1b[<0;1;2",
+        b"\x1b[M !!",
+        b"\x1b[A",
+        b"a",
+        b"",
+    ];
+    for b in bad {
+        assert_eq!(mouse_report(b), None, "{b:?}");
+    }
 }

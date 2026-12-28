@@ -131,6 +131,13 @@ impl KeyTable {
         Action::Program
     }
 
+    /// Whether a key is Escape, by itself.
+    pub fn is_escape(kind: InputKind, seq: &str) -> bool {
+        kind == InputKind::LoneEsc
+            || (kind == InputKind::Seq
+                && decode_input_token(seq, &mut KeyState::default()).iter().any(|ev| classify(ev) == KeyClass::Esc))
+    }
+
     /// Whether a key asks a client that is only waiting to give up: Ctrl+C or Ctrl+D.
     pub fn is_interrupt(kind: InputKind, seq: &str) -> bool {
         if !matches!(kind, InputKind::Seq | InputKind::LoneEsc) {

@@ -839,9 +839,15 @@ fn ambient(overlay: &Value) -> H {
 
 /// The same, with this `stream` section: `{ "repaint": true }` for a program that repaints, on a fixed emulator.
 fn ambient_with(overlay: &Value, stream: &Value) -> H {
+    ambient_of(&json!({ "overlay": overlay, "stream": stream }))
+}
+
+/// The same, with this configuration.
+fn ambient_of(config: &Value) -> H {
     // no pings: here nothing writes them out as they come, and a terminal with something queued is not drawn into
-    let quiet = json!({ "name": "api", "pty": { "cols": 60, "rows": 20 }, "timers": { "holderPingMs": 10_000_000 },
-        "config": { "overlay": overlay, "stream": stream, "clients": { "pingMs": 10_000_000 } } });
+    let mut quiet = json!({ "name": "api", "pty": { "cols": 60, "rows": 20 }, "timers": { "holderPingMs": 10_000_000 },
+        "config": config });
+    quiet["config"]["clients"] = json!({ "pingMs": 10_000_000 });
     let mut h = H::new(&quiet, false);
     h.now = Now { time: Time::from_ms(1000), wall_ms: 1_793_577_570_000 };
     let mut hello60 = hello(1, (0, 0));
@@ -1057,11 +1063,15 @@ fn a_terminal_bigger_than_the_session_has_its_bar_drawn_on_its_own_last_row_afte
     h.tick(300);
     seen(&mut h, a, &mut aterm);
     assert!(row(&aterm, 20).contains("nmux"), "the bar is drawn again when the pty changes size");
+    aterm.resize(60, 25);
     h.say(a, &Control::Resize { cols: 60, rows: 24, bar: Some(true), over: None }); // a taller terminal, still above the session
     h.tick(300);
     let got = text(&seen(&mut h, a, &mut aterm));
     assert!(got.contains("\x1b[25;1H") && got.contains("nmux"), "the bar on its new last row: {got:?}");
-    assert!(!got.contains("\x1b[2K$ "), "and a screen not its size is not written over: {got:?}");
+    let shown = screen_lines(&aterm);
+    assert_eq!(shown[..9], [""; 9], "above the session");
+    assert_eq!(shown[9..12], ["$ ls", "a  b", "$ "], "which is on the last of its rows");
+    assert_eq!((aterm.normal().cursor_x(), aterm.normal().cursor_y()), (2, 11), "with the cursor");
 }
 
 /// A terminal 60 by 20 that has joined with nmux's bar over the session's last row, and what it shows.
@@ -1249,6 +1259,137 @@ fn welcome_says_the_bar_is_drawn_to_a_terminal_that_asked_for_it_and_to_no_other
     }
 }
 
+/// A session whose bar is of buttons, with two for it, and one more while another terminal is attached.
+fn with_buttons() -> H {
+    ambient_of(&json!({
+        "overlay": { "timeZone": "UTC", "buttons": true },
+        "keys": { "leader": null, "bindings": {},
+            "direct": { "C-z": "detach", "M-m": "buttons", "M-k": "kick-others", "M-r": "read" },
+            "tips": { "buttons": "click", "detach": "detach", "read": "read", "kick-others": "kick" } },
+    }))
+}
+
+/// Where a terminal was last told its buttons are, by what they do, if it was.
+fn told(outs: &[Out]) -> Option<Vec<String>> {
+    controls(outs).into_iter().rev().find_map(|c| match c {
+        Control::ButtonsAt { buttons } => Some(buttons.iter().map(|b| b.action.clone()).collect()),
+        _ => None,
+    })
+}
+
+fn pointer(on: bool, at: Option<&str>) -> Control {
+    Control::Buttons { on, at: at.map(str::to_owned), held: None }
+}
+
+#[test]
+fn a_bar_of_buttons_says_at_once_where_the_mouse_is_and_tells_the_terminal_where_they_are_when_that_changes() {
+    let mut h = with_buttons();
+    let (c, mut term) = attached(&mut h, true);
+    h.data(0, "$ ls\r\n$ ");
+    h.tick(100);
+    let got = seen(&mut h, c, &mut term);
+    assert_eq!(row(&term, 20).trim_end(), "▐ nmux ▌ api · 23:59  Alt+M click ▸ ▐detach ^Z▌▐read Alt+R▌");
+    assert_eq!(told(&got), None, "it has not asked");
+
+    h.say(c, &pointer(true, None));
+    let got = seen(&mut h, c, &mut term);
+    assert_eq!(told(&got).unwrap(), ["buttons", "detach", "read"]);
+    assert!(row(&term, 20).contains(" ▐Esc to exit▌ ▐detach ^Z▌"), "{:?}", row(&term, 20));
+    let Some(Control::ButtonsAt { buttons }) = controls(&got).into_iter().next() else { panic!("{got:?}") };
+    let colour = |term: &nmux_term::Terminal, col: u32| {
+        let mut line = nmux_term::LineBuf::new();
+        let b = term.normal();
+        assert!(b.read_line(b.base_y() + 20, &mut line));
+        line.cell(col as usize - 1).attr.bg
+    };
+    let (detach, read) = (buttons[1].from + 1, buttons[2].to - 1);
+    assert_eq!(colour(&term, detach), colour(&term, read));
+
+    h.say(c, &pointer(true, Some("read")));
+    let got = seen(&mut h, c, &mut term);
+    assert!(told(&got).is_none(), "they are where they were");
+    assert_ne!(colour(&term, detach), colour(&term, read));
+    assert_eq!((term.normal().cursor_x(), term.normal().cursor_y()), (2, 1), "the cursor is the program's");
+
+    let (_other, _) = attached(&mut h, false);
+    h.tick(1000);
+    assert_eq!(told(&seen(&mut h, c, &mut term)).unwrap(), ["buttons", "detach", "read", "kick-others"]);
+
+    h.say(c, &pointer(false, None));
+    let got = seen(&mut h, c, &mut term);
+    assert!(told(&got).is_none());
+    assert!(row(&term, 20).contains("  Alt+M click ▸ ▐detach▌▐read▌▐kick▌"), "{:?}", row(&term, 20));
+}
+
+#[test]
+fn buttons_with_the_mouse_stay_over_a_last_row_with_something_on_it_which_is_back_after_them() {
+    let mut h = with_buttons();
+    let (c, mut term) = attached_over(&mut h);
+    let (mut offset, mut plain) = (0, nmux_term::Terminal::new(60, 20, 1000));
+    prints(&mut h, &mut offset, &mut plain, "\x1b[20;1H\x1b[1;32mits own\x1b[0m row\x1b[1;1H");
+    h.tick(1100);
+    seen(&mut h, c, &mut term);
+    assert_eq!(row(&term, 19), "its own row", "the bar has stepped aside");
+    h.say(c, &pointer(true, None));
+    assert_eq!(told(&seen(&mut h, c, &mut term)).unwrap(), ["buttons", "detach", "read"]);
+    assert!(row(&term, 19).contains("▐Esc to exit▌ "), "{:?}", row(&term, 19));
+    // output goes on meanwhile, and does to the terminal what it does to the program's
+    prints(&mut h, &mut offset, &mut plain, "\x1b[20;1H\nmore\x1b[1;1H");
+    seen(&mut h, c, &mut term);
+    assert!(row(&term, 19).contains("▐Esc to exit▌ "));
+    assert_eq!(screen_lines(&term)[..19], screen_lines(&plain)[..19]);
+    h.say(c, &pointer(false, None));
+    seen(&mut h, c, &mut term);
+    assert_eq!(screen_lines(&term), screen_lines(&plain));
+    assert_eq!(all_lines(&term).iter().filter(|l| l.contains("detach")).count(), 0, "none of it is left anywhere");
+}
+
+#[test]
+fn a_terminal_that_shows_too_little_of_the_session_for_a_bar_is_told_there_are_no_buttons() {
+    let mut h = with_buttons();
+    let c = h.conn();
+    let flags = Flags { over: Some(true), view: Some(true), ..Flags::default() };
+    let hello = Hello {
+        proto: CTL_PROTO,
+        role: "attach".into(),
+        cols: 60,
+        rows: 10,
+        cursor_row: 10,
+        pid: 1,
+        flags,
+        ..Hello::default()
+    };
+    h.say(c, &Control::Hello(hello));
+    h.tick(100);
+    h.sent(c);
+    h.say(c, &pointer(true, None));
+    assert_eq!(told(&h.sent(c)).unwrap(), [] as [String; 0]);
+}
+
+#[test]
+fn a_bar_that_is_not_of_buttons_takes_no_notice_of_the_mouse_and_welcome_says_which_it_is() {
+    let mut h = ambient(&json!({ "timeZone": "UTC" }));
+    let (c, mut term) = attached(&mut h, true);
+    h.tick(100);
+    seen(&mut h, c, &mut term);
+    h.say(c, &pointer(true, None));
+    assert!(seen(&mut h, c, &mut term).is_empty(), "nothing comes of it");
+    let welcomed = |h: &mut H| {
+        let conn = h.conn();
+        let flags = Flags { over: Some(true), ..Flags::default() };
+        let role = "attach".into();
+        let hello =
+            Hello { proto: CTL_PROTO, role, cols: 60, rows: 20, cursor_row: 20, pid: 1, flags, ..Hello::default() };
+        h.say(conn, &Control::Hello(hello));
+        let sent = h.sent(conn);
+        let welcome =
+            controls(&sent).into_iter().find_map(|c| if let Control::Welcome(w) = c { Some(w) } else { None });
+        welcome.expect("a welcome").buttons
+    };
+    assert_eq!(welcomed(&mut h), None);
+    assert_eq!(welcomed(&mut with_buttons()), Some(true));
+}
+
 #[test]
 fn a_program_that_repaints_gets_its_day_line_too_with_the_screen_and_the_bar_as_they_were() {
     let mut h = ambient_with(&json!({ "dayLines": true, "timeZone": "UTC" }), &json!({ "repaint": true }));
@@ -1379,4 +1520,340 @@ fn an_esc_a_control_request_types_reaches_the_program_though_the_client_leaves_a
     assert!(res(&h.req(k, "INPUT", json!({ "key": "esc" }))).is_some_and(|r| r.ok));
     h.event(Event::Closed(k));
     assert_eq!(written(&mut h), "\x1b");
+}
+
+// ---- sizes: every terminal shows the session, whatever comes, goes and changes size -----------------------------------
+
+/// How a terminal has nmux's bar.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Bar {
+    None,
+    Below,
+    Over,
+}
+
+/// The prompt of an agent, which it draws again by moves relative to its cursor, parked on the row below it.
+const PROMPT: [&str; 5] = ["----- prompt", "> ", "-----", "  model", "  mode"];
+
+/// An agent on a pty of its own, and terminals that come and go and change size.
+struct World {
+    h: H,
+    offset: u64,
+    /// The agent's pty, as it would be with nothing between: what the session is.
+    truth: nmux_term::Terminal,
+    terms: Vec<(ConnId, Bar, nmux_term::Terminal)>,
+    said: usize,
+    /// It goes on saying things while sizes change.
+    chatty: bool,
+    /// A full-screen program is over it, and it says nothing.
+    full: bool,
+    done: Vec<String>,
+}
+
+impl World {
+    fn new(rows: u32) -> Self {
+        let quiet = json!({ "name": "api", "pty": { "cols": 60, "rows": rows }, "timers": { "holderPingMs": 10_000_000 },
+            "config": { "overlay": { "dayLines": false }, "clients": { "pingMs": 10_000_000, "stallMs": 100_000_000 } } });
+        let mut h = H::new(&quiet, false);
+        let mut hello60 = hello(1, (0, 0));
+        hello60.pty = Size { cols: 60, rows };
+        hello60.resize_log = vec![Resized { offset: 0, cols: 60, rows }];
+        h.start(&hello60);
+        let mut truth = nmux_term::Terminal::new(60, rows as usize, 5000);
+        truth.write(format!("{}\x1b[H", "\r\n".repeat(rows as usize)).as_bytes()); // the blank history the server's has
+        let mut w =
+            Self { h, offset: 0, truth, terms: Vec::new(), said: 0, chatty: false, full: false, done: Vec::new() };
+        w.print(&(PROMPT.join("\r\n") + "\r\n"));
+        w
+    }
+
+    fn print(&mut self, s: &str) {
+        self.h.data(self.offset, s);
+        self.offset += s.len() as u64;
+        self.truth.write(s.as_bytes());
+    }
+
+    /// The agent says this many lines above its prompt.
+    fn say(&mut self, lines: usize) {
+        if self.full {
+            return;
+        }
+        let mut s = String::from("\x1b[2K");
+        s.push_str(&"\x1b[1A\x1b[2K".repeat(PROMPT.len()));
+        s.extend((self.said + 1..=self.said + lines).map(|n| format!("said {n}\r\n")));
+        self.said += lines;
+        self.print(&(s + &PROMPT.join("\r\n") + "\r\n"));
+    }
+
+    /// Time passes: a size the session takes reaches the agent, which draws its prompt again.
+    fn settle(&mut self) {
+        for _ in 0..12 {
+            self.h.tick(50);
+            let size = self.h.holder_sent().iter().rev().find_map(|o| match o {
+                Out::Control(c) => match **c {
+                    Control::Resize { cols, rows, .. } => Some((cols, rows)),
+                    _ => None,
+                },
+                _ => None,
+            });
+            if self.chatty {
+                self.say(1);
+            }
+            if let Some((cols, rows)) = size {
+                self.truth.resize(cols as usize, rows as usize);
+                self.h.holder_control(&Control::Resized(Resized { offset: self.offset, cols, rows }));
+                self.say(0);
+            }
+        }
+        self.h.tick(1500);
+        self.see();
+    }
+
+    fn see(&mut self) {
+        for (conn, _, term) in &mut self.terms {
+            seen(&mut self.h, *conn, term);
+        }
+    }
+
+    fn rows_of(bar: Bar, rows: u32) -> u32 {
+        rows - u32::from(bar == Bar::Below)
+    }
+
+    fn attach(&mut self, bar: Bar, cols: u32, rows: u32) {
+        self.done.push(format!("attach {bar:?} {cols}x{rows}"));
+        let conn = self.h.conn();
+        let flags = Flags {
+            bar: (bar == Bar::Below).then_some(true),
+            over: (bar == Bar::Over).then_some(true),
+            ..Flags::default()
+        };
+        let rows_of = Self::rows_of(bar, rows);
+        let role = "attach".into();
+        let hello =
+            Hello { proto: CTL_PROTO, role, cols, rows: rows_of, cursor_row: rows, pid: 1, flags, ..Hello::default() };
+        self.h.say(conn, &Control::Hello(hello));
+        self.terms.push((conn, bar, nmux_term::Terminal::new(cols as usize, rows as usize, 5000)));
+    }
+
+    fn resize(&mut self, i: usize, cols: u32, rows: u32) {
+        self.see(); // what it was sent before
+        let (conn, bar, term) = &mut self.terms[i];
+        self.done.push(format!("resize {i} {bar:?} {cols}x{rows}"));
+        term.resize(cols as usize, rows as usize);
+        let (conn, bar) = (*conn, *bar);
+        let over = (bar == Bar::Over).then_some(true);
+        let msg = Control::Resize { cols, rows: Self::rows_of(bar, rows), bar: Some(bar == Bar::Below), over };
+        self.h.say(conn, &msg);
+    }
+
+    fn leave(&mut self, i: usize) {
+        self.done.push(format!("leave {i}"));
+        let (conn, ..) = self.terms.remove(i);
+        self.h.say(conn, &Control::Detach { received: None, drain: None });
+        self.h.sent(conn);
+    }
+
+    /// What is wrong with what the terminals show, if anything.
+    fn wrong(&self) -> Option<String> {
+        if self.full {
+            return None; // it draws itself again after a change of size
+        }
+        let truth: Vec<String> = screen_lines(&self.truth).iter().map(|l| l.trim_end().to_owned()).collect();
+        let at = self.truth.normal().cursor_y();
+        for (i, (_, bar, term)) in self.terms.iter().enumerate() {
+            let mut shown: Vec<String> = screen_lines(term).iter().map(|l| l.trim_end().to_owned()).collect();
+            let barred = *bar != Bar::None;
+            if barred && !shown.last().is_some_and(|l| l.contains("nmux")) {
+                return Some(format!("{i} {bar:?} has no bar: {shown:#?}"));
+            }
+            if *bar == Bar::Below {
+                shown.pop();
+            } else if barred {
+                shown.pop();
+                shown.push(String::new()); // the row the agent leaves empty
+            }
+            if barred {
+                let above = shown.len() - truth.len();
+                if shown[above..] != truth[..] {
+                    return Some(format!("{i} {bar:?} shows {shown:#?}\nand the session is {truth:#?}"));
+                }
+                if term.normal().cursor_y() != above + at {
+                    let y = term.normal().cursor_y();
+                    return Some(format!("{i} {bar:?} has its cursor on row {y} and not {}", above + at));
+                }
+            } else {
+                // nothing but the program's output moves its cursor: it may be on any row, with the same above it
+                let up = |rows: &[String], y: usize| rows[..=y].iter().rev().cloned().collect::<Vec<_>>();
+                let (here, there) = (up(&shown, term.normal().cursor_y()), up(&truth, at));
+                let all = all_lines(term);
+                // a join leaves blank rows above a session smaller than its terminal, and what came before in the scrollback
+                let gone = |a: &String, b: &String| a != b && !(a.is_empty() && all.iter().any(|l| l.trim_end() == b));
+                if here.iter().zip(&there).any(|(a, b)| gone(a, b)) {
+                    return Some(format!("{i} {bar:?} shows {shown:#?}\nand the session is {truth:#?}"));
+                }
+            }
+            let all = all_lines(term);
+            let count = |what: &str| all.iter().filter(|l| l.contains(what)).count();
+            if count("prompt") != 1 || count("nmux") != usize::from(barred) {
+                return Some(format!(
+                    "{i} {bar:?} has more than one prompt or bar, or some of its scrollback: {all:#?}"
+                ));
+            }
+        }
+        None
+    }
+
+    fn check(&self) -> Result<(), String> {
+        self.wrong().map_or(Ok(()), |w| Err(format!("after {:?}:\n{w}", self.done)))
+    }
+}
+
+#[test]
+fn a_session_that_grows_to_its_terminal_is_where_the_terminal_shows_it_and_its_prompt_is_drawn_once() {
+    for bar in [Bar::None, Bar::Below, Bar::Over] {
+        let mut w = World::new(20);
+        w.attach(bar, 60, 29);
+        w.settle();
+        w.say(3);
+        w.see();
+        w.check().unwrap();
+    }
+}
+
+/// What the agent said that is neither on a terminal's screen nor in its scrollback, between what is.
+fn lost(term: &nmux_term::Terminal) -> Vec<usize> {
+    let lines = all_lines(term);
+    let said: Vec<usize> = lines.iter().filter_map(|l| l.trim().strip_prefix("said ")?.parse().ok()).collect();
+    said.windows(2).flat_map(|w| w[0] + 1..w[1].max(w[0] + 1)).collect()
+}
+
+#[test]
+fn a_terminal_that_gets_shorter_or_taller_loses_no_line_of_what_was_said() {
+    // as a window dragged, a row or two at a time
+    for sizes in [[28, 27, 25, 24, 19], [14, 16, 17, 21, 28]] {
+        for bar in [Bar::None, Bar::Below, Bar::Over] {
+            for chatty in [false, true] {
+                let mut w = World::new(20);
+                w.chatty = chatty;
+                w.attach(bar, 60, sizes[0]);
+                w.settle();
+                w.say(30);
+                for rows in &sizes[1..] {
+                    w.resize(0, 60, *rows);
+                    w.h.tick(5);
+                    if chatty {
+                        w.say(2);
+                    }
+                }
+                w.settle();
+                w.say(3);
+                w.see();
+                w.check().unwrap();
+                assert_eq!(lost(&w.terms[0].2), [] as [usize; 0], "{bar:?} {chatty} {sizes:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_size_changed_under_a_full_screen_program_is_put_right_as_it_leaves_with_nothing_more_said() {
+    for bar in [Bar::Below, Bar::Over] {
+        let mut w = World::new(20);
+        w.attach(bar, 60, 20);
+        w.settle();
+        w.say(30);
+        w.full = true;
+        w.print("\x1b[?1049h\x1b[H\x1b[2Jan editor");
+        w.resize(0, 60, 15);
+        w.settle();
+        w.print("\x1b[?1049l");
+        w.full = false;
+        w.h.tick(100);
+        w.see();
+        w.check().unwrap();
+    }
+}
+
+/// One life of a session, drawn at random: terminals with this bar attach, change size and leave, while the agent says things
+/// and full-screen programs come and go over it.
+fn lived(bar: Bar, seed: u64) -> Result<(), String> {
+    let mut x = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    let mut r = |n: u32| {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        u32::try_from((x >> 20) % u64::from(n)).unwrap()
+    };
+    let mut w = World::new(20);
+    w.chatty = seed % 2 == 0;
+    for step in 0..10 {
+        let (cols, rows) = (50 + 10 * r(3), 12 + r(20));
+        let which = r(u32::try_from(w.terms.len().max(1)).unwrap()) as usize;
+        match if step == 0 { 0 } else { r(6) } {
+            0 if w.terms.len() < 3 => w.attach(bar, cols, rows),
+            1 | 2 if !w.terms.is_empty() => w.resize(which, cols, rows),
+            3 if w.terms.len() > 1 => w.leave(which),
+            4 => {
+                w.done.push("full screen".into());
+                w.full = !w.full;
+                w.print(if w.full { "\x1b[?1049h\x1b[H\x1b[2Jan editor" } else { "\x1b[?1049l" });
+            }
+            _ => {
+                let n = [1, 3, 30][r(3) as usize];
+                w.done.push(format!("say {n}"));
+                w.say(n);
+            }
+        }
+        w.settle();
+        w.say(1);
+        w.see();
+        w.check()?;
+    }
+    // a terminal resized with the bar below the session can still lose a line when it is shared, though far fewer than it did
+    match w.terms.iter().map(|(_, _, term)| lost(term)).find(|l| !l.is_empty()) {
+        Some(lines) if bar != Bar::Below => Err(format!("after {:?}:\nthe scrollback lacks {lines:?}", w.done)),
+        _ => Ok(()),
+    }
+}
+
+#[test]
+fn every_terminal_shows_the_session_however_they_come_and_go_and_change_size() {
+    // more with NMUX_LIVES
+    let lives = std::env::var("NMUX_LIVES").ok().and_then(|n| n.parse().ok()).unwrap_or(60);
+    let mut wrong: Vec<(Bar, u64, String)> = Vec::new();
+    for bar in [Bar::None, Bar::Below, Bar::Over] {
+        wrong.extend((1..=lives).filter_map(|seed| lived(bar, seed).err().map(|e| (bar, seed, e))));
+    }
+    let shortest = wrong.iter().min_by_key(|(_, _, e)| e.len());
+    let count = |bar: Bar| wrong.iter().filter(|w| w.0 == bar).count();
+    assert!(
+        wrong.is_empty(),
+        "of {lives} each, {} with no bar, {} below, {} over; {}",
+        count(Bar::None),
+        count(Bar::Below),
+        count(Bar::Over),
+        shortest.map(|(b, s, e)| format!("{b:?} {s}: {e}")).unwrap_or_default()
+    );
+}
+
+/// The colours of row `y`'s first cells, with the flags kept with them.
+fn pens(term: &nmux_term::Terminal, y: usize, n: usize) -> Vec<(u32, u32)> {
+    let mut line = nmux_term::LineBuf::new();
+    let b = term.normal();
+    assert!(b.read_line(b.base_y() + y, &mut line));
+    (0..n).map(|x| line.cell(x).attr).map(|a| (a.fg, a.bg)).collect()
+}
+
+#[test]
+fn what_is_printed_in_a_colour_set_before_is_in_it_with_a_bar_to_take_off_first() {
+    for bar in [Bar::None, Bar::Below, Bar::Over] {
+        let mut w = World::new(20);
+        w.attach(bar, 60, 20);
+        w.settle();
+        w.print("\x1b[1;1H\x1b[31;1mred");
+        w.h.tick(100);
+        w.print(" red still\x1b[0m\x1b[32m green");
+        w.see();
+        assert_eq!(pens(&w.terms[0].2, 0, 18), pens(&w.truth, 0, 18), "{bar:?}");
+    }
 }

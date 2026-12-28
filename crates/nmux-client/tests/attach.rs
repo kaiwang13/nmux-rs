@@ -6,7 +6,7 @@ use nmux_client::config::Config;
 use nmux_client::text::Words;
 use nmux_io::{Now, Time};
 use nmux_time::Zone;
-use nmux_wire::{Bye, ClientInfo, Control, Frame, FrameDecoder, PingPolicy, Size, State, Welcome};
+use nmux_wire::{BarButton, Bye, ClientInfo, Control, Frame, FrameDecoder, PingPolicy, Size, State, Welcome};
 use serde_json::{Value, json};
 
 const SAVE: &str = "\x1b[22;2t";
@@ -40,7 +40,11 @@ impl Client {
     }
 
     fn built(flags: AttachFlags, bar: bool, bar_over: bool, clipboard: Option<&str>) -> Self {
-        let config = Config::default();
+        Self::keyed(flags, bar, bar_over, clipboard, &Config::default())
+    }
+
+    /// And has this configuration's keys.
+    fn keyed(flags: AttachFlags, bar: bool, bar_over: bool, clipboard: Option<&str>, config: &Config) -> Self {
         let core = Attach::new(Options {
             name: "s".to_owned(),
             flags,
@@ -566,6 +570,287 @@ fn when_the_others_could_not_be_sent_away_the_terminal_rings_and_says_why_as_it_
     c.on(Event::Terminate);
     let said = "nmux: warning KICK: the other terminals are still attached: UNSUPPORTED\r\n";
     assert_eq!(count(&c.written, said), 1, "{}", c.written);
+}
+
+const MOUSE_ON: &str = "\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h";
+const MOUSE_OFF: &str = "\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l";
+/// What a terminal answers once it has done all it was told.
+const WELL: &str = "\x1b[0n";
+const MOVED: &str = "\x1b[<35;10;5M";
+
+impl Client {
+    fn output(&mut self, s: &str) {
+        self.on(Event::Frame(Frame::Output(s.as_bytes())));
+    }
+
+    /// Live on an 80 by 24 terminal with a bar of buttons on its last row, `shown` on the screen, and `Ctrl+\ b` for them.
+    fn with_buttons(shown: &str) -> Self {
+        let config = Config::from_value(&json!({ "keys": { "bindings": {
+            "d": "detach", "b": "buttons", "k": "kick-others", "h": "history", "?": "help" } } }));
+        let mut c = Self::keyed(AttachFlags::default(), true, false, None, &config);
+        c.on(Event::Start);
+        c.advance(200);
+        c.input("\x1b[5;1R");
+        c.on(Event::Connected(&Identity::default()));
+        c.control(Control::Welcome(Welcome { bar: Some(true), buttons: Some(true), ..welcome() }));
+        c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+        c.control(Control::SnapshotEnd);
+        c.output(shown);
+        c.control(attached(&["c1", "c2"]));
+        c.sent();
+        c.effects.clear();
+        c.written.clear();
+        c
+    }
+
+    /// The same, the buttons having the mouse: `detach` in columns 10 to 17, `kick-others` 19 to 26, `history` 28 to 35.
+    fn pointing(shown: &str) -> Self {
+        let mut c = Self::with_buttons(shown);
+        c.input("\x1cb");
+        assert_eq!(c.sent(), [pointer(true, None, false)]);
+        assert_eq!(c.written, "", "not until there is something to click");
+        c.control(buttons(&["detach", "kick-others", "history"]));
+        assert_eq!(c.written, MOUSE_ON);
+        c.written.clear();
+        c
+    }
+
+    fn mouse(&mut self, button: u32, col: u32, row: u32, last: char) {
+        self.input(&format!("\x1b[<{button};{col};{row}{last}"));
+    }
+}
+
+/// Where the server says the buttons are.
+fn buttons(actions: &[&str]) -> Control {
+    let at = (10u32..).step_by(9);
+    let button = |(a, from): (&&str, u32)| BarButton { action: (*a).to_owned(), from, to: from + 7 };
+    Control::ButtonsAt { buttons: actions.iter().zip(at).map(button).collect() }
+}
+
+/// What the server is told of the mouse.
+fn pointer(on: bool, at: Option<&str>, held: bool) -> Sent {
+    let msg = Control::Buttons { on, at: at.map(str::to_owned), held: held.then_some(true) };
+    Sent::Control(serde_json::to_value(&msg).unwrap())
+}
+
+/// How many bytes of output it said it had when it left.
+fn received(c: &mut Client) -> Value {
+    let Some(Effect::Drop(last)) = c.effects.iter_mut().find(|e| matches!(e, Effect::Drop(_))) else {
+        panic!("dropped")
+    };
+    let bytes = last.pending().to_vec();
+    let mut used = 0;
+    let mut decoder = FrameDecoder::new();
+    while let Some((frame, len)) = decoder.decode(&bytes[used..]).unwrap() {
+        if let Frame::Control(m @ Control::Detach { .. }) = frame {
+            return serde_json::to_value(&m).unwrap()["received"].clone();
+        }
+        used += len;
+    }
+    panic!("it did not say it was leaving")
+}
+
+#[test]
+fn the_buttons_have_the_mouse_from_the_key_to_escape_and_the_session_goes_on_meanwhile() {
+    let mut c = Client::pointing("prompt");
+    c.output("later");
+    assert_eq!(c.written, "later", "shown as it comes");
+    c.input("ls\r\x1b[A");
+    assert_eq!(c.sent(), [Sent::Input("ls\r\x1b[A".to_owned())], "typing is the program's");
+    c.written.clear();
+    c.input("\x1b");
+    c.advance(40);
+    assert_eq!(c.written, MOUSE_OFF);
+    assert_eq!(c.sent(), [pointer(false, None, false)], "the program is not sent the key");
+    c.input("\x1b");
+    c.advance(40);
+    assert_eq!(c.sent(), [Sent::Input("\x1b".to_owned())], "and has the next one");
+}
+
+#[test]
+fn the_same_key_gives_the_mouse_back_and_so_does_a_click_above_the_bar() {
+    for stop in ["\x1cb", "\x1b[<0;10;23M", "\x1b[27u"] {
+        let mut c = Client::pointing("");
+        c.input(stop);
+        assert_eq!(c.written, MOUSE_OFF, "{stop:?}");
+        assert_eq!(c.sent(), [pointer(false, None, false)]);
+        c.input("\x1b[<0;10;23m");
+        assert!(c.sent().is_empty(), "the rest of the click is nobody's");
+    }
+}
+
+#[test]
+fn the_server_hears_which_button_the_mouse_is_over_and_whether_it_is_held_and_only_when_that_changes() {
+    let mut c = Client::pointing("");
+    c.mouse(35, 10, 24, 'M');
+    assert_eq!(c.sent(), [pointer(true, Some("detach"), false)]);
+    c.mouse(35, 17, 24, 'M');
+    assert!(c.sent().is_empty(), "the same button");
+    c.mouse(35, 18, 24, 'M');
+    assert_eq!(c.sent(), [pointer(true, None, false)], "between two");
+    c.mouse(35, 19, 24, 'M');
+    c.mouse(0, 19, 24, 'M');
+    assert_eq!(c.sent(), [pointer(true, Some("kick-others"), false), pointer(true, Some("kick-others"), true)]);
+    c.mouse(32, 10, 24, 'M');
+    c.mouse(0, 10, 24, 'm');
+    assert_eq!(
+        c.sent(),
+        [pointer(true, Some("detach"), false)],
+        "dragged to another and let go of there, it is neither's click"
+    );
+    c.mouse(35, 10, 23, 'M');
+    assert_eq!(c.sent(), [pointer(true, None, false)], "the row above is not the bar");
+    for button in [1, 2, 64, 65, 128] {
+        c.mouse(button, 10, 24, 'M');
+        c.mouse(button, 10, 24, 'm');
+    }
+    c.mouse(0, 18, 24, 'M');
+    c.mouse(0, 18, 24, 'm');
+    assert!(c.sent().is_empty() && c.written.is_empty(), "nor does a slip between two buttons do anything");
+}
+
+#[test]
+fn a_click_does_what_the_key_does_and_gives_the_mouse_back() {
+    let mut c = Client::pointing("");
+    c.input("\x1b[<0;20;24M\x1b[<0;20;24m\x1b[<35;30;24M");
+    assert_eq!(kicks(&c), ["c1"]);
+    assert_eq!(c.written, MOUSE_OFF);
+    assert_eq!(c.sent(), [pointer(true, Some("kick-others"), true), pointer(false, None, false)]);
+}
+
+#[test]
+fn a_button_that_goes_away_under_the_mouse_takes_its_click_with_it() {
+    let mut c = Client::pointing("");
+    c.mouse(0, 20, 24, 'M');
+    c.control(buttons(&["detach", "history"]));
+    c.sent();
+    c.mouse(0, 20, 24, 'm');
+    assert_eq!(c.sent(), [pointer(true, Some("history"), false)], "another is there now, and is not what was clicked");
+    c.advance(2000);
+    assert!(!c.effects.iter().any(|e| matches!(e, Effect::Lend(_))));
+    c.control(buttons(&[]));
+    assert_eq!(c.written, format!("{MOUSE_OFF}\x07"), "with none left there is nothing to click");
+    assert_eq!(c.sent(), [pointer(false, None, false)]);
+}
+
+#[test]
+fn a_program_that_has_the_mouse_has_it_back_after_the_buttons_and_does_not_take_it_from_them() {
+    let mut c = Client::pointing("\x1b[?1002h\x1b[?1006h");
+    c.mouse(0, 3, 3, 'm');
+    assert!(c.sent().is_empty(), "it is told nothing of the mouse meanwhile");
+    c.output("\x1b[?1003");
+    assert_eq!(c.written, "\x1b[?1003", "nothing is written in the middle of a sequence");
+    c.output("l\x1b[?1000hx");
+    assert_eq!(c.written, format!("\x1b[?1003l\x1b[?1000hx{MOUSE_ON}"), "they have it still");
+    c.output("y");
+    assert!(c.written.ends_with('y'));
+    c.written.clear();
+    c.output("\x1b[?1000h\x1b[3");
+    assert_eq!(c.written, "\x1b[?1000h\x1b[3", "another has begun");
+    c.output("1m");
+    assert_eq!(c.written, format!("\x1b[?1000h\x1b[31m{MOUSE_ON}"));
+    c.written.clear();
+    c.input("\x1cb");
+    assert_eq!(c.written, format!("{MOUSE_OFF}\x1b[?1000h\x1b[?1006h"));
+    c.sent();
+    c.input("\x1b[<35;1;1M\x1b[<32;1;1M\x1b[<0;1;1M\x1b[<0;1;1m\x1b[<64;1;1M");
+    assert_eq!(
+        c.sent(),
+        [Sent::Input("\x1b[<0;1;1M\x1b[<0;1;1m\x1b[<64;1;1M".to_owned())],
+        "all but moves, which it did not ask for"
+    );
+}
+
+#[test]
+fn reports_of_the_mouse_still_on_their_way_when_it_is_given_back_are_nobodys() {
+    let mut c = Client::with_buttons("");
+    c.input(MOVED);
+    assert_eq!(c.sent(), [Sent::Input(MOVED.to_owned())], "input is not looked into before the buttons had the mouse");
+    let mut c = Client::pointing("");
+    c.input(&format!("\x1cb{MOVED}a{MOVED}"));
+    assert_eq!(c.sent(), [pointer(false, None, false), Sent::Input("a".to_owned())]);
+    c.input(&format!("{MOVED}a{MOVED}"));
+    assert_eq!(c.sent(), [Sent::Input("a".to_owned())]);
+    // help is closed by any key, which they are not
+    c.input("\x1c?");
+    c.written.clear();
+    c.input(MOVED);
+    assert_eq!(c.written, "");
+    c.input("x");
+    assert_eq!(c.written, "\x1b[?1049l");
+}
+
+#[test]
+fn detaching_with_a_click_waits_until_the_terminal_has_stopped_reporting_the_mouse() {
+    let mut c = Client::pointing("12345");
+    c.input("\x1b[<0;12;24M\x1b[<0;12;24m");
+    assert_eq!(c.written, format!("{MOUSE_OFF}\x1b[5n"));
+    c.output("678");
+    c.input(&format!("{MOVED}\x1b[<0;12;24M\x1b[<0;12;24m"));
+    assert!(!c.core.done(), "a shell would have been typed that");
+    c.input(&format!("{MOVED}{WELL}"));
+    assert!(c.core.done());
+    assert_eq!(received(&mut c), 8, "it has all it was sent, so that it can come back to the same place");
+    assert!(c.written.contains("detached from s"));
+
+    let mut c = Client::pointing("");
+    c.input("\x1b[<0;12;24M\x1b[<0;12;24m");
+    c.advance(999);
+    assert!(!c.core.done());
+    c.advance(1);
+    assert!(c.core.done(), "a terminal that never says is not waited for long");
+}
+
+#[test]
+fn an_action_that_is_clicked_is_lent_the_terminal_as_by_its_key() {
+    for choose in ["\x1b[<0;30;24M\x1b[<0;30;24m", "\x1ch"] {
+        let mut c = Client::pointing("");
+        c.input(choose);
+        assert!(!c.sent().iter().any(|s| is_t(s, "DETACH")), "not yet");
+        c.input(WELL);
+        assert!(c.sent().iter().any(|s| is_t(s, "DETACH")));
+        c.control(Control::Bye(Bye::default()));
+        assert!(c.effects.iter().any(|e| matches!(e, Effect::Lend(a) if a == "history")), "{choose:?}");
+    }
+}
+
+#[test]
+fn with_no_bar_of_buttons_the_key_rings() {
+    let mut c = Client::with_buttons("");
+    c.control(Control::Welcome(Welcome { bar: Some(true), ..welcome() }));
+    c.control(Control::SnapshotBegin { lines: 0, truncated_before: None });
+    c.control(Control::SnapshotEnd);
+    c.sent();
+    c.input("\x1cb");
+    assert_eq!((c.sent().len(), c.written.as_str()), (0, "\x07"), "a server from before there were any");
+    let mut c = Client::with_buttons("");
+    c.on(Event::Resized { cols: 80, rows: 5 });
+    c.written.clear();
+    c.sent();
+    c.input("\x1cb");
+    assert_eq!((c.sent().len(), c.written.as_str()), (0, "\x07"), "a terminal too short for the bar");
+}
+
+#[test]
+fn a_session_lost_or_a_terminal_too_small_takes_the_mouse_from_the_buttons() {
+    let mut c = Client::pointing("");
+    c.input("\x1b[<0;12;24M\x1b[<0;12;24m");
+    c.on(Event::Lost);
+    assert!(c.written.contains(MOUSE_OFF));
+    c.advance(1000);
+    assert!(!c.core.done(), "nothing is left of what was clicked");
+
+    let mut c = Client::pointing("");
+    c.on(Event::Resized { cols: 80, rows: 5 });
+    assert!(c.written.contains(MOUSE_OFF));
+
+    let mut c = Client::pointing("");
+    let need = Some(Size { cols: 100, rows: 1 });
+    c.control(Control::Bye(Bye { reason: "BELOW_FLOOR".to_owned(), need, ..Bye::default() }));
+    assert!(c.written.contains("\x1b[?1003l"));
+    c.written.clear();
+    c.input("\x1b[<0;12;24M\x1b[<0;12;24m\x1cb");
+    assert_eq!(c.written, "\x07");
 }
 
 #[test]

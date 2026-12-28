@@ -286,8 +286,10 @@ impl Server {
         match frame {
             Frame::Data(payload) => {
                 if let Ok(d) = decode_data(payload)
-                    && let Some(mut p) = self.pipeline.take()
+                    && self.pipeline.is_some()
                 {
+                    self.before_output();
+                    let Some(mut p) = self.pipeline.take() else { return };
                     let chunks = p.process(&mut self.tracker, d.offset, d.bytes, self.now.time);
                     self.pipeline = Some(p);
                     self.chunks(chunks);
@@ -319,6 +321,7 @@ impl Server {
                 if let Some(shell) = self.shell.as_mut() {
                     shell.reset(&mut self.emulator);
                 }
+                self.before_output();
                 if self.repaint {
                     let bytes = self.tracker.shown.gone().as_bytes().to_vec();
                     let edits: Vec<Edit> = self.keyboard_gone().into_iter().collect();
@@ -354,6 +357,7 @@ impl Server {
                 self.answer_cpr();
             }
             Control::Resized(r) => {
+                self.before_output();
                 self.tracker.note_resize(r.cols, r.rows, r.offset);
                 if let Some(mut p) = self.pipeline.take() {
                     let chunk = p.settle(&mut self.tracker);
@@ -531,12 +535,16 @@ impl Server {
     /// Chunks of output: into the emulator, the tail kept for terminals coming back, the controller, and every client.
     pub(super) fn chunks(&mut self, chunks: Vec<Chunk>) {
         if chunks.is_empty() {
+            self.over_bars(); // those taken off for output that has yet to come whole
             return;
         }
         self.last_output_at = self.now.time;
-        self.lift_bars();
+        let alt = self.emulator.term().alternate_active();
         for chunk in chunks {
             self.feed(&chunk);
+            if self.emulator.tracking() && chunk.edits.iter().any(|e| matches!(e.kind, EditKind::Resize { .. })) {
+                self.screens_moved();
+            }
             self.last_chunk = Some((chunk.end_offset, chunk.ground_after));
             self.controller.on_chunk(&chunk.text, self.tracker.alt, self.now.time);
             self.render_all(&chunk);
@@ -552,6 +560,9 @@ impl Server {
             self.keep_tail(chunk);
         }
         self.answer_cpr();
+        if alt && !self.tracker.alt {
+            self.main_back();
+        }
         self.over_bars();
         let parsed = self.emulator.processed_offset();
         if let Some(h) = self.holder.as_mut().filter(|h| h.flow()) {
@@ -591,8 +602,17 @@ impl Server {
         }
     }
 
+    /// Output is about to be looked at: every terminal is made to show just what the emulator has, for the output to do the
+    /// same to both. That is before the tracker has seen any of it: the pen and the modes, which are put back after anything is
+    /// drawn, are the tracker's.
+    pub(super) fn before_output(&mut self) {
+        self.settle_screens();
+        self.lift_bars();
+    }
+
     pub(super) fn pipeline_due(&mut self) {
         self.component_timers[0] = None;
+        self.before_output();
         if let Some(mut p) = self.pipeline.take() {
             let chunks = p.on_time(&mut self.tracker, self.now.time);
             self.pipeline = Some(p);
@@ -688,6 +708,7 @@ impl Server {
             return;
         }
         self.dispatch(MachineEvent::ExitSeen);
+        self.before_output();
         if let Some(mut p) = self.pipeline.take() {
             let chunk = p.flush(&mut self.tracker, self.now.time);
             self.pipeline = Some(p);

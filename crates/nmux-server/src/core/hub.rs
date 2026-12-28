@@ -11,7 +11,7 @@ use super::join::Join;
 use super::{Bookmark, ConnId, Due, Server};
 use crate::clients::arbiter::Seat;
 use crate::input::router::{Ctx, Event as RouterEvent};
-use crate::output::{ByeExtra, Chunk, ClientAdapter, ClientFlags, Clipboard, Context, Phase};
+use crate::output::{ByeExtra, Chunk, ClientAdapter, ClientFlags, Clipboard, Context, Phase, Pointer};
 use crate::session::shell::ShellEvent;
 
 /// Terminals that left, remembered. Each one holds two pins.
@@ -143,6 +143,7 @@ impl Server {
                     let (cols, rows) = (*cols, *rows);
                     // the bar came or went, with the row it takes or over the session's last row
                     let had = (c.adapter.bar, c.adapter.over);
+                    let was = c.adapter.rows;
                     if let Some(bar) = bar {
                         c.adapter.bar = *bar;
                     }
@@ -154,9 +155,15 @@ impl Server {
                         self.lift_bar(conn);
                     }
                     self.client_resize(conn, cols, rows);
+                    if had.0 && !toggled {
+                        self.reshaped(conn, was);
+                    }
                     self.ambient_moved(conn, toggled);
                 }
                 Control::Redraw => self.ambient_moved(conn, false),
+                Control::Buttons { on, at, held } => {
+                    self.pointed(conn, on.then(|| Pointer { at: at.clone(), held: *held == Some(true) }));
+                }
                 Control::Detach { received, drain } => {
                     self.remember(conn, *received, *drain == Some(true));
                     self.bye(conn, "USER", false, "", ByeExtra::default());
@@ -788,9 +795,8 @@ impl Server {
     pub(super) fn on_pty(&mut self) {
         self.broadcast_state();
         self.joins_hear_pty();
-        let barred: Vec<ConnId> = self.clients.iter().filter(|(_, c)| c.adapter.bar).map(|(k, _)| *k).collect();
-        for conn in barred {
-            self.ambient_moved(conn, false);
+        if !self.emulator.tracking() {
+            self.screens_moved(); // one that tracks it says when it has taken it: see `chunks`
         }
     }
 

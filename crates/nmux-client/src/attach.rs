@@ -18,6 +18,12 @@
 //! alternate screen itself so the overlay has drawn over it, the server redraws instead, and whatever was already on the way
 //! is ignored until `RESYNC_BEGIN` marks the place in the stream.
 //!
+//! A bar of buttons takes the mouse when a key says so, and only then, since a terminal that reports the mouse no longer selects
+//! or scrolls by itself. The session goes on above it. The server draws the bar and says where the buttons are; this client
+//! tells it which one the mouse is over, and does what the one clicked does, as its key would. Then the mouse is as the program
+//! had it. Reports the terminal made before it heard of that are nobody's: they are dropped, or, where what was clicked gives the
+//! terminal to something else, such as the shell, waited out.
+//!
 //! A key can lend the terminal to an action, such as a pager on the session's history, the way a window detaches and comes
 //! back: the server is told this terminal is leaving, everything it sent before saying goodbye is shown, so it knows exactly
 //! how far this terminal got, and the action has the terminal on its alternate screen with the program's modes off. Then
@@ -28,7 +34,7 @@ use nmux_io::{Now, OutBuf, Time, TimerId, Timers};
 use nmux_time::{Zone, wall};
 use nmux_vt::{InputKind, InputTokenizer, kitty};
 use nmux_wire::{
-    Bye, CTL_PROTO, ClientInfo, Colors as WireColors, Control, Flags, Frame, FrameType, Hello, name_of_state,
+    BarButton, Bye, CTL_PROTO, ClientInfo, Colors as WireColors, Control, Flags, Frame, FrameType, Hello, name_of_state,
 };
 use serde_json::Value;
 
@@ -36,8 +42,8 @@ use crate::keytable::{Action, KeySpec, KeyTable};
 use crate::reconnect::{ReconnectPolicy, RejoinPolicy};
 use crate::termcolors::{Colors, QUERY, is_color_reply, parse_color_replies, without_replies};
 use crate::terminal::{
-    AltTracker, KEYBOARD_QUERY, KittyTracker, ProgressTracker, bar_gone, detach_bytes, kitty_pop, modes_off, parse_cpr,
-    without_keyboard_reply,
+    AltTracker, KEYBOARD_QUERY, KittyTracker, MOUSE_OFF, MOUSE_ON, MouseReport, MouseTracker, ProgressTracker,
+    bar_gone, detach_bytes, kitty_pop, modes_off, mouse_report, parse_cpr, without_keyboard_reply,
 };
 
 /// A terminal shorter than this keeps every row for the session, and shows no bar.
@@ -51,6 +57,11 @@ const OVERLAY_HOLD_CAP: usize = 1_048_576;
 const REDRAW_WAIT_MS: u64 = 3000;
 const MEASURE_TIMEOUT_MS: u64 = 300;
 const COLORS_TIMEOUT_MS: u64 = 200;
+/// How long a terminal has to say it has stopped reporting the mouse. Each does say it, however far away it is.
+const QUIET_TIMEOUT_MS: u64 = 1000;
+/// Asks a terminal whether it is well, which it says once it has done all it was told before that, and nothing else does.
+const WELL_QUERY: &str = "\x1b[5n";
+const WELL: &[u8] = b"\x1b[0n";
 const MAX_NOTICES: usize = 50;
 /// XTWINOPS: the terminal's title stack. A terminal without one ignores both.
 const TITLE_SAVE: &str = "\x1b[22;2t";
@@ -216,6 +227,7 @@ enum Timer {
     Reconnect,
     Redraw,
     Lend,
+    Quiet,
 }
 
 #[derive(Debug)]
@@ -224,6 +236,25 @@ struct Overlay {
     bytes: usize,
     over_alt: bool,
     skipped: usize,
+}
+
+/// The mouse, while the bar's buttons have it.
+#[derive(Debug, Default)]
+struct Pointer {
+    /// Where they are, once the server has said.
+    buttons: Option<Vec<BarButton>>,
+    /// The action of the one the mouse is over, and of the one it went down on and has not been let go of.
+    at: Option<String>,
+    held: Option<String>,
+    /// What was clicked, done once the terminal has stopped reporting the mouse.
+    chosen: Option<String>,
+}
+
+impl Pointer {
+    /// What the bar has to show: the button meant, and whether it is held down.
+    fn shows(&self) -> (Option<String>, bool) {
+        (self.at.clone(), self.at.is_some() && self.at == self.held)
+    }
 }
 
 #[derive(Debug)]
@@ -266,6 +297,11 @@ pub struct Attach {
     /// It answered the question about its kitty keyboard flags: it puts keys in the form they ask for itself.
     kitty_keys: bool,
     screen: AltTracker,
+    mouse: MouseTracker,
+    /// The terminal is to be told who has the mouse now, once nothing is half written to it.
+    mouse_due: bool,
+    /// The buttons have had the mouse: reports of it the program did not ask for are left over from that.
+    mouse_had: bool,
     colors: Colors,
     colors_buf: Option<Vec<u8>>,
     measure: Option<Vec<u8>>,
@@ -291,6 +327,9 @@ pub struct Attach {
     bar_shown: bool,
     /// This connection's server draws the bar: it said so, or has not said yet.
     server_bar: bool,
+    /// And it is a bar of buttons.
+    server_buttons: bool,
+    pointer: Option<Pointer>,
     truecolor: bool,
     clipboard: Option<String>,
     rejoin: RejoinPolicy,
@@ -314,6 +353,7 @@ pub struct Attach {
     reconnect_timer: Option<TimerId>,
     redraw_timer: Option<TimerId>,
     lend_timer: Option<TimerId>,
+    quiet_timer: Option<TimerId>,
     effects: Vec<Effect>,
 }
 
@@ -339,6 +379,9 @@ impl Attach {
             progress: ProgressTracker::default(),
             kitty_keys: false,
             screen: AltTracker::default(),
+            mouse: MouseTracker::default(),
+            mouse_due: false,
+            mouse_had: false,
             colors: Colors::default(),
             colors_buf: None,
             measure: None,
@@ -358,6 +401,8 @@ impl Attach {
             bar_over: o.bar_over,
             bar_shown: false,
             server_bar: true,
+            server_buttons: false,
+            pointer: None,
             truecolor: o.truecolor,
             clipboard: o.clipboard.clone(),
             rejoin: RejoinPolicy::new(o.rejoin_max, o.rejoin_window_ms),
@@ -379,6 +424,7 @@ impl Attach {
             reconnect_timer: None,
             redraw_timer: None,
             lend_timer: None,
+            quiet_timer: None,
             effects: Vec::new(),
         }
     }
@@ -485,7 +531,10 @@ impl Attach {
         self.kitty.feed(bytes);
         self.progress.feed(bytes);
         self.screen.feed(bytes);
+        let said = self.mouse.feed(bytes);
         self.write(bytes);
+        self.mouse_due |= said && self.pointer.is_some();
+        self.put_mouse();
     }
 
     /// Leaves an overlay: what was on the alternate screen, the overlay replaced. Over the program's alternate screen, the
@@ -504,6 +553,7 @@ impl Attach {
         let bytes = detach_bytes(rows, self.screen.alt, self.kitty.depth(), self.has_bar());
         let progress = self.progress.undo();
         self.write_str(&(bytes + progress));
+        self.mouse_off();
         self.kitty.popped();
         self.screen.alt = false;
     }
@@ -587,11 +637,12 @@ impl Attach {
     // ---- keys --------------------------------------------------------------------------------------------------------
 
     /// The local detach check, then on to the session.
-    fn on_tokens(&mut self, toks: Vec<(InputKind, Vec<u8>)>, now: Now) {
+    fn on_tokens(&mut self, mut toks: Vec<(InputKind, Vec<u8>)>, now: Now) {
         if self.phase == Phase::Done {
             return;
         }
         if self.overlay.is_some() {
+            toks.retain(|(_, bytes)| !self.stray(bytes));
             if !toks.is_empty() {
                 self.close_overlay(now);
             }
@@ -621,6 +672,15 @@ impl Attach {
                 forward.extend_from_slice(&bytes);
                 continue;
             }
+            if self.pointer.is_some() && self.pointing(kind, &bytes, &s, &mut forward, now) {
+                if self.phase == Phase::Done || self.overlay.is_some() {
+                    return;
+                }
+                continue;
+            }
+            if self.stray(&bytes) {
+                continue;
+            }
             match self.keys.action_for(kind, &s) {
                 Action::Ignore => {}
                 Action::Program | Action::Literal => forward.extend_from_slice(&self.as_program_asks(kind, bytes)),
@@ -628,7 +688,11 @@ impl Attach {
                     if !forward.is_empty() {
                         self.send_input(&std::mem::take(&mut forward));
                     }
-                    self.key_action(&action, now);
+                    if self.pointer.is_some() {
+                        self.choose(action, now);
+                    } else {
+                        self.key_action(&action, now);
+                    }
                     if self.phase == Phase::Done || self.overlay.is_some() {
                         return;
                     }
@@ -688,6 +752,7 @@ impl Attach {
         match action {
             "detach" => self.detach(now),
             "bar" => self.toggle_bar(),
+            "buttons" => self.point(),
             "help" => {
                 let lines = text::help(&self.words.brand, &self.name, self.keys.spec());
                 self.open_overlay(&lines);
@@ -763,6 +828,7 @@ impl Attach {
         self.effects.push(Effect::Reading(false));
         let off = modes_off(self.screen.alt, self.kitty.depth());
         self.write_str(&format!("{off}\x1b[?1l\x1b>\x1b[?1049h\x1b[H\x1b[2J"));
+        self.mouse_off();
         self.screen.alt = false;
         self.kitty.popped();
     }
@@ -851,6 +917,166 @@ impl Attach {
         }
     }
 
+    // ---- the bar's buttons -------------------------------------------------------------------------------------------
+
+    /// The bar's buttons have the mouse, once the server has said where they are. With no bar of buttons there, the terminal
+    /// rings.
+    fn point(&mut self) {
+        if self.phase == Phase::Live && self.has_bar() && self.server_buttons {
+            self.pointer = Some(Pointer::default());
+            self.say_pointer();
+        } else {
+            self.write(b"\x07");
+        }
+    }
+
+    /// The mouse is the program's again, as far as it asked for it, and otherwise the terminal's own.
+    fn unpoint(&mut self) {
+        if self.pointer.take().is_none() {
+            return;
+        }
+        self.cancel(Timer::Quiet);
+        self.mouse_due = true;
+        self.put_mouse();
+        self.say_pointer();
+    }
+
+    /// The terminal was told to report the mouse to nobody, as it is when it leaves the session.
+    fn mouse_off(&mut self) {
+        self.pointer = None;
+        self.cancel(Timer::Quiet);
+        self.mouse_due = false;
+        self.mouse.off();
+    }
+
+    /// Tells the terminal who has the mouse, if that has changed, or if the program's output has just said otherwise.
+    fn put_mouse(&mut self) {
+        if !self.mouse_due || self.mouse.midway {
+            return;
+        }
+        self.mouse_due = false;
+        match &self.pointer {
+            Some(p) if p.chosen.is_some() => self.write_str(&format!("{MOUSE_OFF}{WELL_QUERY}")),
+            Some(_) => {
+                self.mouse_had = true;
+                self.write_str(MOUSE_ON);
+            }
+            None => self.write_str(&self.mouse.back()),
+        }
+    }
+
+    /// Whether this is a report of the mouse left over from when the buttons had it, which the program did not ask for.
+    fn stray(&self, bytes: &[u8]) -> bool {
+        self.mouse_had && self.pointer.is_none() && mouse_report(bytes).is_some_and(|m| !self.mouse.wants(m))
+    }
+
+    /// Tells the server, which draws the bar, where the mouse is on it.
+    fn say_pointer(&mut self) {
+        let (at, held) = self.pointer.as_ref().map(Pointer::shows).unwrap_or_default();
+        self.send_control(&Control::Buttons { on: self.pointer.is_some(), at, held: held.then_some(true) });
+    }
+
+    /// Where the buttons are, from the server: the mouse is theirs from the first time on. Nowhere, and there is nothing to
+    /// click.
+    fn buttons_at(&mut self, buttons: Vec<BarButton>) {
+        let Some(p) = &mut self.pointer else { return };
+        if buttons.is_empty() {
+            self.unpoint();
+            self.write(b"\x07");
+            return;
+        }
+        let there = |action: &Option<String>| action.as_ref().is_some_and(|a| buttons.iter().any(|b| b.action == *a));
+        if !there(&p.at) {
+            p.at = None;
+        }
+        if !there(&p.held) {
+            p.held = None;
+        }
+        self.mouse_due |= p.buttons.is_none();
+        p.buttons = Some(buttons);
+        self.put_mouse();
+    }
+
+    /// Input while the buttons have the mouse: whether it was for them. The rest is typed at the session as ever, `forward`
+    /// being what was so far.
+    fn pointing(&mut self, kind: InputKind, bytes: &[u8], s: &str, forward: &mut Vec<u8>, now: Now) -> bool {
+        let Some(p) = &self.pointer else { return false };
+        let (mouse, chosen) = (mouse_report(bytes), p.chosen.is_some());
+        let answered = chosen && bytes == WELL;
+        if mouse.is_none() && !answered && (chosen || !KeyTable::is_escape(kind, s)) {
+            return false;
+        }
+        if !forward.is_empty() {
+            self.send_input(&std::mem::take(forward));
+        }
+        match mouse {
+            Some(_) if chosen => {}
+            Some(m) => self.mouse_did(m, now),
+            None if answered => self.quiet(now),
+            None => self.unpoint(),
+        }
+        true
+    }
+
+    /// The mouse moved, or a button of it went down or up. A click is one that goes down and up on the same button of the bar;
+    /// one anywhere above the bar gives the mouse back.
+    fn mouse_did(&mut self, m: MouseReport, now: Now) {
+        let rows = self.rows;
+        let Some(p) = &mut self.pointer else { return };
+        let on_it = |b: &&BarButton| m.row == rows && (b.from..=b.to).contains(&m.col);
+        let at = p.buttons.iter().flatten().find(on_it).map(|b| b.action.clone());
+        let was = p.shows();
+        if m.moved() {
+            p.at = at;
+        } else if !m.left() {
+            return;
+        } else if m.up {
+            let held = p.held.take();
+            if held.is_some() && held == at {
+                self.choose(held.unwrap_or_default(), now);
+                return;
+            }
+            p.at = at;
+        } else if m.row < rows {
+            self.unpoint();
+            return;
+        } else {
+            p.held.clone_from(&at);
+            p.at = at;
+        }
+        if was != p.shows() {
+            self.say_pointer();
+        }
+    }
+
+    /// Does what the button's key does, and gives the mouse back. An action that gives the terminal to something else, or
+    /// leaves, waits until the terminal has stopped reporting the mouse: a shell would take the reports still on their way for
+    /// typing.
+    fn choose(&mut self, action: String, now: Now) {
+        let Some(p) = &mut self.pointer else { return };
+        if p.chosen.is_some() {
+            return;
+        }
+        if action == "detach" || self.actions.contains(&action) {
+            p.chosen = Some(action);
+            self.quiet_timer = Some(self.timers.set(now.time, QUIET_TIMEOUT_MS, Timer::Quiet));
+            self.mouse_due = true;
+            self.put_mouse();
+            return;
+        }
+        self.unpoint();
+        if action != "buttons" {
+            self.key_action(&action, now);
+        }
+    }
+
+    /// The terminal has stopped reporting the mouse: what was clicked is done.
+    fn quiet(&mut self, now: Now) {
+        let Some(action) = self.pointer.as_mut().and_then(|p| p.chosen.take()) else { return };
+        self.unpoint();
+        self.key_action(&action, now);
+    }
+
     // ---- the connection ----------------------------------------------------------------------------------------------
 
     fn send_control(&mut self, msg: &Control) {
@@ -919,6 +1145,7 @@ impl Attach {
             Control::Welcome(w) => {
                 self.phase = Phase::Joining;
                 self.id = w.client_id;
+                self.server_buttons = w.buttons == Some(true);
                 self.received = 0;
                 if self.has_bar() && w.bar != Some(true) {
                     // a server from before there was a bar: the terminal keeps its last row
@@ -946,6 +1173,7 @@ impl Attach {
                 }
             }
             Control::ResyncBegin => self.redraw_arrived(),
+            Control::ButtonsAt { buttons } => self.buttons_at(buttons),
             Control::SnapshotBegin { .. } => {
                 self.phase = Phase::Joining;
                 self.redraw_arrived();
@@ -1074,6 +1302,9 @@ impl Attach {
             self.write_str(&bar_gone(self.rows)); // too short for it now
         }
         self.bar_shown = bar;
+        if !bar {
+            self.unpoint(); // nor are there buttons
+        }
         if matches!(self.phase, Phase::Joining | Phase::Live) {
             self.send_control(&self.resize());
         }
@@ -1104,6 +1335,7 @@ impl Attach {
             self.pending_input.clear();
         }
         self.same_screen = false;
+        self.unpoint();
         if let Some(o) = self.overlay.take() {
             // The join redraws everything.
             self.leave_overlay(o.over_alt);
@@ -1147,6 +1379,7 @@ impl Attach {
             Timer::Reconnect => &mut self.reconnect_timer,
             Timer::Redraw => &mut self.redraw_timer,
             Timer::Lend => &mut self.lend_timer,
+            Timer::Quiet => &mut self.quiet_timer,
         };
         if let Some(id) = slot.take() {
             self.timers.cancel(id);
@@ -1183,6 +1416,10 @@ impl Attach {
                         self.drop_link();
                         self.lent();
                     }
+                }
+                Timer::Quiet => {
+                    self.quiet_timer = None;
+                    self.quiet(now);
                 }
             }
         }

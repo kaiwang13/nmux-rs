@@ -238,6 +238,7 @@ fn action_text(action: &str) -> &str {
         "kick-others" => "detach every other terminal",
         "history" => "history, in a pager",
         "bar" => "the bar at the bottom, on or off",
+        "buttons" => "click the bar's buttons with the mouse",
         "help" => "this help",
         other => other,
     }

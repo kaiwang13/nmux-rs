@@ -92,6 +92,19 @@ fn key_for<'k>(keys: &'k [(String, String)], action: &str) -> Option<&'k str> {
     keys.iter().find(|(_, a)| a == action).map(|(k, _)| k.as_str())
 }
 
+/// The tips there is a key for, each as the key's label, its word and its action.
+pub(super) fn tips_of<'a>(info: &BarInfo<'a>) -> Vec<(String, &'a str, &'a str)> {
+    info.tips
+        .iter()
+        .filter(|(action, _)| action != "kick-others" || info.clients > 1)
+        .filter_map(|(action, word)| {
+            let led = info.leader.and_then(|l| key_for(info.bindings, action).map(|k| format!("{} {k}", key_label(l))));
+            let key = led.or_else(|| key_for(info.direct, action).map(key_label))?;
+            Some((key, word.as_str(), action.as_str()))
+        })
+        .collect()
+}
+
 /// What may be left out, in the order it goes when the terminal is too narrow for everything: the tips but how to leave, the
 /// last of them first, so that how to leave is the last of the tips to go.
 #[derive(Clone, Copy, Debug)]
@@ -170,16 +183,7 @@ pub fn bar_line(info: &BarInfo<'_>, cols: usize) -> String {
             .map(|c| if (' '..='~').contains(&c) { c.to_string() } else { "?".repeat(c.len_utf16()) })
             .collect::<String>()
     });
-    let tips: Vec<(String, &str, &str)> = info
-        .tips
-        .iter()
-        .filter(|(action, _)| action != "kick-others" || info.clients > 1)
-        .filter_map(|(action, word)| {
-            let led = info.leader.and_then(|l| key_for(info.bindings, action).map(|k| format!("{} {k}", key_label(l))));
-            let key = led.or_else(|| key_for(info.direct, action).map(key_label))?;
-            Some((key, word.as_str(), action.as_str()))
-        })
-        .collect();
+    let tips = tips_of(info);
     let lasting = tips.iter().position(|(_, _, action)| *action == "detach");
     let brand = format!(" {} ", info.brand);
     let mut show = Shown {

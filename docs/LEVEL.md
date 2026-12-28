@@ -68,12 +68,32 @@ Only here: `kick-others`, an action a key can be bound to (`Ctrl+\ k`), sends ev
 as `nmux kick --others` does from inside the session. The client asks with a KICK on a control connection of its own, so a
 session whose server is older does it too. A key for it is a tip of the bar only while another terminal is attached.
 
+Only here: with `overlay.buttons` the bar has, after the name and the time, a button for each of `keys.tips` there is a key for,
+with the character `keys.icons` has for its action, and before them a hint on the key bound to `buttons`, an action of the
+client's that has the buttons take the mouse. While they have it the hint is a button that gives it back. A terminal that
+reports the mouse no longer selects or scrolls by itself, so the client asks for it (`?1003`, `?1006`) only from that key to a
+click, Escape or the key again. The server draws the bar, so it is told which button the mouse is over (`BUTTONS`) and says
+where they are (`BUTTONS_AT`); WELCOME has `buttons` where the bar has some, and with an older server the key rings. What is
+clicked is done as by its key. Meanwhile typing goes to the program, its output is shown, and a bar over the session's last row
+stays there whatever the row has on it. Afterwards the mouse is as the program had it: reports made before the terminal heard of
+that are dropped, unless the program asks for such reports, and before detaching or lending the terminal, whose next reader
+would take them for typing, the client waits until the terminal has answered a status query (a second at most). Those of an
+embedding program's parts (`notes.read`) are apart from each other's and from the client's own.
+
 Only here: `overlay.barRow: "last"` puts the bar over the session's own last row while the session leaves it empty, as an
 agent does with its cursor parked below its prompt, instead of on a row of the terminal below the session. The session then
 has every row; the bar is taken off before output and drawn again after it, so what the output scrolls or writes there it
 does to the terminal as to the session, and none of the bar goes into the scrollback. While the row has something on it the
 bar steps aside. A HELLO or RESIZE says it with `over`. Only an emulator that follows the pty's size can say which row is
 the terminal's last, so with `stream.repaint` the bar is never drawn over a row.
+
+Only here: a terminal with a bar is made to show the session where the emulator has it before the bar is drawn or taken off
+after a change of size, the pty's or its own, since either puts the cursor where the emulator has it. Its screen is written over
+once the sizes agree, or before the next output if that is sooner, also on a terminal bigger than the session, on the last of
+its rows. Node writes over only a terminal of exactly the pty's size, and this one, before, left out those with the bar over the
+session's last row: a prompt drawn by relative moves then went above the last one, which stayed. One with the bar below the
+session that gets shorter also has its cursor taken off the bar's row, where output wrote lines over. The bar is taken off
+before output is parsed, not after, so that what is put back is the pen of before it.
 
 Only here: with `stream.repaint` (an emulator of a fixed size), the bar is drawn between DECSC and DECRC, so the terminal
 keeps the cursor, pen, character set and origin mode itself. Node's, and this one before, put back where its emulator had

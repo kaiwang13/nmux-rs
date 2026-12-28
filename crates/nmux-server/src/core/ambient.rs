@@ -5,26 +5,37 @@
 //!
 //! The bar is drawn again when what it says changes, when output may have written over it, and when the terminal has
 //! changed size, where the emulator has everything the terminal was sent, so that what the program had set is put back
-//! after it exactly. Here the emulator has it as soon as nothing is half sent. After a change of size the bar waits for the
-//! output to get to the pty's size, and a terminal that is that size has its screen written over first if the emulator
-//! tracks it; a program that repaints, which a fixed emulator is for, repaints it itself, and a terminal of another size,
-//! one the session is limited below, cannot be written over. When the pty changes size, every bar is drawn again.
+//! after it exactly. Here the emulator has it as soon as nothing is half sent.
+//!
+//! Drawing a bar puts the cursor where the emulator has it, so the terminal has to show the session there: on the last of its
+//! rows. A change of size, the pty's or its own, moves that, since a terminal with room to spare below the cursor grows and
+//! shrinks at its foot, and the emulator likewise, each by its own rows. So after one nothing is drawn or lifted until the
+//! screen has been written over ([`redraw_on`]): once the sizes agree, or just before more output if that comes first. A program
+//! that repaints, which a fixed emulator is for, repaints it itself, and one on the alternate screen has the main one written
+//! over when it is back. A terminal with fewer rows or columns than the session, which only watches, cannot be written over.
 //!
 //! A terminal may have its bar over the session's own last row instead, for a program that always leaves that row empty,
 //! as an agent's prompt does with its cursor parked there. The bar is drawn there only while the row is empty, and is taken
 //! off it, the row put back, before any output: what the output scrolls or writes there it then does to the terminal as to
 //! the emulator, and no bar goes up into the terminal's scrollback. After the output it is drawn again at once, in the same
 //! write, when nothing is half sent.
+//!
+//! A bar of buttons is told when a terminal has the mouse on them, and where, and says so; the terminal is told where they are.
+//! Meanwhile a bar over the session's last row is there whatever the row has on it.
 
 use std::path::Path;
 
 use nmux_platform::command_line;
 use nmux_time::{Zone, day_of, zone};
+use nmux_wire::{BarButton, Control};
 
 use super::hub::Client;
 use super::{ConnId, Due, Server};
 use crate::config::OverlayConfig;
-use crate::output::{BarInfo, Phase, Pipeline, bar_line, draw_bar, draw_over, last_row_empty, lift_over, redraw};
+use crate::output::{
+    BarInfo, Phase, Pipeline, Pointer, bar_line, button_line, draw_bar, draw_over, last_row_empty, lift_over,
+    main_screen, redraw, redraw_on, shortened,
+};
 
 const TICK_MS: u64 = 1000;
 /// A day line is drawn only once the session has been quiet this long.
@@ -68,8 +79,15 @@ pub struct Drawn {
     day: String,
     /// Its screen is to be written over once the sizes agree.
     pub(super) redraw: bool,
+    /// Its cursor's row, from 1, while its screen is to be written over, if that can be told.
+    row: Option<usize>,
     /// Its bar is to be drawn again.
     due: bool,
+    /// The buttons of its bar have the mouse, which is there.
+    pointer: Option<Pointer>,
+    /// Where they are, on the bar as it is now, and as the client was last told since they have had the mouse.
+    buttons: Vec<BarButton>,
+    told: Option<Vec<BarButton>>,
 }
 
 /// The first `units` UTF-16 units of a line, as JavaScript's `slice` cuts it.
@@ -129,7 +147,7 @@ impl Server {
     /// session had there, if it is empty now.
     pub(super) fn over_bars(&mut self) {
         let mut any = false;
-        for c in self.clients.values_mut().filter(|c| c.adapter.over && live(c)) {
+        for c in self.clients.values_mut().filter(|c| c.adapter.over && !c.adapter.over_shown && live(c)) {
             c.ambient.due = true;
             any = true;
         }
@@ -148,6 +166,75 @@ impl Server {
         }
         c.ambient.redraw = true;
         self.bar_hit(conn);
+    }
+
+    /// A terminal with the bar below the session, whose rows for it were `was`, has another size: one that got shorter has its
+    /// cursor on the bar's row, where output would write lines over instead of sending them up into the scrollback.
+    pub(super) fn reshaped(&mut self, conn: ConnId, was: u32) {
+        let cap = self.config.clients.queue_cap_bytes;
+        let Some(c) = self.clients.get(&conn).filter(|c| live(c)) else { return };
+        if !self.emulator.tracking() || self.tracker.alt || !self.last_chunk.is_none_or(|(_, ground)| ground) {
+            return;
+        }
+        let (s, was_rows) = (main_screen(&self.emulator, &self.tracker), was as usize);
+        let row = if !c.ambient.redraw {
+            Some(was_rows.saturating_sub(s.rows) + s.cursor_row + 1)
+        } else if s.cursor_row + 1 == s.rows {
+            Some(was_rows) // what took the one to its last row took the other there
+        } else {
+            c.ambient.row
+        };
+        let rows = c.adapter.rows as usize;
+        let bytes = row.filter(|_| c.adapter.rows < was).map(|r| shortened(&self.emulator, &self.tracker, rows, r));
+        let Some(c) = self.clients.get_mut(&conn) else { return };
+        c.ambient.row = row.map(|r| r.min(rows));
+        if let Some(bytes) = bytes {
+            c.adapter.underneath(bytes.as_bytes(), cap);
+        }
+    }
+
+    /// The emulator has taken the pty's new size: every terminal with a bar shows the session elsewhere now.
+    pub(super) fn screens_moved(&mut self) {
+        let barred = |c: &Client| c.adapter.bar || c.adapter.over;
+        let conns: Vec<ConnId> = self.clients.iter().filter(|(_, c)| barred(c)).map(|(k, _)| *k).collect();
+        for conn in conns {
+            self.ambient_moved(conn, false);
+        }
+    }
+
+    /// What writes this terminal's screen over, if it can be.
+    fn screen_for(&self, c: &Client) -> Option<Vec<u8>> {
+        let (rows, cols) = (c.adapter.rows as usize, c.adapter.cols as usize);
+        let fits = rows >= self.emulator.rows() && cols >= self.emulator.cols();
+        (self.emulator.tracking() && !self.tracker.alt && fits)
+            .then(|| redraw_on(&self.emulator, &self.tracker, rows, c.adapter.bar))
+    }
+
+    /// The main screen is back: terminals whose size changed meanwhile have it written over.
+    pub(super) fn main_back(&mut self) {
+        let conns: Vec<ConnId> = self.clients.iter().filter(|(_, c)| c.ambient.redraw).map(|(k, _)| *k).collect();
+        for conn in conns {
+            self.bar_hit(conn);
+        }
+    }
+
+    /// Before output: the terminals still to be written over after a change of size, so that it goes where it belongs.
+    pub(super) fn settle_screens(&mut self) {
+        if !self.last_chunk.is_none_or(|(_, ground)| ground) {
+            return;
+        }
+        let cap = self.config.clients.queue_cap_bytes;
+        let moved = |c: &Client| c.ambient.redraw && (c.adapter.bar || c.adapter.over) && live(c);
+        let conns: Vec<ConnId> = self.clients.iter().filter(|(_, c)| moved(c)).map(|(k, _)| *k).collect();
+        for conn in conns {
+            let bytes = self.clients.get(&conn).and_then(|c| self.screen_for(c));
+            let Some(c) = self.clients.get_mut(&conn) else { continue };
+            c.ambient.row = None; // the output moves it
+            if let Some(bytes) = bytes {
+                c.adapter.underneath(&bytes, cap);
+                c.ambient.redraw = false;
+            }
+        }
     }
 
     fn bar_soon(&mut self, ms: u64) {
@@ -198,7 +285,42 @@ impl Server {
             tips: &keys.tips,
             truecolor: c.hello.flags.truecolor(),
         };
-        bar_line(&info, c.adapter.cols as usize)
+        let cols = c.adapter.cols as usize;
+        if !self.config.overlay.buttons {
+            return bar_line(&info, cols);
+        }
+        let (line, buttons) = button_line(&info, &keys.icons, c.ambient.pointer.as_ref(), cols);
+        if let Some(c) = self.clients.get_mut(&conn) {
+            c.ambient.buttons = buttons;
+        }
+        line
+    }
+
+    /// The mouse is on the buttons of this terminal's bar, or no longer: the bar says so at once.
+    pub(super) fn pointed(&mut self, conn: ConnId, pointer: Option<Pointer>) {
+        if !self.config.overlay.buttons {
+            return;
+        }
+        let Some(c) = self.clients.get_mut(&conn) else { return };
+        c.ambient.pointer = pointer;
+        c.ambient.due = true;
+        if c.ambient.pointer.is_none() {
+            c.ambient.told = None;
+            if !last_row_empty(&self.emulator, &self.tracker) {
+                self.lift_bar(conn); // it was there for the mouse
+            }
+        }
+        self.draw_bars();
+    }
+
+    /// Tells a client whose bar has the mouse where its buttons are, if that is news: nowhere, when the bar is not `there`.
+    fn tell_buttons(&mut self, conn: ConnId, there: bool) {
+        let Some(c) = self.clients.get_mut(&conn).filter(|c| c.ambient.pointer.is_some()) else { return };
+        let buttons = if there { c.ambient.buttons.clone() } else { Vec::new() };
+        if c.ambient.told.as_ref() != Some(&buttons) {
+            c.adapter.send_control(&Control::ButtonsAt { buttons: buttons.clone() });
+            c.ambient.told = Some(buttons);
+        }
     }
 
     pub(super) fn ambient_tick(&mut self) {
@@ -215,7 +337,11 @@ impl Server {
         let mut any = false;
         for conn in conns {
             let line = self.bar_for(conn);
-            if let Some(c) = self.clients.get_mut(&conn).filter(|c| c.ambient.shown != line) {
+            let Some(c) = self.clients.get_mut(&conn) else { continue };
+            if c.ambient.shown == line {
+                let there = c.adapter.bar || c.adapter.over_shown;
+                self.tell_buttons(conn, there); // a join may have drawn it
+            } else {
                 c.ambient.due = true;
                 any = true;
             }
@@ -270,13 +396,11 @@ impl Server {
                 continue;
             }
             let (bar, rows, redrawn) = (a.bar, a.rows as usize, c.ambient.redraw);
-            let exact = (a.cols, a.rows) == pty;
-            let mut bytes = if redrawn && exact && tracking && !self.tracker.alt {
-                redraw(&self.emulator, &self.tracker, None)
-            } else {
-                Vec::new()
-            };
-            let over = a.over && a.rows >= self.pty.rows && last_row_empty(&self.emulator, &self.tracker);
+            // the buttons stay for the mouse whatever the session has on its last row, which is put back after them
+            let empty = last_row_empty(&self.emulator, &self.tracker) || (tracking && c.ambient.pointer.is_some());
+            let over = a.over && a.rows >= self.pty.rows && empty;
+            let shown = self.clients.get(&conn).filter(|_| redrawn).and_then(|c| self.screen_for(c));
+            let mut bytes = shown.unwrap_or_default();
             let line = if bar || over { self.bar_for(conn) } else { String::new() };
             if bar {
                 bytes.extend(draw_bar(&self.emulator, &self.tracker, rows, self.pty.cols as usize, &line).bytes());
@@ -290,8 +414,9 @@ impl Server {
                 c.adapter.over_shown = over;
             }
             c.ambient.shown = line;
-            c.ambient.redraw = false;
+            c.ambient.redraw = redrawn && tracking && self.tracker.alt; // the main screen, once it is back
             c.ambient.due = false;
+            self.tell_buttons(conn, bar || over);
         }
         if later {
             self.bar_soon(BAR_SOON_MS * 4);

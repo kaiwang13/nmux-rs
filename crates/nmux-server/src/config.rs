@@ -190,6 +190,8 @@ pub struct StreamConfig {
 pub struct OverlayConfig {
     /// nmux's bar on the last row of an attached terminal, which its client asks for.
     pub bar: bool,
+    /// The bar is of buttons, which take the mouse once a key says so: the action `buttons`.
+    pub buttons: bool,
     /// A line in the scrollback when a day starts.
     pub day_lines: bool,
     /// The time zone they are in, or `TZ`.
@@ -198,7 +200,7 @@ pub struct OverlayConfig {
 
 impl Default for OverlayConfig {
     fn default() -> Self {
-        Self { bar: true, day_lines: false, time_zone: None }
+        Self { bar: true, buttons: false, day_lines: false, time_zone: None }
     }
 }
 
@@ -218,6 +220,9 @@ pub struct KeysConfig {
     /// The actions the bar names, each with its word, in the file's order.
     #[serde(deserialize_with = "bindings")]
     pub tips: Vec<(String, String)>,
+    /// A character for each action that has one, before its word on a bar of buttons.
+    #[serde(deserialize_with = "bindings")]
+    pub icons: Vec<(String, String)>,
 }
 
 impl Default for KeysConfig {
@@ -235,6 +240,7 @@ impl Default for KeysConfig {
             ]),
             direct: Vec::new(),
             tips: owned(&[("detach", "detach"), ("help", "help")]),
+            icons: Vec::new(),
         }
     }
 }
