@@ -260,6 +260,14 @@ pub(crate) fn self_tty() -> Option<String> {
     name.starts_with("/dev/").then_some(name)
 }
 
+/// The process that leads the session on it, such as the shell or `login` of its window, and when that began. The device's own times
+/// do not tell: writing to it alters its ctime too (`devfsspec_write` in XNU). Another user's process says nothing of its start, and
+/// its pid serves alone.
+pub(crate) fn tty_opened(_tty: &str) -> Option<String> {
+    let leader = rustix::process::getsid(None).ok()?.as_raw_nonzero().get();
+    Some(format!("{leader} {}", proc_start(leader).unwrap_or_default()))
+}
+
 /// `ps` shows every command line to everyone, and there is nothing like hidepid.
 pub(crate) fn argv_visible_to_others(_mounts: Option<&Path>) -> bool {
     true

@@ -8,7 +8,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::time::Duration;
 
 use common::{OnPty, TempDir};
-use nmux_platform::{proc_sid, set_winsize};
+use nmux_platform::{open_slave, proc_sid, set_winsize, tty_opened};
 
 const PATH: &str = "PATH=/usr/bin:/bin";
 
@@ -29,6 +29,20 @@ fn the_program_gets_its_arguments_environment_directory_and_size() {
     assert!(text.contains("30 100"), "{text}");
     assert!(text.contains(&p.spawned.pts_name), "the pty is its terminal: {text}");
     assert_eq!(exit_code(p.wait()), Some(0));
+}
+
+#[test]
+fn a_terminal_is_the_same_one_however_much_is_written_to_it() {
+    let p = OnPty::shell("echo ready; exec sleep 9");
+    let tty = p.spawned.pts_name.clone();
+    let slave = open_slave(&tty).unwrap();
+    let before = tty_opened(&tty);
+    assert!(before.is_some());
+    for _ in 0..6 {
+        std::thread::sleep(Duration::from_millis(400));
+        rustix::io::write(&slave, b"more\r\n").unwrap();
+        assert_eq!(tty_opened(&tty), before);
+    }
 }
 
 #[test]

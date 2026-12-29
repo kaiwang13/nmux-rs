@@ -178,6 +178,12 @@ pub fn self_tty() -> Option<String> {
     os::self_tty()
 }
 
+/// What tells the terminal this process is on, `tty`, from the others that had its name before and will have it after, and stays the
+/// same for as long as it is there, whatever is written to it.
+pub fn tty_opened(tty: &str) -> Option<String> {
+    os::tty_opened(tty)
+}
+
 /// Can other accounts on this host read its processes' command lines? `mounts` points the Linux answer at another mount
 /// table, for tests. A table that cannot be read gets the cautious answer: yes.
 pub fn argv_visible_to_others(mounts: Option<&Path>) -> bool {

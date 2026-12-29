@@ -3,17 +3,15 @@
 //! lending the terminal to an action such as a pager. Also here, [`ask`]: a question at the terminal, for the picker.
 
 use std::collections::VecDeque;
-use std::fs;
 use std::io;
 use std::os::fd::{AsFd, BorrowedFd};
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Instant;
 
 use nmux_io::{Conn, Interest, Reactor, ReadEnd, SourceFd, Token, UnixStream, Waker};
-use nmux_platform::{RawMode, Signal, SignalPipe, inq, is_terminal, self_tty, window_size};
+use nmux_platform::{RawMode, Signal, SignalPipe, inq, is_terminal, self_tty, tty_opened, window_size};
 use rustix::event::{PollFd, PollFlags, Timespec};
 use serde_json::json;
 
@@ -70,11 +68,7 @@ pub fn label_for(env: &Env, tty: Option<&str>) -> String {
 /// need not be sent again. None when that cannot be told, because a line repeated is better than a line missing.
 pub fn terminal_identity(env: &Env, tty: Option<&str>) -> Option<String> {
     let tty = tty?;
-    let meta = fs::metadata(tty).ok()?;
-    // `ctimeMs`, as Node works it out and writes it.
-    #[allow(clippy::cast_precision_loss)] // as JavaScript holds it, in a double
-    let ctime_ms = meta.ctime() as f64 * 1000.0 + meta.ctime_nsec() as f64 / 1_000_000.0;
-    let mut parts = vec![tty.to_owned(), format!("{ctime_ms}")];
+    let mut parts = vec![tty.to_owned(), tty_opened(tty)?];
     parts.extend(WINDOW_IDS.iter().map(|k| env.get(*k).cloned().unwrap_or_default()));
     Some(parts.join("|"))
 }

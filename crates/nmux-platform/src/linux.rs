@@ -189,6 +189,15 @@ pub(crate) fn self_tty() -> Option<String> {
     Some(fs::read_link("/proc/self/fd/0").ok()?.to_string_lossy().into_owned())
 }
 
+/// When its device was made or changed hands, which writing to it does not alter: `ctimeMs`, as Node works it out and writes it.
+pub(crate) fn tty_opened(tty: &str) -> Option<String> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = std::fs::metadata(tty).ok()?;
+    #[allow(clippy::cast_precision_loss)] // as JavaScript holds it, in a double
+    let ctime_ms = meta.ctime() as f64 * 1000.0 + meta.ctime_nsec() as f64 / 1_000_000.0;
+    Some(format!("{ctime_ms}"))
+}
+
 /// From /proc's `hidepid` mount option.
 pub(crate) fn argv_visible_to_others(mounts: Option<&Path>) -> bool {
     match fs::read_to_string(mounts.unwrap_or(Path::new("/proc/mounts"))) {
