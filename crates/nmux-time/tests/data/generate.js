@@ -193,7 +193,12 @@ for (const zone of EDGY) {
 for (let i = 0; i < 800; i++) format(pick(names), Math.floor(Date.UTC(1970, 0, 1) + random() * (UNTIL - Date.UTC(1970, 0, 1))));
 
 // ---- parseWhen ----
-const parse = (text, now, zone) => lines.push(JSON.stringify({ k: 'p', text, now, zone, ms: time.parseWhen(text, now, zone) }));
+// `offsets`: what the zone is at then, at the time meant and just before it, as where a midnight is skipped, by which golden.rs sees
+// that its database has it otherwise.
+const parse = (text, now, zone) => {
+  const ms = time.parseWhen(text, now, zone);
+  lines.push(JSON.stringify({ k: 'p', text, now, zone, ms, offsets: [now, ms, ms - 1].map((t, i) => (i === 0 || ms !== null ? offsetAt(zone, t) : null)) }));
+};
 const TEXTS = ['today', 'yesterday', 'TODAY', ' yesterday ', '2026-11-01', '2026-11-01 14:00', '2026-11-01T14:00', '2026-11-01t14:00:59', '2026-11-0114:00',
   '2026-11-123:00', '2026-1-2', '14:00', '9:05', '09:05:07', '00:00', '23:59:59', '2h', '90m', '3d', '1.5h', '45s ago', '2 h', '2h  ago',
   '0099-01-01', '2028-02-29', '2027-02-29', '2026-02-30', '2026-13-01', '2026-00-10', '2026-11-01 24:00', '25:99', '12:60', '12:00:60', 'soon',

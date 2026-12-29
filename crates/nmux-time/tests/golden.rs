@@ -15,7 +15,7 @@ enum Case {
     #[serde(rename = "f")]
     Format { zone: String, ms: i64, offset: i64, stamp: String, words: String, mon: String, label: Option<String> },
     #[serde(rename = "p")]
-    Parse { text: String, now: i64, zone: String, ms: Value },
+    Parse { text: String, now: i64, zone: String, ms: Value, offsets: [Option<i64>; 3] },
     #[serde(rename = "z")]
     Zone { tz: Option<String>, localtime: String, asked: Option<String>, zone: String },
 }
@@ -76,19 +76,32 @@ fn every_zone_shows_a_time_as_intl_does() {
 #[test]
 fn times_written_as_a_person_writes_them_mean_what_they_mean_to_node() {
     let mut failures = Vec::new();
+    let mut elsewhere = Vec::new();
     let mut count = 0;
     for case in cases() {
-        let Case::Parse { text, now, zone, ms } = case else { continue };
+        let Case::Parse { text, now, zone, ms, offsets } = case else { continue };
         count += 1;
         #[allow(clippy::cast_possible_truncation)] // every one of these is a whole number of milliseconds
         let want = ms.as_f64().map(|v| v as i64);
-        let got = parse_when(&text, now, &named(&zone));
+        let z = named(&zone);
+        if [Some(now), want, want.map(|ms| ms - 1)].map(|at| at.map(|ms| offset(ms, &z))) != offsets {
+            elsewhere.push(format!("{text:?} at {now} in {zone}"));
+            continue;
+        }
+        let got = parse_when(&text, now, &z);
         if got != want {
             failures.push(format!("{text:?} at {now} in {zone}: {got:?}, Node said {want:?}"));
         }
     }
     assert!(count > 1000);
     assert!(failures.is_empty(), "{} of {count}:\n{}", failures.len(), failures.join("\n"));
+    // most of these are in a few zones, chosen for how their clocks change: one country that changes its mind is a good part of them
+    assert!(
+        elsewhere.len() * 20 < count,
+        "{} of {count}: the databases differ too often to compare: {}",
+        elsewhere.len(),
+        elsewhere.join(", ")
+    );
 }
 
 #[test]

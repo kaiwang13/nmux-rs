@@ -48,6 +48,7 @@ impl RawMode {
 
     /// The same for a terminal that is in raw mode already, from another that had it and left it so: `saved` is what that one's
     /// [`Self::saved`] said.
+    #[allow(clippy::useless_conversion)] // the flags have 32 bits on Linux, and 64 on macOS
     pub fn adopt(fd: BorrowedFd<'_>, saved: [u64; 6]) -> io::Result<Self> {
         let mut modes = tcgetattr(fd)?;
         let flags = |n: u64| n.try_into().map_err(|_| io::Error::from(io::ErrorKind::InvalidInput));
@@ -65,6 +66,7 @@ impl RawMode {
     }
 
     /// The modes it had before, as far as raw mode changes them, for [`Self::adopt`].
+    #[allow(clippy::useless_conversion)] // as in `adopt`
     pub fn saved(&self) -> [u64; 6] {
         let s = &self.saved;
         [
