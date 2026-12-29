@@ -48,7 +48,10 @@ Only here: commands a key runs with the terminal lent to them. The configuration
 "notes.md"] }`), a key is bound to that name as to `history`, and the command runs on the cooked terminal, on the alternate
 screen, told `NMUX_SESSION` and `NMUX_SOCK`; the terminal joins the session again when it ends
 (`crates/nmux-client/src/command.rs`). `nmux __attach` takes them in its spec's `config`, so a program that embeds nmux can
-show a screen of its own over a session. Node's client runs actions only as functions its SDK is given.
+show a screen of its own over a session. Such a command can have the terminal go on to another session's client: it writes how
+that one attaches, `{ "bin": …, "spec": { … } }`, to the file `NMUX_NEXT` names, and ends with 0. This client then leaves as
+on detaching, with the line `switched`, and becomes that one, in the same process. Node's client runs actions only as
+functions its SDK is given.
 
 Only here: what a control request types (SEND, INPUT, RUN) is whole, so an ESC it ends with is a key, typed at once. Node's
 holds it 40 ms for more, as a terminal's, and drops it with the client if that leaves first, as `nmux send NAME $'\x1b'`

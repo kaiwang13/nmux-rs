@@ -47,8 +47,9 @@ const WINDOW_IDS: [&str; 7] = [
 pub type Env = std::collections::HashMap<String, String>;
 
 /// What a key can run with the terminal lent to it: the action's name, and `take`, to call just before it needs the
-/// terminal. `take` says false when this terminal has gone meanwhile, and then it must not use it.
-pub type Actions<'a> = dyn FnMut(&str, &mut dyn FnMut() -> bool) + 'a;
+/// terminal. `take` says false when this terminal has gone meanwhile, and then it must not use it. It gives back the client that
+/// is to have the terminal from then on, if that is another.
+pub type Actions<'a> = dyn FnMut(&str, &mut dyn FnMut() -> bool) -> Option<Successor> + 'a;
 
 /// What a terminal is called in lists of clients: `ssh pts/3`, `vscode pts/3`.
 pub fn label_for(env: &Env, tty: Option<&str>) -> String {
@@ -111,6 +112,8 @@ pub struct Attaching<'a> {
 pub struct Again {
     /// The terminal's modes before either: see [`RawMode::saved`].
     pub modes: Option<[u64; 6]>,
+    /// The terminal has the same session on it, as that one left it.
+    pub same_screen: bool,
 }
 
 /// Attaches this terminal to a session, until it detaches or the session ends. The exit code.
@@ -266,7 +269,7 @@ impl<'a> Loop<'a> {
             name: a.name.to_owned(),
             flags: a.flags,
             release: a.release.clone(),
-            again: a.again.is_some(),
+            again: a.again.is_some_and(|a| a.same_screen),
             keys: config.keys(),
             actions: a.actions.clone(),
             rejoin_max: usize::try_from(config.count("clients", "rejoinMax")).unwrap_or(3),
@@ -419,7 +422,14 @@ impl<'a> Loop<'a> {
             Effect::Replace(next) => {
                 let f = self.flags;
                 let flags = json!({ "shrink": f.shrink, "allowSetup": f.allow_setup, "view": f.view });
-                next.take_over(&flags, self.raw.as_ref().map(RawMode::saved));
+                next.take_over(&flags, self.raw.as_ref().map(RawMode::saved), true);
+                let now = self.reactor.now();
+                self.core.on_event(Event::LendDone, now);
+            }
+            Effect::GoOn(next) => {
+                // How this terminal attaches is the same; whether it may see a setup screen was said of the other session.
+                let flags = json!({ "shrink": self.flags.shrink, "view": self.flags.view });
+                next.take_over(&flags, self.raw.as_ref().map(RawMode::saved), false);
                 let now = self.reactor.now();
                 self.core.on_event(Event::LendDone, now);
             }
@@ -589,8 +599,8 @@ impl<'a> Loop<'a> {
             }
             handed
         };
-        actions(action, &mut take);
+        let next = actions(action, &mut take);
         let now = self.reactor.now();
-        self.core.on_event(Event::LendDone, now);
+        self.core.on_event(next.map_or(Event::LendDone, Event::GoOn), now);
     }
 }

@@ -3,6 +3,8 @@
 //! WELCOME which release it is of, and what to run to be told how that one attaches (`client`: `release` and `argv`). That
 //! prints `{ "bin": "/path/to/nmux", "spec": { … } }`, `spec` being what `nmux __attach --json` takes. It is tried before this
 //! one steps aside, since after that there is no way back.
+//!
+//! A command that was lent the terminal can name one in the same words, of another session ([`crate::command`]).
 
 use std::os::unix::process::CommandExt;
 use std::process::{Command, Stdio};
@@ -40,7 +42,12 @@ pub struct Successor {
 pub fn find(argv: &[String]) -> Option<Successor> {
     let (asked, with) = argv.split_first()?;
     let said = Command::new(asked).args(with).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
-    let Value::Object(mut said) = serde_json::from_slice(&said.stdout).ok()? else { return None };
+    read(&said.stdout)
+}
+
+/// The client this says how to start, as [`find`] reads it, once it has been tried whether that starts.
+pub fn read(said: &[u8]) -> Option<Successor> {
+    let Value::Object(mut said) = serde_json::from_slice(said).ok()? else { return None };
     let (Some(Value::String(bin)), Some(spec @ Value::Object(_))) = (said.remove("bin"), said.remove("spec")) else {
         return None;
     };
@@ -54,12 +61,17 @@ pub fn find(argv: &[String]) -> Option<Successor> {
 }
 
 impl Successor {
+    /// The session it attaches to, as it calls it.
+    pub fn name(&self) -> &str {
+        self.spec.get("name").and_then(Value::as_str).unwrap_or_default()
+    }
+
     /// This process is that client from here on, on a terminal that had the modes `saved` before this one: it does not return
-    /// unless that fails. `flags` are how this one was attached.
-    pub fn take_over(&self, flags: &Value, saved: Option<[u64; 6]>) {
+    /// unless that fails. `flags` are how this one was attached. `same_screen` is that the terminal has the same session on it.
+    pub fn take_over(&self, flags: &Value, saved: Option<[u64; 6]>, same_screen: bool) {
         let mut spec = self.spec.clone();
         spec["flags"] = flags.clone();
-        spec["again"] = json!({ "modes": saved });
+        spec["again"] = json!({ "modes": saved, "screen": same_screen });
         let _ = Command::new(&self.bin).args(["__attach", "--json", &spec.to_string()]).exec();
     }
 }

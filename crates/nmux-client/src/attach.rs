@@ -188,6 +188,8 @@ pub enum Event<'a> {
     Take,
     /// That action is done.
     LendDone,
+    /// It is, and the terminal is to go on to this client, of another session.
+    GoOn(Successor),
     /// What came of [`Effect::FindSuccessor`].
     Successor(Option<Successor>),
 }
@@ -216,6 +218,8 @@ pub enum Effect {
     FindSuccessor(Vec<String>),
     /// Hand the terminal, and this process, to that client: [`Event::LendDone`] says it did not take it.
     Replace(Successor),
+    /// The same for a client of another session, which attaches below what this one leaves.
+    GoOn(Successor),
     /// The client is done, with this exit code.
     Exit(i32),
 }
@@ -541,6 +545,7 @@ impl Attach {
             Event::Tick => self.tick(now),
             Event::Take => self.take(),
             Event::LendDone => self.lend_done(now),
+            Event::GoOn(next) => self.go_on(next, now),
             Event::Successor(found) => self.successor = found,
         }
         self.step_aside(now);
@@ -941,6 +946,24 @@ impl Attach {
         // The pager drew on the other screen.
         self.same_screen = true;
         self.measure_cursor(now);
+    }
+
+    /// The action picked another session: this client leaves as on detaching, and the one that takes its place attaches as from
+    /// a shell. What is typed meanwhile waits in the terminal for that one.
+    fn go_on(&mut self, next: Successor, now: Now) {
+        if !self.handed || self.deferred.is_some() || self.gone {
+            self.lend_done(now); // there is something to end with first
+            return;
+        }
+        self.handed = false;
+        self.write_str("\x1b[?1049l");
+        self.restore_title();
+        self.restore_modes();
+        let w = wall(now.wall_ms, &self.zone);
+        let line = self.words.switched_line(&self.name, next.name(), &format!("{:02}:{:02}", w.hour, w.minute));
+        self.write_str(&line);
+        self.effects.push(Effect::RawAgain);
+        self.effects.push(Effect::GoOn(next));
     }
 
     // ---- overlays ----------------------------------------------------------------------------------------------------

@@ -656,6 +656,39 @@ fn a_client_gives_way_only_once_nothing_is_going_on() {
     assert!(c.core.done());
 }
 
+/// A client whose action has the terminal, on a server that has let it go.
+fn lent() -> Client {
+    let mut c = Client::live(AttachFlags::default());
+    c.input("\x1ch");
+    c.control(Control::Bye(Bye { reason: "USER".to_owned(), ..Bye::default() }));
+    c.on(Event::Take);
+    assert!(c.core.handed());
+    c.written.clear();
+    c.effects.clear();
+    c
+}
+
+#[test]
+fn an_action_can_have_the_terminal_go_on_to_another_sessions_client_below_what_this_one_leaves() {
+    let goes_on = |c: &Client| c.effects.iter().any(|e| matches!(e, Effect::GoOn(next) if next.name() == "a"));
+    let mut c = lent();
+    c.on(Event::GoOn(successor().unwrap()));
+    assert!(goes_on(&c) && !c.core.done());
+    assert!(c.written.starts_with("\x1b[?1049l"), "the action's screen goes first: {:?}", c.written);
+    assert!(c.written.ends_with(" · a from here ──\x1b[0m\r\n"), "{:?}", c.written);
+    assert!(!c.effects.iter().any(|e| matches!(e, Effect::Reading(true))), "what is typed now is for that one");
+    // it could not be started after all: this one joins its session again
+    c.on(Event::LendDone);
+    c.input("\x1b[5;1R");
+    assert!(c.effects.iter().any(|e| matches!(e, Effect::Connect)));
+
+    // this terminal was to leave meanwhile, and does
+    let mut c = lent();
+    c.on(Event::Terminate);
+    c.on(Event::GoOn(successor().unwrap()));
+    assert!(!goes_on(&c) && c.core.done());
+}
+
 #[test]
 fn a_client_that_takes_anothers_place_goes_on_from_the_screen_it_left() {
     let mut c = Client::of_release(Some("r2"));

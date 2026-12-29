@@ -65,13 +65,14 @@ pub fn main(args: &[OsString]) -> i32 {
     let commands = config.commands();
     let actions = commands.iter().map(|(n, _)| n.clone()).collect();
     let modes = |a: &Value| a.get("modes").and_then(|m| serde_json::from_value(m.clone()).ok());
-    let again = spec.get("again").map(|a| Again { modes: modes(a) });
+    // a client from before one could go on to another session leaves its own on the screen
+    let same = |a: &Value| a.get("screen").and_then(Value::as_bool).unwrap_or(true);
+    let again = spec.get("again").map(|a| Again { modes: modes(a), same_screen: same(a) });
     let release = text("release").map(str::to_owned);
     let a = Attaching { sock: &sock, name, config: &config, flags, env: &env, actions, words: &words, release, again };
     attach(&a, &mut |action, take| {
-        if let Some((_, argv)) = commands.iter().find(|(n, _)| n == action) {
-            run_lent(argv, name, &sock, take);
-        }
+        let (_, command) = commands.iter().find(|(n, _)| n == action)?;
+        run_lent(command, name, &sock, take)
     })
 }
 

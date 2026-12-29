@@ -268,13 +268,11 @@ impl Cli {
         };
         let mut actions = |action: &str, take: &mut dyn FnMut() -> bool| {
             if action != "history" {
-                if let Some((_, argv)) = commands.iter().find(|(n, _)| n == action) {
-                    run_lent(argv, &s.name, &sock, take);
-                }
-                return;
+                let (_, argv) = commands.iter().find(|(n, _)| n == action)?;
+                return run_lent(argv, &s.name, &sock, take);
             }
             // It said why on the terminal, and the join draws the screen again.
-            let Ok(kept) = self.history_of(None, Some(&s.id)) else { return };
+            let kept = self.history_of(None, Some(&s.id)).ok()?;
             let zone = zone(self.env("TZ"));
             let v = View {
                 kept: &kept,
@@ -287,6 +285,7 @@ impl Cli {
             };
             let output = Output { tty: true, pager: self.env("NMUX_PAGER").map(str::to_owned) };
             let _ = view(&v, &output, now_ms(), Some(take));
+            None
         };
         Ok(attach(&a, &mut actions))
     }

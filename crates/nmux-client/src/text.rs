@@ -42,6 +42,8 @@ pub struct Words {
     pub detached_one: String,
     /// The same, with `{others}` attached.
     pub detached_many: String,
+    /// Left for another session: `{next}`.
+    pub switched: String,
     /// Sent away, saying by whom: `{reason}`.
     pub kicked_by: String,
     /// Sent away, saying nothing.
@@ -87,6 +89,7 @@ impl Default for Words {
             detached_many: own(
                 "── nmux · detached from {name} {time} · still running ({others} other clients) · nmux a {name} ──",
             ),
+            switched: own("── nmux · {name} {time} · still running · {next} from here ──"),
             kicked_by: own("── nmux · detached from {name} {time} by {reason} · still running · nmux a {name} ──"),
             kicked: own("── nmux · detached from {name} {time} · still running · nmux a {name} ──"),
             client_exit: own("── nmux · detached from {name} {time} · the session keeps running ──"),
@@ -131,7 +134,7 @@ impl Words {
     /// camelCase. What is not text is passed over.
     #[must_use]
     pub fn over(mut self, table: &Value) -> Self {
-        let fields: [(&str, &mut String); 18] = [
+        let fields: [(&str, &mut String); 19] = [
             ("brand", &mut self.brand),
             ("nestEnv", &mut self.nest_env),
             ("insideMultiplexer", &mut self.inside_multiplexer),
@@ -139,6 +142,7 @@ impl Words {
             ("detached", &mut self.detached),
             ("detachedOne", &mut self.detached_one),
             ("detachedMany", &mut self.detached_many),
+            ("switched", &mut self.switched),
             ("kickedBy", &mut self.kicked_by),
             ("kicked", &mut self.kicked),
             ("clientExit", &mut self.client_exit),
@@ -184,6 +188,12 @@ impl Words {
         let others = others.to_string();
         let line =
             fill(template, &[("name", name), ("time", hhmm), ("others", &others), ("reason", reason.unwrap_or(""))]);
+        format!("\x1b[2m{line}\x1b[0m\r\n")
+    }
+
+    /// The line a client leaves when its terminal goes on to another session, `next`: dimmed too.
+    pub fn switched_line(&self, name: &str, next: &str, hhmm: &str) -> String {
+        let line = fill(&self.switched, &[("name", name), ("next", next), ("time", hhmm)]);
         format!("\x1b[2m{line}\x1b[0m\r\n")
     }
 
