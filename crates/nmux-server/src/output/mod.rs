@@ -15,6 +15,6 @@ pub use emulator::{At, Emulator, Keeper, Observer, Pin, Screen, Unwritten, Unwri
 pub use pipeline::{Chunk, Edit, EditKind, HOLD_MAX_BYTES, HOLD_MAX_MS, Pipeline, Reset, rewrite_row};
 pub use snapshot::{
     Client, Geometry, Join, MainScreen, draw_bar, draw_over, join_bytes, join_geometry, last_row_empty, lift_over,
-    main_screen, mode_bytes, put_back, redraw, redraw_on, shortened,
+    main_screen, mode_bytes, modes_set, put_back, redraw, redraw_on, shortened,
 };
 pub use tracker::{Census, Pen, Scheme, Tracker};

@@ -7,6 +7,7 @@
 
 mod ambient;
 mod control;
+mod handover;
 mod hub;
 mod join;
 mod session;
@@ -148,6 +149,8 @@ enum Due {
     HolderPing,
     /// Write the record.
     StateSave,
+    /// The program has seen another size.
+    Nudge,
     /// Ping a client.
     ClientPing(ConnId),
     /// A notice has been in a client's title long enough.
@@ -216,6 +219,9 @@ pub struct Server {
     lifecycle_since: i64,
     /// What the session was, and since when, under the server before this one: it is that again, and not from now on.
     before: Option<(String, i64)>,
+    /// What the server before this one left, and what of it is still to be put in place.
+    left_behind: Option<handover::Left>,
+    rebuilding: handover::Rebuilding,
     /// When a terminal last left, however it did, under this server or one before it.
     last_detached: Option<i64>,
     holder: Option<session::HolderLink>,
@@ -228,6 +234,8 @@ pub struct Server {
     tracker: Tracker,
     pipeline: Option<Pipeline>,
     last_chunk: Option<(u64, bool)>,
+    /// Where the output got to that the emulator has, unless that is inside a sequence.
+    shown_to: Option<u64>,
     tail: VecDeque<Chunk>,
     tail_bytes: usize,
     tail_kept_until: Option<Time>,
@@ -344,6 +352,7 @@ impl Server {
             let since = nmux_time::parse_iso(s.get("lifecycleSince")?.as_str()?)?;
             Some((s.get("lifecycle")?.as_str()?.to_owned(), since))
         });
+        let left_behind = o.initial_state.as_ref().filter(|_| o.recover).and_then(handover::Left::from_record);
         let layout = Layout::new(&spec.runtime_dir);
         let timer_cfg = spec.timers();
         let mut server = Self {
@@ -367,6 +376,8 @@ impl Server {
             machine: State::new(o.recover),
             lifecycle_since: o.now.wall_ms,
             before,
+            left_behind,
+            rebuilding: handover::Rebuilding::default(),
             last_detached,
             holder: None,
             hello: None,
@@ -378,6 +389,7 @@ impl Server {
             tracker: Tracker::new(pty.cols, pty.rows),
             pipeline: None,
             last_chunk: None,
+            shown_to: None,
             tail: VecDeque::new(),
             tail_bytes: 0,
             tail_kept_until: (o.recover && !repaint).then(|| o.now.time.after(session::TAIL_KEEP_MS)),
@@ -516,6 +528,7 @@ impl Server {
             Due::Shell => self.shell_due(),
             Due::ConnectRetry => self.connect_retry(),
             Due::HolderPing => self.ping_holder(),
+            Due::Nudge => self.nudged(),
             Due::StateSave => {
                 self.state_timer = None;
                 self.save_state(true);

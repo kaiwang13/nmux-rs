@@ -131,6 +131,8 @@ pub struct Chunk {
     pub edits: Vec<Edit>,
     /// It ends with nothing half sent: no sequence, no repaint held.
     pub ground_after: bool,
+    /// It ends with half a sequence, given up on. One that is still waited for is no part of it.
+    pub cut: bool,
     /// Something in it may have written over a terminal's last row, which a bar there has to be drawn again after.
     pub wipes: bool,
     /// Full repaints that ended in it.
@@ -162,6 +164,7 @@ impl Chunk {
             bytes: self.bytes[cut..].to_vec(),
             edits,
             ground_after: self.ground_after,
+            cut: self.cut,
             wipes: self.wipes,
             resets: Vec::new(),
             text: self.text.clone(),
@@ -644,6 +647,7 @@ impl Pipeline {
             bytes: ready.bytes,
             edits: ready.edits,
             ground_after: self.lexer_ground && self.hold.is_none() && !ready.last_partial,
+            cut: ready.last_partial,
             wipes: ready.wipes,
             resets: std::mem::take(&mut self.resets),
             text: ready.text,

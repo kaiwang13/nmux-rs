@@ -289,10 +289,7 @@ impl Server {
                     && self.pipeline.is_some()
                 {
                     self.before_output();
-                    let Some(mut p) = self.pipeline.take() else { return };
-                    let chunks = p.process(&mut self.tracker, d.offset, d.bytes, self.now.time);
-                    self.pipeline = Some(p);
-                    self.chunks(chunks);
+                    self.output(d.offset, d.bytes);
                 }
             }
             Frame::Control(m) => self.holder_control(m),
@@ -489,6 +486,7 @@ impl Server {
                 }
                 self.emulator.init(size.rows as usize, Some(size.cols as usize));
                 if from > 0 {
+                    self.rebuild(from, h.ring.end);
                     self.history_truncated_before = Some(from);
                     self.log(
                         Level::Warn,
@@ -507,6 +505,7 @@ impl Server {
         let pipeline = Pipeline::new(self.repaint, from, self.mark_token.clone(), notes_erase);
         self.pipeline = Some(if self.controller.looks_for_words() { pipeline.keep_text() } else { pipeline });
         self.last_chunk = None;
+        self.shown_to = None;
         let child = json!({ "pid": h.child.pid, "procStart": h.child.proc_start });
         let pty = json!({ "cols": h.pty.cols, "rows": h.pty.rows });
         self.controller.on_holder(h.generation, &child, &pty);
@@ -546,6 +545,7 @@ impl Server {
                 self.screens_moved();
             }
             self.last_chunk = Some((chunk.end_offset, chunk.ground_after));
+            self.shown_to = (!chunk.cut).then_some(chunk.end_offset);
             self.controller.on_chunk(&chunk.text, self.tracker.alt, self.now.time);
             self.render_all(&chunk);
             for r in &chunk.resets {
@@ -556,6 +556,7 @@ impl Server {
                 if self.controller.on_replayed() {
                     self.set_phase("RUNNING", Some(&["STARTING"]));
                 }
+                self.rebuilt();
             }
             self.keep_tail(chunk);
         }
@@ -1004,6 +1005,7 @@ impl Server {
             "launchedAtMs": self.launched_at_ms, "pty": { "cols": self.pty.cols, "rows": self.pty.rows },
             "clients": self.client_info(), "lastDetachedAt": self.last_detached.map(Self::iso), "restarts": { "attributed": self.machine.attributed, "lastExit": self.machine.last_exit },
             "census": self.tracker.census, "historyTruncatedBefore": self.history_truncated_before,
+            "left": self.left(self.is_leaving()),
             "updatedAt": Self::iso(self.now.wall_ms),
         });
         let Value::Object(doc) = doc else { return Map::new() };

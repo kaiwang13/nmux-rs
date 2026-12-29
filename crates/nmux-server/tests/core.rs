@@ -1,6 +1,7 @@
 //! The server's core driven as the run loop drives it, with a holder and clients that are only frames: what
 //! `test/unit/resume.test.js` and `test/unit/remote.test.js` check of the Node session, and the flows they go through.
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use nmux_io::{Now, OutBuf, Time};
@@ -2003,4 +2004,130 @@ fn what_is_printed_in_a_colour_set_before_is_in_it_with_a_bar_to_take_off_first(
         w.see();
         assert_eq!(pens(&w.terms[0].2, 0, 18), pens(&w.truth, 0, 18), "{bar:?}");
     }
+}
+
+/// What a server had on its screen and wrote down as it went, the output so far being `out`.
+fn leaves(out: &str) -> Value {
+    let mut h = H::new(&json!({ "stateFile": "/nowhere" }), false);
+    h.start(&hello(1, (0, 0)));
+    h.data(0, out);
+    h.event(Event::Term);
+    h.tick(10_000);
+    let mut written =
+        h.effects().into_iter().filter_map(|e| if let Effect::WriteState(doc) = e { Some(doc) } else { None });
+    Value::Object(written.next_back().unwrap())
+}
+
+/// The screen as a request is answered, without the blank rows at its end.
+fn screen_of(h: &mut H) -> String {
+    let conn = h.conn();
+    let text = h.captured(conn);
+    text.trim_end().to_owned()
+}
+
+impl H {
+    fn captured(&mut self, conn: ConnId) -> String {
+        self.say(
+            conn,
+            &serde_json::from_value(json!({ "t": "HELLO", "proto": CTL_PROTO, "role": "control" })).unwrap(),
+        );
+        self.say(conn, &serde_json::from_value(json!({ "t": "REQ", "id": 1, "op": "SCREEN", "args": {} })).unwrap());
+        text(&self.sent(conn))
+    }
+
+    /// A server that takes the session over from the one that left `record`, with a ring from `start` on.
+    fn takes_over(record: Value, out: &str, start: usize, spec: &Value) -> Self {
+        let mut h = Self::after(spec, true, Some(record));
+        h.start(&hello(1, (start as u64, out.len() as u64)));
+        h.data(start as u64, &out[start..]);
+        h.effects();
+        h
+    }
+}
+
+/// A program that sets what it needs and draws its page once, and then only what changes in it.
+fn page_and_changes() -> (String, usize) {
+    let mut out = "\x1b[?2004h\x1b[>7u".to_owned();
+    for y in 1..=20 {
+        let _ = write!(out, "\x1b[{y};1H\x1b[39;49mrow {y}");
+    }
+    let drawn = out.len();
+    for n in 0..200 {
+        let _ = write!(out, "\x1b[22;1H\x1b[38;5;95m\x1b[49mtick {n}\x1b[39;49m");
+    }
+    (out, drawn)
+}
+
+#[test]
+fn a_server_after_one_that_left_its_screen_has_all_of_it_though_the_ring_does_not() {
+    let (out, drawn) = page_and_changes();
+    let record = leaves(&out);
+    let torn = drawn + out[drawn..].find("[39;49m").unwrap() + 3; // the ring begins inside a sequence
+    let mut h = H::takes_over(record.clone(), &out, torn, &json!({}));
+    let screen = screen_of(&mut h);
+    assert!(screen.starts_with("row 1\n") && screen.contains("row 20\n\ntick 199"), "{screen}");
+    assert!(!screen.contains("49m"), "{screen}");
+    // what the program had set is told a terminal that attaches
+    let conn = h.attach(80, 24, None, None);
+    h.tick(1000);
+    let join = text(&h.sent(conn));
+    assert!(join.contains("\x1b[?2004h") && join.contains("\x1b[>7u"), "{join:?}");
+
+    // the output that came after that server had gone is drawn over what it left
+    let more = format!("{out}\x1b[1;1Hnew row\x1b[22;1Hlast tick");
+    let screen = screen_of(&mut H::takes_over(record, &more, torn, &json!({})));
+    assert!(screen.starts_with("new row\nrow 2\n") && screen.ends_with("last tick"), "{screen}");
+}
+
+#[test]
+fn a_screen_is_left_as_of_the_last_whole_sequence_with_the_alternate_one_and_what_is_under_it() {
+    let (out, drawn) = page_and_changes();
+    let half = format!("{out}\x1b[2;1");
+    let record = leaves(&half);
+    let screen = screen_of(&mut H::takes_over(record, &format!("{half}Hmoved"), drawn + 7, &json!({})));
+    assert!(screen.starts_with("row 1\nmoved\nrow 3\n"), "{screen}");
+
+    let over = format!("{out}\x1b[?1049h\x1b[H\x1b[2Ja pager");
+    let mut h = H::takes_over(leaves(&over), &format!("{over} on top"), drawn + 7, &json!({}));
+    assert_eq!(screen_of(&mut h), "a pager on top");
+    let back = format!("{over} on top");
+    h.data(back.len() as u64, "\x1b[?1049l");
+    assert!(screen_of(&mut h).starts_with("row 1\nrow 2\n"), "the program's own screen is there again");
+}
+
+#[test]
+fn with_no_screen_left_the_modes_are_known_and_the_program_is_given_another_size_for_a_moment() {
+    let (out, drawn) = page_and_changes();
+    let resizes = |h: &mut H| -> Vec<(u32, u32)> {
+        let sent = h.holder_sent();
+        controls(&sent)
+            .into_iter()
+            .filter_map(|c| if let Control::Resize { cols, rows, .. } = c { Some((*cols, *rows)) } else { None })
+            .collect()
+    };
+    let knows = json!({ "recover": { "modes": "\u{1b}[?2004h", "nudge": true } });
+    // one from before there was any of this left nothing
+    let mut h = H::takes_over(json!({}), &out, drawn + 7, &knows);
+    assert!(!screen_of(&mut h).contains("49m"), "the rest of a sequence is not shown");
+    assert_eq!(resizes(&mut h), [(79, 24)]);
+    h.tick(500);
+    assert_eq!(resizes(&mut h), [(80, 24)], "and has its own again");
+    let conn = h.attach(80, 24, None, None);
+    h.tick(1000);
+    assert!(text(&h.sent(conn)).contains("\x1b[?2004h"));
+
+    // a server that crashed left the modes
+    let mut crashed = leaves(&out);
+    crashed["left"]["screen"] = Value::Null;
+    let mut h = H::takes_over(crashed, &out, drawn + 7, &json!({}));
+    assert_eq!(resizes(&mut h), [], "nobody said that this program would draw its screen again");
+    let conn = h.attach(80, 24, None, None);
+    h.tick(1000);
+    let join = text(&h.sent(conn));
+    assert!(join.contains("\x1b[?2004h") && join.contains("\x1b[>7u"), "{join:?}");
+
+    // a ring that has all of the output is all there is to it
+    let mut h = H::takes_over(leaves(&out), &out, 0, &knows);
+    assert!(screen_of(&mut h).starts_with("row 1\n"));
+    assert_eq!(resizes(&mut h), []);
 }

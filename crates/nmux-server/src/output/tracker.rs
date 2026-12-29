@@ -203,6 +203,17 @@ impl Tracker {
         applied
     }
 
+    /// What `other` has been told a terminal shows and has set, at the same place in the output: the sizes stay this one's.
+    pub fn take_over(&mut self, other: Self) {
+        self.alt = other.alt;
+        self.modes = other.modes;
+        self.title = other.title;
+        self.pen = other.pen;
+        self.g0 = other.g0;
+        self.shifted = other.shifted;
+        self.shown = other.shown;
+    }
+
     /// The pen after `CSI params m`.
     pub fn note_pen(&mut self, params: &str) {
         if params.is_empty() || params == "0" || params.starts_with("0;") || params.starts_with(';') {

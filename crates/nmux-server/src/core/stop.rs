@@ -275,6 +275,11 @@ impl Server {
         self.ending_step(Step::Leaving, LEAVING_MS);
     }
 
+    /// This server is going, and the session goes on.
+    pub(super) fn is_leaving(&self) -> bool {
+        self.ending.as_ref().is_some_and(|e| matches!(e.step, Step::Leaving | Step::History(true)))
+    }
+
     /// Lets go of everything; the lock goes last, since until then no server may open the history this one finishes.
     /// `leaving`: the session goes on under the next server.
     pub(super) fn end(&mut self, leaving: bool) {

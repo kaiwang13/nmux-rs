@@ -169,6 +169,18 @@ pub struct Spec {
     pub timers: Option<Value>,
     /// The holder's timers.
     pub holder_timers: Option<Value>,
+    /// What is known of the program, for a server that cannot read all of its output back.
+    pub recover: Option<Recover>,
+}
+
+/// See `core::handover`.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Recover {
+    /// The modes the program sets when it starts, as it sets them.
+    pub modes: Option<String>,
+    /// It draws all of its screen when its size changes, and otherwise only what changes in it.
+    pub nudge: bool,
 }
 
 impl Spec {

@@ -212,6 +212,7 @@ fn alt_chunk(set: bool) -> Chunk {
         edits: vec![Edit { kind, start: 0, end: 8 }],
         bytes,
         ground_after: true,
+        cut: false,
         wipes: true,
         resets: Vec::new(),
         text: String::new(),

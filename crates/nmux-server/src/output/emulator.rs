@@ -659,6 +659,24 @@ impl Emulator {
         }
     }
 
+    /// Shows this screen in place of the one it has, which nothing of goes into the history: that has been told of it before.
+    pub fn put_in_place(&mut self, screen: &[Chunk], now: i64) {
+        let at = self.processed_offset;
+        if self.on_alternate() {
+            self.write_plain(b"\x1b[?1049l");
+        }
+        self.write_plain(b"\x1b[!p\x1b[0m\x1b[r\x1b[H\x1b[2J");
+        for chunk in screen {
+            self.feed(chunk, now, None, &mut ());
+        }
+        self.processed_offset = at;
+    }
+
+    /// Has these modes set, as a terminal is told them.
+    pub fn set_as(&mut self, modes: &[u8]) {
+        self.write_plain(modes);
+    }
+
     /// Into the terminal in the slices Node gives xterm, never splitting a character.
     fn write_plain(&mut self, bytes: &[u8]) {
         let mut at = 0;

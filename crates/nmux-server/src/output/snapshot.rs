@@ -50,6 +50,13 @@ pub fn mode_bytes(m: &ModeState, modes: &[u32], every: bool) -> String {
     off + &on
 }
 
+/// Every mode the program has set, its keyboard flags and its keypad, for a terminal at its defaults.
+pub fn modes_set(tracker: &Tracker) -> String {
+    let m = &tracker.modes;
+    let keypad = if m.keypad() { "\x1b=" } else { "" };
+    mode_bytes(m, &ALL_MODES, false) + &kitty::tell(0, m.keyboard()) + keypad
+}
+
 /// The first history row a join sends: from what the terminal has up to, when it has been here before.
 fn first_history_row(b: &BufferView<'_>, scr: usize, limit: Option<usize>, from: usize) -> usize {
     let limit = limit.map_or(0, |n| scr.saturating_sub(n));

@@ -53,6 +53,14 @@ that one attaches, `{ "bin": …, "spec": { … } }`, to the file `NMUX_NEXT` na
 on detaching, with the line `switched`, and becomes that one, in the same process. Node's client runs actions only as
 functions its SDK is given.
 
+Only here: a session goes on under another server with its whole screen, however much it has printed. The next server reads
+back what the holder's ring has; once that has wrapped, it begins in the middle of the output, and what was drawn and set
+before is not in it, which a program that only draws what changes never draws again. So a server that leaves for the next
+one writes its screen and the modes set, as of one place in the output, to the session's record (`left`), and the next one
+puts them in place there (`crates/nmux-server/src/core/handover.rs`). After a crash there are the modes alone, and the
+spec's `recover` says what is known of the program: `modes`, those it sets as it starts, and `nudge`, that it draws all of
+its screen when its size changes, for which it is given another width for a moment. Node's has the ring and no more.
+
 Only here: what a control request types (SEND, INPUT, RUN) is whole, so an ESC it ends with is a key, typed at once. Node's
 holds it 40 ms for more, as a terminal's, and drops it with the client if that leaves first, as `nmux send NAME $'\x1b'`
 does as soon as it is answered (`Router::flush`).
